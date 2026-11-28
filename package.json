@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "verify": "npm run lint && npm run format:check && npm run check:colors && npm run typecheck && npm run test && npm run build",
-    "seed": "node -e \"process.exit(0)\"",
+    "seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON supabase/seed/run.ts",
     "check:colors": "node scripts/check-colors.mjs",
     "e2e": "playwright test"
   },
