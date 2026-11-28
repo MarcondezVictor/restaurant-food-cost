@@ -10,14 +10,25 @@ import { checkModule } from "@/lib/modules/guard";
 import { createClient } from "@/lib/supabase/server";
 import {
   alreadyMemberMessage,
+  cancelledMessage,
+  CANNOT_CANCEL_MESSAGE,
   checkCode,
   checkEmail,
+  checkInviteRef,
+  INVITE_NOT_FOUND,
   inviteErrorMessage,
   isMemberRole,
   isUuid,
+  restoreErrorMessage,
+  restoreRefusal,
+  RESTORED_MESSAGE,
   rolesInviterCanGrant,
 } from "./rules.ts";
-import { ROLE_LABELS, type ActionResult } from "./types.ts";
+import {
+  ROLE_LABELS,
+  type ActionResult,
+  type CancelInviteResult,
+} from "./types.ts";
 
 const CODE_PATH = "/entrar/codigo";
 
@@ -173,49 +184,95 @@ export async function createInvite(
   };
 }
 
+// Cancels a pending invite ("revoke" in the database). Called from the
+// screen with { companyId, inviteId }; the argument is unknown and validated
+// from scratch. Returns the id of the cancelled row, which the undo needs.
 export async function revokeInvite(
-  _prev: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  const companyId = formData.get("companyId");
-  const inviteId = formData.get("inviteId");
-  if (!isUuid(companyId) || !isUuid(inviteId)) {
-    return {
-      status: "error",
-      message: "Convite não encontrado. Atualize a tela e tente de novo.",
-    };
-  }
+  input: unknown,
+): Promise<CancelInviteResult> {
+  const ref = checkInviteRef(input);
+  if (!ref.ok) return { status: "error", message: ref.message };
+  const { companyId, inviteId } = ref.value;
 
   const access = await checkModule("core.invites", companyId);
   if (!access.ok) return access.result;
 
-  // RLS still decides the rest: only an owner revokes an owner invite.
+  // RLS still decides the rest: only an owner cancels an owner invite.
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("invites")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", inviteId)
     .eq("company_id", companyId)
-    .select("id");
+    .select("id, email");
 
   if (error) {
     return {
       status: "error",
       message:
-        "Não deu para revogar agora. Confira a internet e tente de novo.",
+        "Não deu para cancelar agora. Confira a internet e tente de novo.",
     };
   }
   if (!data || data.length !== 1) {
-    return {
-      status: "error",
-      message:
-        "Esse convite não pode mais ser revogado: já foi aceito, já foi revogado, ou é de dono e só o dono revoga.",
-    };
+    return { status: "error", message: CANNOT_CANCEL_MESSAGE };
   }
 
   revalidatePath(`/empresa/${companyId}/convites`);
   return {
     status: "ok",
-    message: "Convite revogado. A pessoa não entra mais com ele.",
+    message: cancelledMessage(data[0].email),
+    inviteId: data[0].id,
+    email: data[0].email,
   };
+}
+
+// Undo of a cancel (#28): inserts a NEW pending invite; the cancelled row
+// keeps its revoked_at (the R2 policy keeps cancelling final).
+//
+// The argument is unknown and only its two ids are read. The e-mail and the
+// role of the new invite come from the cancelled row read through RLS, never
+// from the client, so a replayed request that adds another e-mail or
+// role: "owner" changes nothing in what is written.
+export async function restoreInvite(input: unknown): Promise<ActionResult> {
+  const ref = checkInviteRef(input);
+  if (!ref.ok) return { status: "error", message: ref.message };
+  const { companyId, inviteId } = ref.value;
+
+  const access = await checkModule("core.invites", companyId);
+  if (!access.ok) return access.result;
+
+  const supabase = await createClient();
+  const { data: rows, error: readError } = await supabase
+    .from("invites")
+    .select("email, role, revoked_at, accepted_at")
+    .eq("id", inviteId)
+    .eq("company_id", companyId);
+  if (readError) {
+    return { status: "error", message: restoreErrorMessage(readError) };
+  }
+
+  const row = rows?.[0] ?? null;
+  const refusal = restoreRefusal(row, access.membership.role);
+  if (refusal || !row) {
+    return { status: "error", message: refusal ?? INVITE_NOT_FOUND };
+  }
+
+  // Same insert as a new invite: the policy (owner or admin, only an owner
+  // for an owner invite) and the one-pending trigger decide again.
+  const { data, error } = await supabase
+    .from("invites")
+    .insert({ company_id: companyId, email: row.email, role: row.role })
+    .select("id");
+
+  if (error) return { status: "error", message: restoreErrorMessage(error) };
+  if (!data || data.length !== 1) {
+    return {
+      status: "error",
+      message:
+        "O convite não voltou. Atualize a tela e confira a lista antes de tentar de novo.",
+    };
+  }
+
+  revalidatePath(`/empresa/${companyId}/convites`);
+  return { status: "ok", message: RESTORED_MESSAGE };
 }

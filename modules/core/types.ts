@@ -31,3 +31,9 @@ export type ActionResult =
   | { status: "error"; message: string; fields?: Record<string, string> };
 
 export const IDLE: ActionResult = { status: "idle" };
+
+// Cancelling an invite returns what the undo needs: the id of the cancelled
+// row. The e-mail is for the toast only; the undo never sends it back.
+export type CancelInviteResult =
+  | { status: "ok"; message: string; inviteId: string; email: string }
+  | { status: "error"; message: string };

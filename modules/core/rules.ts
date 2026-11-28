@@ -72,7 +72,7 @@ export function alreadyMemberMessage(role: MemberRole): string {
 }
 
 export const PENDING_INVITE_MESSAGE =
-  "Já existe um convite pendente para esse e-mail. Revogue o antigo na lista abaixo para mandar outro.";
+  "Já existe um convite pendente para esse e-mail. Cancele o antigo na lista abaixo para mandar outro.";
 
 // Turns a database error from the invite insert into a message that says what
 // to do. `code` and `message` come from PostgREST; `details` carries the
@@ -94,6 +94,82 @@ export function inviteErrorMessage(error: {
     return "Você não pode mandar esse convite. Só o dono convida outro dono; gerente e chef não convidam.";
   }
   return "Não deu para salvar o convite agora. Confira a internet e tente de novo.";
+}
+
+// ---------------------------------------------------------------------------
+// Cancelling an invite and its undo (#28)
+// ---------------------------------------------------------------------------
+
+export type InviteRef = { companyId: string; inviteId: string };
+
+export const INVITE_NOT_FOUND =
+  "Convite não encontrado. Atualize a tela e tente de novo.";
+
+// The argument of the cancel and undo actions, validated from scratch. Only
+// the two ids are read; anything else the client sends is ignored.
+export function checkInviteRef(raw: unknown): Check<InviteRef> {
+  if (typeof raw !== "object" || raw === null) {
+    return { ok: false, message: INVITE_NOT_FOUND };
+  }
+  const { companyId, inviteId } = raw as Record<string, unknown>;
+  if (!isUuid(companyId) || !isUuid(inviteId)) {
+    return { ok: false, message: INVITE_NOT_FOUND };
+  }
+  return { ok: true, value: { companyId, inviteId } };
+}
+
+export function cancelledMessage(email: string): string {
+  return `Convite para ${email} cancelado.`;
+}
+
+export const CANNOT_CANCEL_MESSAGE =
+  "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.";
+
+export const RESTORED_MESSAGE = "Convite de volta.";
+export const RESTORE_PENDING_MESSAGE =
+  "Esse e-mail já tem um convite pendente. Não precisa desfazer.";
+export const RESTORE_MEMBER_MESSAGE = "Essa pessoa já entrou na empresa.";
+export const RESTORE_OWNER_MESSAGE =
+  "Só o dono pode trazer de volta um convite de dono.";
+export const RESTORE_NOT_CANCELLED_MESSAGE =
+  "Esse convite não foi cancelado. Não precisa desfazer.";
+
+// The cancelled invite as read through RLS (null when the caller cannot see
+// it or it does not exist).
+export type CancelledInviteRow = {
+  role: string;
+  revoked_at: string | null;
+  accepted_at: string | null;
+};
+
+// Why an undo cannot happen, or null when it can. The database decides again
+// on insert (policy and trigger); this only words the answer.
+export function restoreRefusal(
+  row: CancelledInviteRow | null,
+  callerRole: MemberRole,
+): string | null {
+  if (!row || !isMemberRole(row.role)) return INVITE_NOT_FOUND;
+  if (row.accepted_at !== null) return RESTORE_MEMBER_MESSAGE;
+  if (row.revoked_at === null) return RESTORE_NOT_CANCELLED_MESSAGE;
+  if (!rolesInviterCanGrant(callerRole).includes(row.role)) {
+    return RESTORE_OWNER_MESSAGE;
+  }
+  return null;
+}
+
+// Turns a database error from the undo insert into a message that says what
+// to do. Same trigger and policy as a new invite (inviteErrorMessage).
+export function restoreErrorMessage(error: {
+  code?: string;
+  message?: string;
+}): string {
+  if (error.code === "23505") {
+    return error.message?.includes("already a member")
+      ? RESTORE_MEMBER_MESSAGE
+      : RESTORE_PENDING_MESSAGE;
+  }
+  if (error.code === "42501") return RESTORE_OWNER_MESSAGE;
+  return "Não deu para trazer o convite de volta agora. Confira a internet e tente de novo.";
 }
 
 // "28/11 às 14:05", in São Paulo time.
