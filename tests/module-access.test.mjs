@@ -4,8 +4,10 @@ import {
   ACCESS_MESSAGES,
   decideAccess,
   MODULES,
+  currentTab,
   moduleHref,
   modulesFor,
+  tabsFor,
 } from "../lib/modules/access.ts";
 import { MEMBER_ROLES } from "../modules/core/types.ts";
 
@@ -79,4 +81,40 @@ test("friendly messages are in Portuguese and carry no error code", () => {
   for (const message of Object.values(ACCESS_MESSAGES)) {
     assert.doesNotMatch(message, /\d{3}|erro|error/i);
   }
+});
+
+const COMPANY = "aaaaaaaa-0000-0000-0000-000000000001";
+
+test("the tab bar: Início plus the modules of the role, only with 2 tabs or more", () => {
+  const ownerTabs = [
+    { label: "Início", icon: "home", href: `/empresa/${COMPANY}` },
+    { label: "Equipe", icon: "team", href: `/empresa/${COMPANY}/convites` },
+  ];
+  assert.deepEqual(tabsFor("owner", COMPANY), ownerTabs);
+  assert.deepEqual(tabsFor("admin", COMPANY), ownerTabs);
+  // One tab would only say where you already are: no bar.
+  assert.deepEqual(tabsFor("manager", COMPANY), []);
+  assert.deepEqual(tabsFor("chef", COMPANY), []);
+});
+
+test("every module has a tab with a short label and a known icon", () => {
+  for (const entry of MODULES) {
+    assert.ok(entry.tab.label.length > 0 && entry.tab.label.length <= 12);
+    assert.ok(["home", "team"].includes(entry.tab.icon));
+  }
+});
+
+test("the current tab is the most specific one", () => {
+  const tabs = tabsFor("owner", COMPANY);
+  assert.equal(currentTab(tabs, `/empresa/${COMPANY}`)?.label, "Início");
+  assert.equal(
+    currentTab(tabs, `/empresa/${COMPANY}/convites`)?.label,
+    "Equipe",
+  );
+  assert.equal(
+    currentTab(tabs, `/empresa/${COMPANY}/convites/x`)?.label,
+    "Equipe",
+  );
+  assert.equal(currentTab(tabs, "/entrar"), null);
+  assert.equal(currentTab(tabs, `/empresa/${COMPANY}x`), null);
 });

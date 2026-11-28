@@ -5,14 +5,19 @@ import type { MemberRole } from "../../modules/core/types.ts";
 
 export type ModuleId = "core.invites";
 
+// Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
+export type TabIcon = "home" | "team";
+
 export type ModuleEntry = {
   id: ModuleId;
-  // What the user reads on the home button.
+  // What the screen of the module does, as its title.
   name: string;
   // Path under /empresa/[companyId]/.
   path: string;
   // Roles that may open it. Explicit, no hierarchy.
   roles: readonly MemberRole[];
+  // Its tab in the bottom bar.
+  tab: { label: string; icon: TabIcon };
 };
 
 // Only modules that exist. No placeholders for future ones.
@@ -22,6 +27,7 @@ export const MODULES: readonly ModuleEntry[] = [
     name: "Convidar pessoa",
     path: "convites",
     roles: ["owner", "admin"],
+    tab: { label: "Equipe", icon: "team" },
   },
 ];
 
@@ -59,4 +65,30 @@ export function modulesFor(role: MemberRole): ModuleEntry[] {
 
 export function moduleHref(entry: ModuleEntry, companyId: string): string {
   return `/empresa/${companyId}/${entry.path}`;
+}
+
+export type Tab = { label: string; icon: TabIcon; href: string };
+
+// The bottom bar for a role: "Início" plus the modules it may open. A bar
+// with one tab only says where you already are, so it is not shown: the
+// result is empty below 2 tabs (today, manager and chef see no bar).
+export function tabsFor(role: MemberRole, companyId: string): Tab[] {
+  const tabs: Tab[] = [
+    { label: "Início", icon: "home", href: `/empresa/${companyId}` },
+    ...modulesFor(role).map((entry) => ({
+      label: entry.tab.label,
+      icon: entry.tab.icon,
+      href: moduleHref(entry, companyId),
+    })),
+  ];
+  return tabs.length >= 2 ? tabs : [];
+}
+
+// The current tab: the longest tab path that starts the current path, so
+// /empresa/x/convites marks "Equipe", not "Início".
+export function currentTab(tabs: readonly Tab[], pathname: string): Tab | null {
+  const matches = tabs.filter(
+    (tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`),
+  );
+  return matches.sort((a, b) => b.href.length - a.href.length)[0] ?? null;
 }

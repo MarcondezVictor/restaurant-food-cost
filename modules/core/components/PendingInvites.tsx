@@ -4,7 +4,7 @@
 // toast offers "Desfazer" (AGENTS.md 9.3 and 9.4; a Dialog is only for what
 // has no undo). The undo sends only the two ids; the server rebuilds the
 // invite from the cancelled row (#28).
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { restoreInvite, revokeInvite } from "../actions.ts";
 import {
@@ -13,7 +13,6 @@ import {
   RESTORE_OFFLINE_MESSAGE,
 } from "../rules.ts";
 import { ROLE_LABELS, type PendingInvite } from "../types.ts";
-import { secondaryButtonClass } from "./ui.tsx";
 
 export function PendingInvites({
   companyId,
@@ -80,7 +79,7 @@ export function PendingInvites({
             href={invite.shareHref}
             target="_blank"
             rel="noreferrer"
-            className={secondaryButtonClass}
+            className={buttonClasses("secondary")}
           >
             Mandar link pelo WhatsApp
           </a>

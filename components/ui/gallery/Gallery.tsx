@@ -1,6 +1,7 @@
 // The /dev/ui gallery: every component in every state, with synthetic
 // Restaurante X content only. Not a screen of the app, so it shows several
 // primary buttons on purpose (one per state).
+import { AppHeader } from "../AppHeader.tsx";
 import { ButtonLink } from "../Button.tsx";
 import { ChoiceList } from "../ChoiceList.tsx";
 import { Field } from "../Field.tsx";
@@ -9,6 +10,7 @@ import { NumberCard } from "../NumberCard.tsx";
 import { DATA_STATUSES } from "../rules.ts";
 import { StatusBadge } from "../StatusBadge.tsx";
 import { Stepper } from "../Stepper.tsx";
+import { TabBar } from "../TabBar.tsx";
 import { ToastProvider } from "../Toast.tsx";
 import {
   ButtonStates,
@@ -223,6 +225,23 @@ export function Gallery({ textSize }: { textSize?: string }) {
         <Section number={9} title="Confirmação">
           <DialogDemo />
         </Section>
+
+        <Section number={10} title="Cabeçalho">
+          <AppHeader companyName="Restaurante X" roleLabel="dono" />
+        </Section>
+
+        <Section number={11} title="Barra de abas">
+          <p className="text-body text-muted">
+            Fica fixa no pé da tela, com até 5 abas. Aqui, Início é a aba atual.
+            Com menos de 2 abas, a barra não aparece.
+          </p>
+        </Section>
+        <TabBar
+          tabs={[
+            { label: "Início", icon: "home", href: "/dev/ui" },
+            { label: "Equipe", icon: "team", href: "/dev/ui/equipe" },
+          ]}
+        />
       </main>
     </ToastProvider>
   );

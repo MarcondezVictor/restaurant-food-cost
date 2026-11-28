@@ -12,7 +12,9 @@ import {
   expectNoSideScroll,
   newPhone,
   note,
+  header,
   signIn,
+  tabBar,
   typeCode,
   X,
   Y,
@@ -41,7 +43,7 @@ test.afterAll(async () => {
 
 async function openInvites(page: Page) {
   await page.goto(`/empresa/${X}`);
-  await page.getByRole("link", { name: "Convidar pessoa" }).click();
+  await tabBar(page).getByRole("link", { name: "Equipe" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Convidar pessoa" }),
   ).toBeVisible();
@@ -105,13 +107,19 @@ test("05. Fixture: Restaurante X (e2e-dono) and Y (e2e-outro)", async () => {
   note(`rerun: ${runFixture("e2e-companies.sql") || "DO"}`);
 });
 
-test("06. Owner home: company and role", async () => {
+test("06. Owner home: company and role, tab bar with Início and Equipe", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(
-    page.getByRole("heading", { level: 1, name: "Restaurante X" }),
+    page.getByRole("heading", { level: 1, name: "Início" }),
   ).toBeVisible();
+  await expect(header(page).getByText("Restaurante X")).toBeVisible();
+  await expect(tabBar(page).getByRole("link")).toHaveText(["Início", "Equipe"]);
+  await expect(
+    tabBar(page).getByRole("link", { name: "Início" }),
+  ).toHaveAttribute("aria-current", "page");
+  note("header: Restaurante X; tabs: Início (current), Equipe");
   await expect(page.getByText("você é dono")).toBeVisible();
   await expectNoSideScroll(page, "04-home-dono");
 });
@@ -174,9 +182,9 @@ test("11. Manager signs in with the code: invite accepted, home shows the role",
   await signIn(page, EMAIL.gerente);
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(page.getByText("você é gerente")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Convidar pessoa" })).toHaveCount(
-    0,
-  );
+  // One tab only (Início) is no bar at all.
+  await expect(tabBar(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Equipe" })).toHaveCount(0);
   await expect(
     page.getByText("Por enquanto o app é só do dono e do administrador."),
   ).toBeVisible();
@@ -347,9 +355,7 @@ test("17. Session refresh in proxy.ts: a token marked expired in the cookie is r
   const cacheControl = (await response!.headerValue("cache-control")) ?? "";
   expect(cacheControl).toContain("no-store");
   note(`cache-control: ${cacheControl}`);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Restaurante X" }),
-  ).toBeVisible();
+  await expect(header(page).getByText("Restaurante X")).toBeVisible();
   note("still signed in after the refresh");
 });
 

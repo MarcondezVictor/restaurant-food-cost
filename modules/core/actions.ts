@@ -130,10 +130,11 @@ export async function createInvite(
   const role = formData.get("role");
   const typedEmail = String(formData.get("email") ?? "");
   const fields = { email: typedEmail, role: String(role ?? "") };
-  const fail = (message: string): ActionResult => ({
+  const fail = (message: string, field?: "email" | "role"): ActionResult => ({
     status: "error",
     message,
     fields,
+    field,
   });
   const email = checkEmail(typedEmail);
   if (!isUuid(companyId)) {
@@ -141,9 +142,9 @@ export async function createInvite(
       "Empresa não encontrada. Volte à tela inicial e tente de novo.",
     );
   }
-  if (!email.ok) return fail(email.message);
+  if (!email.ok) return fail(email.message, "email");
   if (!isMemberRole(role)) {
-    return fail("Escolha o papel da pessoa na lista.");
+    return fail("Escolha o papel da pessoa na lista.", "role");
   }
 
   const access = await checkModule("core.invites", companyId);
@@ -151,7 +152,7 @@ export async function createInvite(
 
   // Who may grant which role stays a core rule (only an owner invites an owner).
   if (!rolesInviterCanGrant(access.membership.role).includes(role)) {
-    return fail("Só o dono convida outro dono. Escolha outro papel.");
+    return fail("Só o dono convida outro dono. Escolha outro papel.", "role");
   }
 
   const supabase = await createClient();
@@ -162,7 +163,7 @@ export async function createInvite(
     email: email.value,
   });
   if (isMemberRole(currentRole)) {
-    return fail(alreadyMemberMessage(currentRole));
+    return fail(alreadyMemberMessage(currentRole), "email");
   }
 
   const { data, error } = await supabase
@@ -170,7 +171,13 @@ export async function createInvite(
     .insert({ company_id: companyId, email: email.value, role })
     .select("id");
 
-  if (error) return fail(inviteErrorMessage(error));
+  if (error) {
+    // Pending or already a member: about the e-mail. Anything else: general.
+    return fail(
+      inviteErrorMessage(error),
+      error.code === "23505" ? "email" : undefined,
+    );
+  }
   if (!data || data.length !== 1) {
     return fail(
       "O convite não foi salvo. Atualize a tela e confira a lista antes de tentar de novo.",

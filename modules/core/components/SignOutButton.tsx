@@ -1,12 +1,13 @@
+import { Button } from "@/components/ui/Button";
 import { signOut } from "../actions.ts";
-import { secondaryButtonClass } from "./ui.tsx";
 
+// A form with a server action: it also works before the page hydrates.
 export function SignOutButton() {
   return (
     <form action={signOut}>
-      <button type="submit" className={secondaryButtonClass}>
+      <Button type="submit" variant="secondary" loadingLabel="Saindo…">
         Sair
-      </button>
+      </Button>
     </form>
   );
 }

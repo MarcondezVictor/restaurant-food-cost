@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { acceptPendingInvites } from "@/modules/core/actions";
 import { SignOutButton } from "@/modules/core/components/SignOutButton";
-import { Screen } from "@/modules/core/components/ui";
+import { Screen } from "@/components/ui/Screen";
 import { getMyMemberships } from "@/modules/core/queries";
 import { youAre } from "@/modules/core/rules";
 

@@ -15,6 +15,7 @@ import {
   newPhone,
   note,
   signIn,
+  tabBar,
 } from "./phone.ts";
 import { capture, field, replay, type Field } from "./replay.ts";
 
@@ -95,11 +96,13 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
     await page.goto("/");
     await expect(page).toHaveURL(new RegExp(`/empresa/${Z}$`));
     await expect(page.getByText(role)).toBeVisible();
-    const link = page.getByRole("link", { name: "Convidar pessoa" });
     if (seesInvites) {
-      await expect(link).toBeVisible();
+      await expect(tabBar(page).getByRole("link")).toHaveText([
+        "Início",
+        "Equipe",
+      ]);
     } else {
-      await expect(link).toHaveCount(0);
+      await expect(tabBar(page)).toHaveCount(0);
       await expect(
         page.getByText("Por enquanto o app é só do dono e do administrador."),
       ).toBeVisible();
@@ -110,7 +113,7 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
 
 test("R3-03. The admin may invite every role except owner", async () => {
   const { page } = phones.admin;
-  await page.getByRole("link", { name: "Convidar pessoa" }).click();
+  await tabBar(page).getByRole("link", { name: "Equipe" }).click();
   for (const role of ["administrador", "gerente", "chef"]) {
     await expect(page.getByRole("radio", { name: role })).toBeVisible();
   }

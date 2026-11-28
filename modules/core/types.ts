@@ -28,7 +28,14 @@ export type ActionResult =
   | { status: "idle" }
   | { status: "ok"; message: string }
   // fields: what the user typed, so the form comes back filled after an error.
-  | { status: "error"; message: string; fields?: Record<string, string> };
+  | {
+      status: "error";
+      message: string;
+      fields?: Record<string, string>;
+      // The form field the message belongs to, shown under it. Without it,
+      // the message goes in the status line under the button.
+      field?: string;
+    };
 
 export const IDLE: ActionResult = { status: "idle" };
 

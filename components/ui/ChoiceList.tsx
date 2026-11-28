@@ -2,6 +2,7 @@
 // 9.3). Native radio inputs: works inside a form, with or without JavaScript.
 // The picked chip is light on dark, never accent (accent is only for the
 // primary button and the current tab).
+// Uncontrolled (defaultValue) or controlled (value + onChange).
 import { useId } from "react";
 
 export type Choice = { value: string; label: string };
@@ -11,6 +12,8 @@ type ChoiceListProps = {
   name: string;
   options: readonly Choice[];
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   // What to do to fix it, in Portuguese.
   error?: string;
   required?: boolean;
@@ -22,6 +25,8 @@ export function ChoiceList({
   name,
   options,
   defaultValue,
+  value,
+  onChange,
   error,
   required,
   disabled,
@@ -40,7 +45,7 @@ export function ChoiceList({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+            className={`relative inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
               error ? "border-danger" : "border-control"
             }`}
           >
@@ -48,9 +53,16 @@ export function ChoiceList({
               type="radio"
               name={name}
               value={option.value}
-              defaultChecked={option.value === defaultValue}
+              {...(value === undefined
+                ? { defaultChecked: option.value === defaultValue }
+                : {
+                    checked: option.value === value,
+                    onChange: () => onChange?.(option.value),
+                  })}
               required={required}
-              className="sr-only"
+              // Covers the whole chip, invisible: a tap lands on the radio
+              // itself, and screen readers read it as before.
+              className="absolute -inset-px m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
             />
             {option.label}
           </label>

@@ -1,5 +1,6 @@
 // Reads for the core module. Server only: every query runs with the user's
 // session and is filtered again by RLS.
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isMemberRole } from "./rules.ts";
 import type { Membership, PendingInvite } from "./types.ts";
@@ -10,8 +11,11 @@ type MembershipRow = {
 };
 
 // The current user's own memberships. RLS also returns co-members, so the
-// user_id filter matters.
-export async function getMyMemberships(userId: string): Promise<Membership[]> {
+// user_id filter matters. cache(): one query per request, shared by the
+// company layout, requireMember and the page.
+export const getMyMemberships = cache(async function getMyMemberships(
+  userId: string,
+): Promise<Membership[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("memberships")
@@ -29,7 +33,7 @@ export async function getMyMemberships(userId: string): Promise<Membership[]> {
       role: row.role as Membership["role"],
     }))
     .sort((a, b) => a.companyName.localeCompare(b.companyName, "pt-BR"));
-}
+});
 
 export async function getMyMembership(
   userId: string,
