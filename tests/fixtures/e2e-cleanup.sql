@@ -1,0 +1,46 @@
+-- End-to-end cleanup. Synthetic data only. Run as postgres by the E2E
+-- helper (tests/e2e/db.ts) before every run, after the target check.
+--
+-- Deletes only what the E2E owns:
+--   - accounts whose e-mail starts with `e2e-` (never `pgtap-`, never others);
+--   - the E2E companies, whose ids start with `e2e00000-`;
+--   - invites and memberships that point to either of them.
+-- Prints one line saying what it deleted. Running it twice deletes nothing
+-- the second time.
+-- Session temp table: psql runs in autocommit, and it is gone when psql exits.
+create temp table e2e_deleted (what text, n int);
+
+do $$
+declare
+  n int;
+begin
+  delete from public.invites
+  where email like 'e2e-%'
+     or company_id::text like 'e2e00000-%'
+     or invited_by in (select id from auth.users where email like 'e2e-%');
+  get diagnostics n = row_count;
+  insert into e2e_deleted values ('invites', n);
+
+  delete from public.memberships
+  where company_id::text like 'e2e00000-%'
+     or user_id in (select id from auth.users where email like 'e2e-%');
+  get diagnostics n = row_count;
+  insert into e2e_deleted values ('memberships', n);
+
+  delete from public.companies
+  where id::text like 'e2e00000-%';
+  get diagnostics n = row_count;
+  insert into e2e_deleted values ('companies', n);
+
+  -- auth.identities, sessions and refresh tokens go with the user (cascade
+  -- inside the auth schema).
+  delete from auth.users
+  where email like 'e2e-%';
+  get diagnostics n = row_count;
+  insert into e2e_deleted values ('users', n);
+end;
+$$;
+
+select 'e2e cleanup deleted: '
+  || string_agg(n || ' ' || what, ', ' order by what)
+from e2e_deleted;

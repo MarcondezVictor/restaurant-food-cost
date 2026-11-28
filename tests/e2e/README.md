@@ -1,0 +1,52 @@
+# End-to-end tests (Playwright)
+
+The full flow in a real browser: sign-in by e-mail code, invites, roles, the screens at 390 px, and the `/dev/ui` gallery. Chromium only, emulating an entry-level phone (390 × 844, touch).
+
+## Run
+
+```
+npx supabase start
+npx playwright install chromium   # once per Playwright version
+npm run e2e
+```
+
+`npm run e2e` builds the app for production (with `NEXT_PUBLIC_SHOW_DEV_UI=1`, like the demo), starts it on port 3100 and runs the flow. It takes a few minutes, so it is not part of `npm run verify`. A PR that changes a screen runs it (AGENTS.md section 11).
+
+It reads `NEXT_PUBLIC_SUPABASE_URL` and the publishable key from `.env.local`, like the app. The build writes `.next/`, so stop `npm run dev` first.
+
+## What it touches
+
+Before the run, `tests/e2e/global-setup.ts` deletes what earlier runs left and prints one line, for example:
+
+```
+e2e cleanup deleted: 2 companies, 1 invites, 2 memberships, 2 users
+```
+
+It only deletes:
+
+- accounts whose e-mail starts with `e2e-`;
+- the E2E companies, whose ids start with `e2e00000-`;
+- invites and memberships pointing to them.
+
+It refuses to run, and deletes nothing, unless the target is this project's local Supabase: `NEXT_PUBLIC_SUPABASE_URL` and Mailpit on `127.0.0.1` or `localhost`, the container `supabase_db_<project_id>` running, and the ports published by this project's containers (another local Supabase project may be running too). The check is `tests/e2e/target.ts`, unit tested in `tests/e2e-target.test.mjs`.
+
+To start from an empty database instead, `npx supabase db reset` (it also wipes your local development data).
+
+## Reserved e-mails and ids
+
+- The E2E uses only `e2e-...@restaurante-x.test` e-mails and `e2e00000-` company ids. `tests/e2e/mailpit.ts` refuses any other address.
+- pgTAP uses `pgtap-` e-mails and `7e570000-` ids (`supabase/tests/README.md`).
+- Neither suite uses the other's prefix, so both run against the same local database.
+
+## Sign-in codes
+
+No real e-mail is sent. Supabase Auth delivers to the local Mailpit (`http://127.0.0.1:54324`), and `tests/e2e/mailpit.ts` reads the 6-digit code through the Mailpit API. Before each code request it clears that address's inbox, so it never reads an old code.
+
+## Writing steps
+
+- Selectors by role, label and visible text (`getByRole`, `getByLabel`, `getByText`), never by CSS class.
+- No retries and no longer waits to hide a flaky step: fix it or remove it and say why in the PR.
+
+## Output
+
+Reports, traces and failure screenshots go to `playwright-report/` and `test-results/` (git-ignored). In CI they are uploaded as an artifact only when the job fails.
