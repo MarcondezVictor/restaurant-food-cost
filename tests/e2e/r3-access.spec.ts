@@ -16,6 +16,7 @@ import {
   note,
   signIn,
 } from "./phone.ts";
+import { capture, field, replay, type Field } from "./replay.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -49,81 +50,6 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   for (const context of contexts) await context.close();
 });
-
-// --- replaying a server action ----------------------------------------------
-
-type Captured = { url: string; headers: Record<string, string>; body: string };
-
-// Records the POST a form sends to its server action.
-async function capture(page: Page, submit: () => Promise<void>) {
-  const request = page.waitForRequest(
-    (r) => r.method() === "POST" && Boolean(r.headers()["next-action"]),
-  );
-  await submit();
-  const sent = await request;
-  const headers = await sent.allHeaders();
-  // The replay carries the other person's cookies, never the original ones.
-  delete headers.cookie;
-  delete headers["content-length"];
-  delete headers.host;
-  return {
-    url: sent.url(),
-    headers,
-    body: sent.postDataBuffer()!.toString("utf8"),
-  } satisfies Captured;
-}
-
-// A value the action received, by name. Two encodings reach a server action:
-// - a <form>: multipart fields, whose names React prefixes when the form is
-//   bound to useActionState ("_1_email"), so the prefix is matched, not typed;
-// - a direct call with an object ({ companyId, inviteId }): JSON keys.
-type Field = { name: string; value: string };
-
-function field(name: string, value: string): Field {
-  return { name, value };
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function swapField(body: string, from: Field, to: Field): string {
-  const multipart = new RegExp(
-    `(name="(?:_\\d+_)?)${escapeRegExp(from.name)}("\\r\\n\\r\\n)${escapeRegExp(from.value)}\\r\\n`,
-  );
-  if (multipart.test(body)) {
-    return body.replace(multipart, (_all, before: string, after: string) => {
-      return `${before}${to.name}${after}${to.value}\r\n`;
-    });
-  }
-  const json = `"${from.name}":"${from.value}"`;
-  expect(body, `the captured action has ${from.name}=${from.value}`).toContain(
-    json,
-  );
-  return body.split(json).join(`"${to.name}":"${to.value}"`);
-}
-
-// Sends the same action again from another session, with some values
-// swapped. Returns what the server answered.
-async function replay(
-  api: APIRequestContext,
-  action: Captured,
-  swaps: [from: Field, to: Field][],
-) {
-  let body = action.body;
-  for (const [from, to] of swaps) body = swapField(body, from, to);
-  const response = await api.post(action.url, {
-    headers: action.headers,
-    data: Buffer.from(body, "utf8"),
-    maxRedirects: 0,
-  });
-  return {
-    status: response.status(),
-    text: await response.text(),
-    // Set when the action redirected (no session: to the sign-in screen).
-    redirect: response.headers()["x-action-redirect"] ?? "",
-  };
-}
 
 function inviteState(email: string): string {
   const rows = query(`

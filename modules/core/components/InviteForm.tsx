@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { createInvite } from "../actions.ts";
 import { keepTypedAfterInvite } from "../rules.ts";
 import { IDLE, ROLE_LABELS, type MemberRole } from "../types.ts";
-import { buttonClass, inputClass, Message } from "./ui.tsx";
+import { Button } from "@/components/ui/Button";
+import { inputClass, Message } from "./ui.tsx";
 
 // The fields are controlled and never remounted, so what the person types
 // while an invite is still sending stays when its result arrives (#28,
@@ -34,12 +35,25 @@ export function InviteForm({
     }
   }
 
+  // Both `action` and `onSubmit` are on the form, on purpose:
+  // - Without JavaScript (before hydration on a slow connection), `action`
+  //   keeps the progressive POST to the server action. Without it, the form
+  //   would fall back to a native GET with the e-mail in the URL and create
+  //   nothing.
+  // - With JavaScript, `onSubmit` calls preventDefault, so React does not run
+  //   the form action, and sends the same data in a transition. A form action
+  //   that succeeds makes React reset the form to its HTML defaults, which
+  //   unchecked the role picked while the previous invite was sending (found
+  //   by the E2E, #28); a transition does not reset anything.
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setSent(email);
+    startTransition(() => action(data));
+  }
+
   return (
-    <form
-      action={action}
-      onSubmit={() => setSent(email)}
-      className="flex flex-col gap-4"
-    >
+    <form action={action} onSubmit={submit} className="flex flex-col gap-4">
       <input type="hidden" name="companyId" value={companyId} />
       <label className="flex flex-col gap-2">
         <span>E-mail da pessoa</span>
@@ -78,9 +92,12 @@ export function InviteForm({
         </div>
       </fieldset>
       <Message result={result} />
-      <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? "Salvando…" : "Criar convite"}
-      </button>
+      {/* useFormStatus does not see a transition, so the sending state comes
+          from useActionState; Button's tap gate covers the moment between
+          the first tap and the re-render (one tap, one request). */}
+      <Button type="submit" loading={pending} loadingLabel="Salvando…">
+        Criar convite
+      </Button>
     </form>
   );
 }
