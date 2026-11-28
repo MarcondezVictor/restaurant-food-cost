@@ -106,7 +106,8 @@ docs/                   product.md, module-plan.md, adr/
 
 - `npm run verify` = lint + typecheck + format check + unit tests + build.
 - `npx supabase test db` = pgTAP.
-- Both must pass locally and in CI before review. Paste the output, not a summary.
+- `npm run e2e` = Playwright end-to-end against a production build and the local Supabase (`tests/e2e/README.md`). A PR that changes a screen runs it.
+- All must pass locally and in CI before review. Paste the output, not a summary.
 
 ## 12. Definition of done
 

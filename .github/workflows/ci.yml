@@ -100,3 +100,67 @@ jobs:
             supabase start -x "$EXCLUDE"
           fi
       - run: supabase test db
+
+  # End-to-end (#14): Playwright on a production build against a local
+  # Supabase, in parallel with the other jobs. See tests/e2e/README.md.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+      # The flow needs the database, Auth, the REST API, the gateway and
+      # Mailpit (sign-in codes); the rest is skipped. Same single retry as
+      # db-tests.
+      - name: Start Supabase (database, auth, rest, gateway, mailpit)
+        run: |
+          EXCLUDE=realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          if ! supabase start -x "$EXCLUDE"; then
+            echo "::warning::supabase start failed; stopping and retrying once"
+            supabase stop --no-backup || true
+            sleep 5
+            supabase start -x "$EXCLUDE"
+          fi
+      - run: npm ci
+      # The browser is cached per Playwright version (from package-lock.json);
+      # the system libraries are installed on every run.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      # The app and the helpers read the local Supabase values like on a
+      # developer machine. Only local, synthetic values.
+      - name: Write .env.local from supabase status
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100"
+            echo "E2E_MAILPIT_URL=$MAILPIT_URL"
+          } > .env.local
+      - run: npm run e2e
+      # Report, traces and failure screenshots (synthetic data only), kept for
+      # a week, only when something failed.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
