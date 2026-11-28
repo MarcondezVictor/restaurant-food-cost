@@ -88,6 +88,11 @@ async function createInvite(page: Page, email: string, role = "chef") {
   await page.getByLabel("E-mail da pessoa").fill(email);
   await page.getByRole("radio", { name: LABEL[role] }).check();
   await page.getByRole("button", { name: "Criar convite" }).click();
+  // The message alone is not enough: creating the same e-mail a second time
+  // shows the same text that is already on screen. The field keeps the
+  // e-mail until this submit's result arrives and clears it on success, so
+  // an empty field means this invite is in the database.
+  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue("");
   await expectMessage(
     page,
     `Convite criado: ${email} como ${LABEL[role]}. Agora mande o link de entrada para essa pessoa.`,
