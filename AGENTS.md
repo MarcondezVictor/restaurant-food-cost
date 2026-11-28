@@ -53,7 +53,7 @@ docs/                   product.md, module-plan.md, adr/
 - Imports:
   - Relative imports carry the file extension (`./rules.ts`, `./ui.tsx`).
   - Imports across folders use the `@/` alias, without extension (`@/lib/auth`).
-  - Pure files (`rules.ts`, `types.ts`, `lib/modules/access.ts`) import only by relative path, so `node --test` can load them.
+  - Pure files (`rules.ts`, `types.ts`, `lib/modules/access.ts`, `lib/data-status.ts`) import only by relative path, so `node --test` can load them.
 
 ## 6. Database and security
 
@@ -69,7 +69,7 @@ docs/                   product.md, module-plan.md, adr/
 - Prices are **net**: line value minus line discount. Stored with 6 decimals, shown with 2.
 - Recipe cost uses the **last purchase** by date. Stock value uses the **weighted average** cost.
 - Loss and yield are their own fields, never hidden inside a conversion factor.
-- Data status: `real`, `informed`, `simulated`, `missing`. The weakest status of any input propagates to the result.
+- Data status: `real`, `informed`, `simulated`, `missing`. The weakest status of any input propagates to the result; with no input, the result is `missing`. Code: [`lib/data-status.ts`](lib/data-status.ts) (`weakestStatus`), the Postgres enum `data_status` ([migration](supabase/migrations/20261129000000_r5_data_status.sql); `max()` is the weakest, aggregates use `coalesce(max(status), 'missing')`), and the badge [`components/ui/StatusBadge.tsx`](components/ui/StatusBadge.tsx) (Real, Informado, Estimado, Falta).
 - Service charge is out of scope and never mixed into sales.
 - Profit is never computed while a required fixed cost is missing.
 - Invoice parsing discards personal data (CPF, names of people, payment and bank data) before anything is stored.

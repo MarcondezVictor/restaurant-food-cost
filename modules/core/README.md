@@ -34,6 +34,7 @@ The owner and the admin can bring people into their restaurant by e-mail, and no
 - `invites` (`company_id`, `email`, `role`, `invited_by`, `created_at`, `expires_at`, `accepted_at`, `revoked_at`).
 - Enum `member_role`: `owner`, `admin`, `manager`, `chef`.
 - Who sees what: a member reads their companies and the members of those companies. Only owner and admin read and write invites; only an owner touches an owner invite. Nobody writes memberships directly. Details: ADR 0005 and `supabase/tests/r2_*.test.sql`.
+- Enum `data_status` (R5): `real`, `informed`, `simulated`, `missing`, strongest to weakest. No core table uses it; the other modules do (R7 first). Rule in `lib/data-status.ts`, tests in `tests/data-status.test.mjs` and `supabase/tests/r5_data_status.test.sql`.
 
 ## 5. In and out of this stage
 

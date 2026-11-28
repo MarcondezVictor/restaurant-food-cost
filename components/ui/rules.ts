@@ -1,5 +1,6 @@
-// Pure logic behind the design system components. No React, no imports, so
-// `node --test` loads it directly (tests/ui-rules.test.mjs).
+// Pure logic behind the design system components. No React, only relative
+// imports, so `node --test` loads it directly (tests/ui-rules.test.mjs).
+import { DATA_STATUSES, type DataStatus } from "../../lib/data-status.ts";
 
 // --- Button: one request per tap --------------------------------------------
 
@@ -189,21 +190,16 @@ export function dismissToast(
 
 // --- StatusBadge: data status -----------------------------------------------
 
-// Code values (AGENTS.md section 7). R5 (#4) wires real data to them.
-export const DATA_STATUSES = [
-  "real",
-  "informed",
-  "simulated",
-  "missing",
-] as const;
-export type DataStatus = (typeof DATA_STATUSES)[number];
+// The values and weakestStatus live in lib/data-status.ts (every module uses
+// them); here only what the screen shows.
+export { DATA_STATUSES, type DataStatus };
 
-// What the person reads. `simulated` is "estimado" in kitchen language.
+// What the person reads. `simulated` is "Estimado" in kitchen language.
 export const STATUS_LABELS: Record<DataStatus, string> = {
-  real: "real",
-  informed: "informado",
-  simulated: "estimado",
-  missing: "falta",
+  real: "Real",
+  informed: "Informado",
+  simulated: "Estimado",
+  missing: "Falta",
 };
 
 export type StatusTone = "ok" | "neutral" | "warn" | "danger";
@@ -213,6 +209,17 @@ export const STATUS_TONES: Record<DataStatus, StatusTone> = {
   informed: "neutral",
   simulated: "warn",
   missing: "danger",
+};
+
+// The badge's outline and text per tone, as whole class names so Tailwind
+// finds them. Here (not in StatusBadge.tsx) so the unit tests can check the
+// contrast of the colors the badge really uses
+// (tests/design-tokens.test.mjs).
+export const STATUS_TONE_CLASSES: Record<StatusTone, string> = {
+  ok: "border-ok text-ok",
+  neutral: "border-control text-fg",
+  warn: "border-warn text-warn",
+  danger: "border-danger text-danger",
 };
 
 // --- /dev/ui: the component gallery -----------------------------------------

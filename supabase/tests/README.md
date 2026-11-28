@@ -17,3 +17,4 @@ The prefixes keep each suite's data apart in the same database: `pgtap-` (and `7
 - `r2_invites.test.sql`: who invites and revokes, nobody writes `memberships`, one pending invite per e-mail.
 - `r2_accept_invites.test.sql`: `access.accept_invites()`.
 - `r2_member_role_for_email.test.sql`: `access.member_role_for_email()` and the "already a member" rule.
+- `r5_data_status.test.sql`: the `data_status` enum, its order (`max` is the weakest) and the empty case (`max` over zero rows is null; aggregates use `coalesce(…, 'missing')`).

@@ -1,23 +1,17 @@
-// Visual only: shows a data status in kitchen language. The word carries the
-// meaning, the color only helps (never color alone). R5 (#4) wires the data.
+// Shows a data status in kitchen language (Real, Informado, Estimado,
+// Falta). The word carries the meaning, the color only helps (never color
+// alone). Its colors are tested for contrast in tests/design-tokens.test.mjs.
 import {
   STATUS_LABELS,
+  STATUS_TONE_CLASSES,
   STATUS_TONES,
   type DataStatus,
-  type StatusTone,
 } from "./rules.ts";
-
-const TONES: Record<StatusTone, string> = {
-  ok: "border-ok text-ok",
-  neutral: "border-control text-fg",
-  warn: "border-warn text-warn",
-  danger: "border-danger text-danger",
-};
 
 export function StatusBadge({ status }: { status: DataStatus }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 text-caption font-semibold ${TONES[STATUS_TONES[status]]}`}
+      className={`inline-flex items-center rounded-full border px-2 text-caption font-semibold ${STATUS_TONE_CLASSES[STATUS_TONES[status]]}`}
     >
       {STATUS_LABELS[status]}
     </span>
