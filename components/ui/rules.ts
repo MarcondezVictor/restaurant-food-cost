@@ -1,5 +1,6 @@
-// Pure logic behind the design system components. No React, no imports, so
-// `node --test` loads it directly (tests/ui-rules.test.mjs).
+// Pure logic behind the design system components. No React, only relative
+// imports, so `node --test` loads it directly (tests/ui-rules.test.mjs).
+import { DATA_STATUSES, type DataStatus } from "../../lib/data-status.ts";
 
 // --- Button: one request per tap --------------------------------------------
 
@@ -189,14 +190,9 @@ export function dismissToast(
 
 // --- StatusBadge: data status -----------------------------------------------
 
-// Code values (AGENTS.md section 7). R5 (#4) wires real data to them.
-export const DATA_STATUSES = [
-  "real",
-  "informed",
-  "simulated",
-  "missing",
-] as const;
-export type DataStatus = (typeof DATA_STATUSES)[number];
+// The values and weakestStatus live in lib/data-status.ts (every module uses
+// them); here only what the screen shows.
+export { DATA_STATUSES, type DataStatus };
 
 // What the person reads. `simulated` is "estimado" in kitchen language.
 export const STATUS_LABELS: Record<DataStatus, string> = {
