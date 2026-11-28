@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { EmailForm } from "@/modules/core/components/EmailForm";
-import { Screen } from "@/modules/core/components/ui";
+import { Screen } from "@/components/ui/Screen";
 
 export default async function SignInPage() {
   if (await getCurrentUser()) redirect("/");

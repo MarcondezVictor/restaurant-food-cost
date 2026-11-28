@@ -1,3 +1,4 @@
+import { Screen } from "@/components/ui/Screen";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SIGN_IN_PATH } from "@/lib/auth";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
@@ -5,7 +6,6 @@ import { requireModule } from "@/lib/modules/guard";
 import { siteUrl } from "@/lib/site";
 import { InviteForm } from "@/modules/core/components/InviteForm";
 import { PendingInvites } from "@/modules/core/components/PendingInvites";
-import { Screen, TextLink } from "@/modules/core/components/ui";
 import { getPendingInvites } from "@/modules/core/queries";
 import { inviteShareText, rolesInviterCanGrant } from "@/modules/core/rules";
 
@@ -52,7 +52,6 @@ export default async function InvitesPage({
             }))}
           />
         </section>
-        <TextLink href={`/empresa/${companyId}`}>Voltar</TextLink>
       </Screen>
     </ToastProvider>
   );

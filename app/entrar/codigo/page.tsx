@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, SIGN_IN_PATH } from "@/lib/auth";
 import { CodeForm } from "@/modules/core/components/CodeForm";
-import { Screen, TextLink } from "@/modules/core/components/ui";
+import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 import { checkEmail } from "@/modules/core/rules";
 
 export default async function CodePage({

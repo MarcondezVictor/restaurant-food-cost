@@ -1,35 +1,36 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { sendCode } from "../actions.ts";
 import { IDLE } from "../types.ts";
-import { buttonClass, inputClass, Message } from "./ui.tsx";
 
+// A form with a server action: it also works before the page hydrates. The
+// error goes under the field and says what to do.
 export function EmailForm() {
-  const [result, action, pending] = useActionState(sendCode, IDLE);
-  const typed = result.status === "error" ? result.fields : undefined;
+  const [result, action] = useActionState(sendCode, IDLE);
+  const error = result.status === "error" ? result : undefined;
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-2">
-        <span>Seu e-mail</span>
-        <input
-          key={typed?.email ?? ""}
-          defaultValue={typed?.email}
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          required
-          placeholder="nome@restaurante.com.br"
-          className={inputClass}
-        />
-      </label>
-      <Message result={result} />
-      <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? "Mandando…" : "Mandar código"}
-      </button>
+      <Field
+        // A new key after an error refills the field with what was typed.
+        key={error?.fields?.email ?? ""}
+        label="Seu e-mail"
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        required
+        placeholder="nome@restaurante.com.br"
+        defaultValue={error?.fields?.email}
+        error={error?.message}
+      />
+      <Button type="submit" loadingLabel="Mandando…">
+        Mandar código
+      </Button>
     </form>
   );
 }

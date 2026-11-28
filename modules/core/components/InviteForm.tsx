@@ -1,11 +1,13 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { ChoiceList } from "@/components/ui/ChoiceList";
+import { Field } from "@/components/ui/Field";
+import { StatusLine } from "@/components/ui/StatusLine";
 import { createInvite } from "../actions.ts";
 import { keepTypedAfterInvite } from "../rules.ts";
 import { IDLE, ROLE_LABELS, type MemberRole } from "../types.ts";
-import { Button } from "@/components/ui/Button";
-import { inputClass, Message } from "./ui.tsx";
 
 // The fields are controlled and never remounted, so what the person types
 // while an invite is still sending stays when its result arrives (#28,
@@ -52,52 +54,50 @@ export function InviteForm({
     startTransition(() => action(data));
   }
 
+  // Errors go under the field they are about; the rest under the button.
+  const error = result.status === "error" ? result : undefined;
+  const errorFor = (field: string) =>
+    error?.field === field ? error.message : undefined;
+
   return (
     <form action={action} onSubmit={submit} className="flex flex-col gap-4">
       <input type="hidden" name="companyId" value={companyId} />
-      <label className="flex flex-col gap-2">
-        <span>E-mail da pessoa</span>
-        <input
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          autoCapitalize="none"
-          required
-          placeholder="nome@restaurante.com.br"
-          className={inputClass}
-        />
-      </label>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2">Papel na equipe</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {roles.map((option) => (
-            <label
-              key={option}
-              className="flex min-h-tap items-center gap-2 rounded-control border border-border px-3 has-[:checked]:border-accent"
-            >
-              <input
-                type="radio"
-                name="role"
-                value={option}
-                checked={role === option}
-                onChange={() => setRole(option)}
-                className="size-5 accent-accent"
-              />
-              <span>{ROLE_LABELS[option]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Message result={result} />
+      <Field
+        label="E-mail da pessoa"
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="off"
+        autoCapitalize="none"
+        required
+        placeholder="nome@restaurante.com.br"
+        value={email}
+        onChange={setEmail}
+        error={errorFor("email")}
+      />
+      <ChoiceList
+        label="Papel na equipe"
+        name="role"
+        options={roles.map((option) => ({
+          value: option,
+          label: ROLE_LABELS[option],
+        }))}
+        value={role}
+        onChange={(value) => setRole(value as MemberRole)}
+        error={errorFor("role")}
+      />
       {/* useFormStatus does not see a transition, so the sending state comes
           from useActionState; Button's tap gate covers the moment between
           the first tap and the re-render (one tap, one request). */}
-      <Button type="submit" loading={pending} loadingLabel="Salvando…">
+      <Button type="submit" loading={pending} loadingLabel="Criando convite…">
         Criar convite
       </Button>
+      {result.status === "ok" && (
+        <StatusLine tone="ok">{result.message}</StatusLine>
+      )}
+      {error && !error.field && (
+        <StatusLine tone="danger">{error.message}</StatusLine>
+      )}
     </form>
   );
 }

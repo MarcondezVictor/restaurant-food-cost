@@ -2,6 +2,7 @@
 // 9.3). Native radio inputs: works inside a form, with or without JavaScript.
 // The picked chip is light on dark, never accent (accent is only for the
 // primary button and the current tab).
+// Uncontrolled (defaultValue) or controlled (value + onChange).
 import { useId } from "react";
 
 export type Choice = { value: string; label: string };
@@ -11,6 +12,8 @@ type ChoiceListProps = {
   name: string;
   options: readonly Choice[];
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   // What to do to fix it, in Portuguese.
   error?: string;
   required?: boolean;
@@ -22,6 +25,8 @@ export function ChoiceList({
   name,
   options,
   defaultValue,
+  value,
+  onChange,
   error,
   required,
   disabled,
@@ -48,7 +53,12 @@ export function ChoiceList({
               type="radio"
               name={name}
               value={option.value}
-              defaultChecked={option.value === defaultValue}
+              {...(value === undefined
+                ? { defaultChecked: option.value === defaultValue }
+                : {
+                    checked: option.value === value,
+                    onChange: () => onChange?.(option.value),
+                  })}
               required={required}
               className="sr-only"
             />
