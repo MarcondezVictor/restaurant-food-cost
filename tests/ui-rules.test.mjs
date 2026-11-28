@@ -173,9 +173,12 @@ test("every data status has a Portuguese label and a tone", () => {
     [...DATA_STATUSES].sort(),
   );
   assert.deepEqual(Object.keys(STATUS_TONES).sort(), [...DATA_STATUSES].sort());
-  assert.equal(STATUS_LABELS.simulated, "estimado");
-  assert.equal(STATUS_LABELS.informed, "informado");
-  assert.equal(STATUS_LABELS.missing, "falta");
+  assert.deepEqual(STATUS_LABELS, {
+    real: "Real",
+    informed: "Informado",
+    simulated: "Estimado",
+    missing: "Falta",
+  });
   assert.equal(STATUS_TONES.simulated, "warn");
   assert.equal(STATUS_TONES.missing, "danger");
 });

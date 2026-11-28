@@ -9,6 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import {
+  DATA_STATUSES,
+  STATUS_LABELS,
+  STATUS_TONE_CLASSES,
+  STATUS_TONES,
+} from "../components/ui/rules.ts";
 import { COLORS, TAP_PX, TEXT_PX } from "../components/ui/tokens.ts";
 import { checkColors, findColorLiterals } from "../scripts/check-colors.mjs";
 
@@ -70,6 +76,35 @@ for (const [outline, background] of CONTROL_ON_BACKGROUND) {
       `${outline} (${COLORS[outline]}) on ${background} (${COLORS[background]}) is ${ratio.toFixed(2)}:1`,
     );
   });
+}
+
+// The data status badge (R5): for each status, the text color it really
+// uses is at least 4.5:1 and its outline at least 3:1, on the screen and on a
+// card. Read from the badge's class names, so changing a tone is checked too.
+for (const status of DATA_STATUSES) {
+  const classes = STATUS_TONE_CLASSES[STATUS_TONES[status]];
+  const text = classes.match(/\btext-([a-z-]+)/)?.[1];
+  const border = classes.match(/\bborder-([a-z-]+)/)?.[1];
+
+  test(`the "${STATUS_LABELS[status]}" badge uses theme colors`, () => {
+    assert.ok(text in COLORS, `text-${text} is not a color token`);
+    assert.ok(border in COLORS, `border-${border} is not a color token`);
+  });
+
+  for (const background of ["bg", "surface"]) {
+    test(`the "${STATUS_LABELS[status]}" badge on ${background}: text 4.5:1, outline 3:1`, () => {
+      const textRatio = contrast(COLORS[text], COLORS[background]);
+      const borderRatio = contrast(COLORS[border], COLORS[background]);
+      assert.ok(
+        textRatio >= 4.5,
+        `text-${text} on ${background} is ${textRatio.toFixed(2)}:1`,
+      );
+      assert.ok(
+        borderRatio >= 3,
+        `border-${border} on ${background} is ${borderRatio.toFixed(2)}:1`,
+      );
+    });
+  }
 }
 
 test("the contrast formula matches known values", () => {

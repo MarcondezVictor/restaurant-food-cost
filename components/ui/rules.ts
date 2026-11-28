@@ -194,12 +194,12 @@ export function dismissToast(
 // them); here only what the screen shows.
 export { DATA_STATUSES, type DataStatus };
 
-// What the person reads. `simulated` is "estimado" in kitchen language.
+// What the person reads. `simulated` is "Estimado" in kitchen language.
 export const STATUS_LABELS: Record<DataStatus, string> = {
-  real: "real",
-  informed: "informado",
-  simulated: "estimado",
-  missing: "falta",
+  real: "Real",
+  informed: "Informado",
+  simulated: "Estimado",
+  missing: "Falta",
 };
 
 export type StatusTone = "ok" | "neutral" | "warn" | "danger";
@@ -209,6 +209,17 @@ export const STATUS_TONES: Record<DataStatus, StatusTone> = {
   informed: "neutral",
   simulated: "warn",
   missing: "danger",
+};
+
+// The badge's outline and text per tone, as whole class names so Tailwind
+// finds them. Here (not in StatusBadge.tsx) so the unit tests can check the
+// contrast of the colors the badge really uses
+// (tests/design-tokens.test.mjs).
+export const STATUS_TONE_CLASSES: Record<StatusTone, string> = {
+  ok: "border-ok text-ok",
+  neutral: "border-control text-fg",
+  warn: "border-warn text-warn",
+  danger: "border-danger text-danger",
 };
 
 // --- /dev/ui: the component gallery -----------------------------------------
