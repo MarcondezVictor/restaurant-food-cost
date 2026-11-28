@@ -154,6 +154,14 @@ jobs:
             echo "E2E_MAILPIT_URL=$MAILPIT_URL"
           } > .env.local
       - run: npm run e2e
+      # The seed (R41) needs Auth, so it runs here and not in db-tests. After
+      # the E2E, so the E2E never depends on it. Twice: the second run must
+      # change nothing.
+      - name: Seed twice; the second run changes nothing
+        run: |
+          npm run seed
+          npm run seed | tee seed-2.txt
+          grep -q "nothing changed" seed-2.txt
       # Report, traces and failure screenshots (synthetic data only), kept for
       # a week, only when something failed.
       - if: failure()

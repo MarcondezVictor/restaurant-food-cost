@@ -7,9 +7,9 @@ Run with `npx supabase test db`. Each file runs in a transaction and rolls back.
 - Every fixed id in these tests starts with `7e570000-` ("test"), for example `7e570000-0000-0000-00aa-000000000001`. The fourth group says what the id is for, so a test stays readable.
 - Every e-mail in these tests starts with `pgtap-`, for example `pgtap-owner@restaurante-x.test`.
 
-The seed (`supabase/seed/`, R41), the fixtures (`tests/fixtures/`) and the end-to-end runs never use ids that start with `7e570000-` or e-mails that start with `pgtap-`. Then the tests also pass on a local database that already holds end-to-end data, without `npx supabase db reset` first.
+The seed (`supabase/seed/`), the fixtures (`tests/fixtures/`) and the end-to-end runs never use ids that start with `7e570000-` or e-mails that start with `pgtap-`. Then the tests also pass on a local database that already holds end-to-end data, without `npx supabase db reset` first.
 
-The prefixes keep each suite's data apart in the same database: `pgtap-` (and `7e570000-` ids) belong to pgTAP, `e2e-` (and `e2e00000-` ids) belong to the end-to-end tests (`tests/e2e/README.md`). Neither suite uses the other's prefix.
+The prefixes keep each suite's data apart in the same database: `pgtap-` (and `7e570000-` ids) belong to pgTAP, `e2e-` (and `e2e00000-` ids) belong to the end-to-end tests (`tests/e2e/README.md`), and `demo-` (and `de300000-` ids) belong to the seed (`supabase/seed/README.md`). No group uses another's prefix.
 
 ## What each file covers
 
