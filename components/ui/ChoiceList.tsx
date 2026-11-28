@@ -45,7 +45,7 @@ export function ChoiceList({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+            className={`relative inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
               error ? "border-danger" : "border-control"
             }`}
           >
@@ -60,7 +60,9 @@ export function ChoiceList({
                     onChange: () => onChange?.(option.value),
                   })}
               required={required}
-              className="sr-only"
+              // Covers the whole chip, invisible: a tap lands on the radio
+              // itself, and screen readers read it as before.
+              className="absolute -inset-px m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
             />
             {option.label}
           </label>

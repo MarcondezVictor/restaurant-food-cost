@@ -393,27 +393,35 @@ test("U-07. Replaying the undo: ids only from the client, and only owner and adm
   note(`${PEOPLE.pessoa} joined: refused; ${rows(PEOPLE.pessoa).join(", ")}`);
 });
 
-test("U-08. Without JavaScript the invite form still posts to the server action; nothing goes in the URL", async ({
+test("U-08. Before hydration (app scripts not loaded) the invite form still posts to the server action; nothing goes in the URL", async ({
   browser,
 }) => {
   const use = test.info().project.use;
-  // The owner's session in a browser with JavaScript off (like a page not
-  // hydrated yet on a slow connection).
+  // The owner's session on a page that never hydrates: the HTML and its
+  // inline streaming scripts arrive, the app scripts do not (a slow 3G
+  // connection still downloading them). JavaScript stays on, as on a phone.
   const context = await browser.newContext({
     baseURL: use.baseURL,
     viewport: use.viewport,
     isMobile: use.isMobile,
     hasTouch: use.hasTouch,
     locale: use.locale,
-    javaScriptEnabled: false,
     storageState: await phones.dono.context.storageState(),
   });
   const page = await context.newPage();
+  await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
   const email = mail("sem-js");
   await page.goto(INVITES);
   await page.getByLabel("E-mail da pessoa").fill(email);
   await page.getByRole("radio", { name: "gerente" }).check();
+  // Not hydrated: the browser itself posts the form (a document navigation),
+  // where a hydrated page would send a fetch.
+  const nativePost = page.waitForRequest(
+    (request) => request.isNavigationRequest() && request.method() === "POST",
+  );
   await page.getByRole("button", { name: "Criar convite" }).click();
+  await nativePost;
+  note("the form was posted by the browser (native POST), not by React");
   await expectMessage(
     page,
     `Convite criado: ${email} como gerente. Agora mande o link de entrada para essa pessoa.`,
@@ -424,7 +432,7 @@ test("U-08. Without JavaScript the invite form still posts to the server action;
   expect(url).not.toContain(encodeURIComponent(email));
   expect(rows(email)).toEqual(["pending|manager"]);
   note(
-    `JavaScript off: invite created (pending|manager); final URL ${new URL(url).pathname}${new URL(url).search}`,
+    `not hydrated: invite created (pending|manager); final URL ${new URL(url).pathname}${new URL(url).search}`,
   );
   await context.close();
 });
@@ -459,8 +467,10 @@ test("U-09. With JavaScript, the submit button shows it is sending and a double 
       button.click();
     });
   await held;
-  await expect(page.getByRole("button", { name: "Salvando…" })).toBeVisible();
-  note('while sending, the button reads "Salvando…"');
+  await expect(
+    page.getByRole("button", { name: "Criando convite…" }),
+  ).toBeVisible();
+  note('while sending, the button reads "Criando convite…"');
 
   release();
   await expectMessage(

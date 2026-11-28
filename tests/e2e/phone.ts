@@ -79,3 +79,12 @@ export async function expectMessage(page: Page, text: string) {
   await expect(page.getByText(text, { exact: true })).toBeVisible();
   note(`message: "${text}"`);
 }
+
+// The company header (company name and role) and the bottom tab bar.
+export function header(page: Page) {
+  return page.getByRole("banner");
+}
+
+export function tabBar(page: Page) {
+  return page.getByRole("navigation", { name: "Telas" });
+}
