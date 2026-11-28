@@ -26,7 +26,14 @@ npm run dev
 
 Sign-in is a 6-digit code sent by e-mail. Locally, e-mails land in Mailpit at http://127.0.0.1:54324.
 
-Demo logins (owner, admin) will be listed here once the seed exists.
+`npm run seed` builds the fictitious **Restaurante X** (synthetic data, `supabase/seed/`). Run it again at any time: it puts the demo company back as it was. Demo logins, local only:
+
+| E-mail                          | Role  |
+| ------------------------------- | ----- |
+| `demo-dono@restaurante-x.test`  | owner |
+| `demo-admin@restaurante-x.test` | admin |
+
+Open http://localhost:3000, type one of the e-mails, then type the code that arrives in Mailpit.
 
 ## Technical decisions
 

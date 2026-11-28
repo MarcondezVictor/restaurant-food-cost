@@ -36,7 +36,8 @@ To start from an empty database instead, `npx supabase db reset` (it also wipes 
 
 - The E2E uses only `e2e-...@restaurante-x.test` e-mails and `e2e00000-` company ids. `tests/e2e/mailpit.ts` refuses any other address.
 - pgTAP uses `pgtap-` e-mails and `7e570000-` ids (`supabase/tests/README.md`).
-- Neither suite uses the other's prefix, so both run against the same local database.
+- The seed (`npm run seed`, `supabase/seed/`) uses `demo-...@restaurante-x.test` e-mails and `de300000-` ids, and resets only its own company.
+- No group uses another's prefix, so all three live in the same local database, and the E2E cleanup never touches the demo.
 
 ## Sign-in codes
 
