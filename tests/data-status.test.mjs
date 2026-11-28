@@ -39,6 +39,17 @@ test("an estimated input makes a real result estimated", () => {
   assert.equal(weakestStatus([REAL, REAL]), REAL);
 });
 
+// The values come from the database, JSON and the spreadsheet: TypeScript
+// does not check them at runtime. An unknown status never makes a number look
+// surer (golden rule 2).
+test("an unknown value makes the result missing", () => {
+  assert.equal(weakestStatus([REAL, "estimated"]), MISSING);
+  assert.equal(weakestStatus([REAL, undefined]), MISSING);
+  assert.equal(weakestStatus([undefined, REAL]), MISSING);
+  assert.equal(weakestStatus([REAL, null]), MISSING);
+  assert.equal(weakestStatus([REAL, "Real"]), MISSING);
+});
+
 test("the input is not changed", () => {
   const input = Object.freeze([MISSING, REAL]);
   assert.equal(weakestStatus(input), MISSING);

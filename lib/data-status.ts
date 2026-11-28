@@ -17,11 +17,14 @@ export type DataStatus = (typeof DATA_STATUSES)[number];
 
 // The weakest status of the inputs is the status of the result. With no
 // input there is nothing to base a number on, so the result is "missing",
-// never "real" (in SQL: coalesce(max(status), 'missing')).
+// never "real" (in SQL: coalesce(max(status), 'missing')). A value it does
+// not know (from the database, JSON or a spreadsheet) also makes it "missing".
 export function weakestStatus(statuses: readonly DataStatus[]): DataStatus {
   let weakest = -1;
   for (const status of statuses) {
-    weakest = Math.max(weakest, DATA_STATUSES.indexOf(status));
+    const index = DATA_STATUSES.indexOf(status);
+    if (index < 0) return "missing";
+    weakest = Math.max(weakest, index);
   }
   return weakest < 0 ? "missing" : DATA_STATUSES[weakest];
 }
