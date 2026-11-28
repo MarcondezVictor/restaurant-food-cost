@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   alreadyMemberMessage,
+  CANCEL_OFFLINE_MESSAGE,
   cancelledMessage,
   CANNOT_CANCEL_MESSAGE,
   checkCode,
@@ -12,9 +13,11 @@ import {
   inviteErrorMessage,
   isMemberRole,
   isUuid,
+  keepTypedAfterInvite,
   PENDING_INVITE_MESSAGE,
   RESTORE_MEMBER_MESSAGE,
   RESTORE_NOT_CANCELLED_MESSAGE,
+  RESTORE_OFFLINE_MESSAGE,
   RESTORE_OWNER_MESSAGE,
   RESTORE_PENDING_MESSAGE,
   RESTORED_MESSAGE,
@@ -204,6 +207,14 @@ test("cancel and undo messages are in Portuguese and carry no error code", () =>
     RESTORE_OWNER_MESSAGE,
     "Só o dono pode trazer de volta um convite de dono.",
   );
+  assert.equal(
+    CANCEL_OFFLINE_MESSAGE,
+    "Não deu para cancelar agora. Confira a internet e tente de novo.",
+  );
+  assert.equal(
+    RESTORE_OFFLINE_MESSAGE,
+    "Não deu para desfazer agora. Confira a internet e veja se o convite voltou para a lista.",
+  );
   assert.match(PENDING_INVITE_MESSAGE, /Cancele o antigo/);
   assert.match(CANNOT_CANCEL_MESSAGE, /não pode mais ser cancelado/);
   for (const message of [
@@ -214,4 +225,17 @@ test("cancel and undo messages are in Portuguese and carry no error code", () =>
   ]) {
     assert.doesNotMatch(message, /\b\d{5}\b|revog|error/i, message);
   }
+});
+
+test("after an invite is created, the form keeps the next one the person already started typing", () => {
+  const sent = "gerente@restaurante-x.test";
+  // Field still holds what was sent: clear it.
+  assert.equal(keepTypedAfterInvite(sent, sent), false);
+  assert.equal(
+    keepTypedAfterInvite(sent, " Gerente@Restaurante-X.test "),
+    false,
+  );
+  // The person already typed the next one, or part of it: keep it.
+  assert.equal(keepTypedAfterInvite(sent, "chef@restaurante-x.test"), true);
+  assert.equal(keepTypedAfterInvite(sent, "ch"), true);
 });

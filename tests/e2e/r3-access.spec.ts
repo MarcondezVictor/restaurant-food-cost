@@ -73,8 +73,10 @@ async function capture(page: Page, submit: () => Promise<void>) {
   } satisfies Captured;
 }
 
-// A form field in the multipart body. React prefixes the names of a form
-// bound to useActionState ("_1_email"), so the prefix is matched, not typed.
+// A value the action received, by name. Two encodings reach a server action:
+// - a <form>: multipart fields, whose names React prefixes when the form is
+//   bound to useActionState ("_1_email"), so the prefix is matched, not typed;
+// - a direct call with an object ({ companyId, inviteId }): JSON keys.
 type Field = { name: string; value: string };
 
 function field(name: string, value: string): Field {
@@ -85,7 +87,23 @@ function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Sends the same action again from another session, with some form values
+function swapField(body: string, from: Field, to: Field): string {
+  const multipart = new RegExp(
+    `(name="(?:_\\d+_)?)${escapeRegExp(from.name)}("\\r\\n\\r\\n)${escapeRegExp(from.value)}\\r\\n`,
+  );
+  if (multipart.test(body)) {
+    return body.replace(multipart, (_all, before: string, after: string) => {
+      return `${before}${to.name}${after}${to.value}\r\n`;
+    });
+  }
+  const json = `"${from.name}":"${from.value}"`;
+  expect(body, `the captured action has ${from.name}=${from.value}`).toContain(
+    json,
+  );
+  return body.split(json).join(`"${to.name}":"${to.value}"`);
+}
+
+// Sends the same action again from another session, with some values
 // swapped. Returns what the server answered.
 async function replay(
   api: APIRequestContext,
@@ -93,17 +111,7 @@ async function replay(
   swaps: [from: Field, to: Field][],
 ) {
   let body = action.body;
-  for (const [from, to] of swaps) {
-    const pattern = new RegExp(
-      `(name="(?:_\\d+_)?)${escapeRegExp(from.name)}("\\r\\n\\r\\n)${escapeRegExp(from.value)}\\r\\n`,
-    );
-    expect(body, `the captured form has ${from.name}=${from.value}`).toMatch(
-      pattern,
-    );
-    body = body.replace(pattern, (_all, before: string, after: string) => {
-      return `${before}${to.name}${after}${to.value}\r\n`;
-    });
-  }
+  for (const [from, to] of swaps) body = swapField(body, from, to);
   const response = await api.post(action.url, {
     headers: action.headers,
     data: Buffer.from(body, "utf8"),
@@ -336,11 +344,11 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
     .getByRole("listitem")
     .filter({ hasText: "e2e-z-convite@restaurante-x.test" });
   const action = await capture(page, () =>
-    item.getByRole("button", { name: "Revogar" }).click(),
+    item.getByRole("button", { name: "Cancelar convite" }).click(),
   );
   await expectMessage(
     page,
-    "Convite revogado. A pessoa não entra mais com ele.",
+    "Convite para e2e-z-convite@restaurante-x.test cancelado.",
   );
 
   const targetId = pendingInviteId(target);
@@ -396,7 +404,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       email: ownerInvite,
       id: ownerInviteId,
       message:
-        "Esse convite não pode mais ser revogado: já foi aceito, já foi revogado, ou é de dono e só o dono revoga.",
+        "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.",
       after: "pending",
     },
     {
@@ -404,7 +412,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.admin.api,
       email: target,
       id: targetId,
-      message: "Convite revogado. A pessoa não entra mais com ele.",
+      message: `Convite para ${target} cancelado.`,
       after: "revoked",
     },
     {
@@ -412,7 +420,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.dono.api,
       email: ownerInvite,
       id: ownerInviteId,
-      message: "Convite revogado. A pessoa não entra mais com ele.",
+      message: `Convite para ${ownerInvite} cancelado.`,
       after: "revoked",
     },
   ];

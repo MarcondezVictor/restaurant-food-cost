@@ -233,7 +233,9 @@ export async function revokeInvite(
 // role of the new invite come from the cancelled row read through RLS, never
 // from the client, so a replayed request that adds another e-mail or
 // role: "owner" changes nothing in what is written.
-export async function restoreInvite(input: unknown): Promise<ActionResult> {
+export async function restoreInvite(
+  input: unknown,
+): Promise<Exclude<ActionResult, { status: "idle" }>> {
   const ref = checkInviteRef(input);
   if (!ref.ok) return { status: "error", message: ref.message };
   const { companyId, inviteId } = ref.value;

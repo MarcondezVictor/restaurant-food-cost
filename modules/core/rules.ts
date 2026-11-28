@@ -96,6 +96,13 @@ export function inviteErrorMessage(error: {
   return "Não deu para salvar o convite agora. Confira a internet e tente de novo.";
 }
 
+// After an invite is created, keep what is in the form when the person
+// already started typing the next one while the first was sending (#28).
+// Clear it only if the field still holds the e-mail that was sent.
+export function keepTypedAfterInvite(sent: string, current: string): boolean {
+  return normalizeEmail(current) !== normalizeEmail(sent);
+}
+
 // ---------------------------------------------------------------------------
 // Cancelling an invite and its undo (#28)
 // ---------------------------------------------------------------------------
@@ -124,6 +131,13 @@ export function cancelledMessage(email: string): string {
 
 export const CANNOT_CANCEL_MESSAGE =
   "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.";
+
+// When the call itself fails on the way (no internet): the action never
+// answered, so the screen says what to check (AGENTS.md 9.5).
+export const CANCEL_OFFLINE_MESSAGE =
+  "Não deu para cancelar agora. Confira a internet e tente de novo.";
+export const RESTORE_OFFLINE_MESSAGE =
+  "Não deu para desfazer agora. Confira a internet e veja se o convite voltou para a lista.";
 
 export const RESTORED_MESSAGE = "Convite de volta.";
 export const RESTORE_PENDING_MESSAGE =
