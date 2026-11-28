@@ -46,6 +46,11 @@ No real e-mail is sent. Supabase Auth delivers to the local Mailpit (`http://127
 
 - Selectors by role, label and visible text (`getByRole`, `getByLabel`, `getByText`), never by CSS class.
 - No retries and no longer waits to hide a flaky step: fix it or remove it and say why in the PR.
+- To control time, hold or abort the request (`page.route`) or move the page clock (`page.clock`), never a fixed wait.
+- To prove the server decides who may write, record the request a screen sends and send it again with other cookies: `tests/e2e/replay.ts` (`capture`, `replay`, `withExtraKeys`).
+- `r3-access` and `undo-invite` have their own company and accounts (`e2e-z-`, `e2e-w-`), so each runs alone (`npx playwright test undo-invite`). `r2-flow` uses `e2e-dono@` and friends.
+
+The full run signs in 17 times. The local Auth allows 30 sign-ins per 5 minutes per IP (`sign_in_sign_ups` in `supabase/config.toml`), so two full runs in a row can hit the limit; wait a few minutes or run one spec.
 
 ## Output
 

@@ -16,6 +16,7 @@ import {
   note,
   signIn,
 } from "./phone.ts";
+import { capture, field, replay, type Field } from "./replay.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -49,73 +50,6 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   for (const context of contexts) await context.close();
 });
-
-// --- replaying a server action ----------------------------------------------
-
-type Captured = { url: string; headers: Record<string, string>; body: string };
-
-// Records the POST a form sends to its server action.
-async function capture(page: Page, submit: () => Promise<void>) {
-  const request = page.waitForRequest(
-    (r) => r.method() === "POST" && Boolean(r.headers()["next-action"]),
-  );
-  await submit();
-  const sent = await request;
-  const headers = await sent.allHeaders();
-  // The replay carries the other person's cookies, never the original ones.
-  delete headers.cookie;
-  delete headers["content-length"];
-  delete headers.host;
-  return {
-    url: sent.url(),
-    headers,
-    body: sent.postDataBuffer()!.toString("utf8"),
-  } satisfies Captured;
-}
-
-// A form field in the multipart body. React prefixes the names of a form
-// bound to useActionState ("_1_email"), so the prefix is matched, not typed.
-type Field = { name: string; value: string };
-
-function field(name: string, value: string): Field {
-  return { name, value };
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// Sends the same action again from another session, with some form values
-// swapped. Returns what the server answered.
-async function replay(
-  api: APIRequestContext,
-  action: Captured,
-  swaps: [from: Field, to: Field][],
-) {
-  let body = action.body;
-  for (const [from, to] of swaps) {
-    const pattern = new RegExp(
-      `(name="(?:_\\d+_)?)${escapeRegExp(from.name)}("\\r\\n\\r\\n)${escapeRegExp(from.value)}\\r\\n`,
-    );
-    expect(body, `the captured form has ${from.name}=${from.value}`).toMatch(
-      pattern,
-    );
-    body = body.replace(pattern, (_all, before: string, after: string) => {
-      return `${before}${to.name}${after}${to.value}\r\n`;
-    });
-  }
-  const response = await api.post(action.url, {
-    headers: action.headers,
-    data: Buffer.from(body, "utf8"),
-    maxRedirects: 0,
-  });
-  return {
-    status: response.status(),
-    text: await response.text(),
-    // Set when the action redirected (no session: to the sign-in screen).
-    redirect: response.headers()["x-action-redirect"] ?? "",
-  };
-}
 
 function inviteState(email: string): string {
   const rows = query(`
@@ -336,11 +270,11 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
     .getByRole("listitem")
     .filter({ hasText: "e2e-z-convite@restaurante-x.test" });
   const action = await capture(page, () =>
-    item.getByRole("button", { name: "Revogar" }).click(),
+    item.getByRole("button", { name: "Cancelar convite" }).click(),
   );
   await expectMessage(
     page,
-    "Convite revogado. A pessoa não entra mais com ele.",
+    "Convite para e2e-z-convite@restaurante-x.test cancelado.",
   );
 
   const targetId = pendingInviteId(target);
@@ -396,7 +330,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       email: ownerInvite,
       id: ownerInviteId,
       message:
-        "Esse convite não pode mais ser revogado: já foi aceito, já foi revogado, ou é de dono e só o dono revoga.",
+        "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.",
       after: "pending",
     },
     {
@@ -404,7 +338,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.admin.api,
       email: target,
       id: targetId,
-      message: "Convite revogado. A pessoa não entra mais com ele.",
+      message: `Convite para ${target} cancelado.`,
       after: "revoked",
     },
     {
@@ -412,7 +346,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.dono.api,
       email: ownerInvite,
       id: ownerInviteId,
-      message: "Convite revogado. A pessoa não entra mais com ele.",
+      message: `Convite para ${ownerInvite} cancelado.`,
       after: "revoked",
     },
   ];

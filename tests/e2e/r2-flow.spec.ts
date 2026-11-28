@@ -134,7 +134,7 @@ test("08. A second pending invite for the same e-mail is refused; the form keeps
   await invite(page, EMAIL.gerente, "chef");
   await expectMessage(
     page,
-    "Já existe um convite pendente para esse e-mail. Revogue o antigo na lista abaixo para mandar outro.",
+    "Já existe um convite pendente para esse e-mail. Cancele o antigo na lista abaixo para mandar outro.",
   );
   await expect(page.getByLabel("E-mail da pessoa")).toHaveValue(EMAIL.gerente);
   await expect(page.getByRole("radio", { name: "chef" })).toBeChecked();
@@ -151,17 +151,14 @@ test("09. Inviting someone who is already a member is refused with the current r
   await expectNoSideScroll(page, "07-ja-e-membro");
 });
 
-test("10. Owner creates a chef invite and revokes it", async () => {
+test("10. Owner creates a chef invite and cancels it (one tap, toast with undo)", async () => {
   const { page } = dono;
   await invite(page, EMAIL.chef, "chef");
   const item = pendingList(page).filter({ hasText: EMAIL.chef });
   await expect(item).toBeVisible();
-  await item.getByRole("button", { name: "Revogar" }).click();
-  await expectMessage(
-    page,
-    "Convite revogado. A pessoa não entra mais com ele.",
-  );
-  await expectNoSideScroll(page, "08-convite-revogado");
+  await item.getByRole("button", { name: "Cancelar convite" }).click();
+  await expectMessage(page, `Convite para ${EMAIL.chef} cancelado.`);
+  await expectNoSideScroll(page, "08-convite-cancelado");
   await expect(pendingList(page).filter({ hasText: EMAIL.chef })).toHaveCount(
     0,
   );

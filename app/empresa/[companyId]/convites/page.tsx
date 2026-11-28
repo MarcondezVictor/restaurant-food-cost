@@ -1,3 +1,4 @@
+import { ToastProvider } from "@/components/ui/Toast";
 import { SIGN_IN_PATH } from "@/lib/auth";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
@@ -24,32 +25,35 @@ export default async function InvitesPage({
   const invites = await getPendingInvites(companyId);
   const signInUrl = `${siteUrl()}${SIGN_IN_PATH}`;
 
+  // The toast shows the result of cancelling an invite, with "Desfazer".
   return (
-    <Screen title="Convidar pessoa">
-      <p className="text-muted">
-        O app não manda e-mail de convite. Depois de criar, mande o link de
-        entrada para a pessoa, de preferência pelo WhatsApp:{" "}
-        <span className="break-all text-fg">{signInUrl}</span>
-      </p>
-      <InviteForm companyId={companyId} roles={roles} />
+    <ToastProvider>
+      <Screen title="Convidar pessoa">
+        <p className="text-muted">
+          O app não manda e-mail de convite. Depois de criar, mande o link de
+          entrada para a pessoa, de preferência pelo WhatsApp:{" "}
+          <span className="break-all text-fg">{signInUrl}</span>
+        </p>
+        <InviteForm companyId={companyId} roles={roles} />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-subtitle font-semibold">Convites pendentes</h2>
-        <PendingInvites
-          companyId={companyId}
-          invites={invites.map((invite) => ({
-            ...invite,
-            shareHref: `https://wa.me/?text=${encodeURIComponent(
-              inviteShareText({
-                companyName: membership.companyName,
-                email: invite.email,
-                signInUrl,
-              }),
-            )}`,
-          }))}
-        />
-      </section>
-      <TextLink href={`/empresa/${companyId}`}>Voltar</TextLink>
-    </Screen>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-subtitle font-semibold">Convites pendentes</h2>
+          <PendingInvites
+            companyId={companyId}
+            invites={invites.map((invite) => ({
+              ...invite,
+              shareHref: `https://wa.me/?text=${encodeURIComponent(
+                inviteShareText({
+                  companyName: membership.companyName,
+                  email: invite.email,
+                  signInUrl,
+                }),
+              )}`,
+            }))}
+          />
+        </section>
+        <TextLink href={`/empresa/${companyId}`}>Voltar</TextLink>
+      </Screen>
+    </ToastProvider>
   );
 }
