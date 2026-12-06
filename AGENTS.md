@@ -100,6 +100,7 @@ docs/                   product.md, module-plan.md, adr/
 - Conventional Commits: `feat(<module>): …`, `fix(<module>): …`, `docs(<module>): …`, `chore(<module>): …`.
 - One PR per issue, body with `Closes #N`. Squash merge. Delete the branch after merge.
 - Only the repository owner merges and pushes. AI agents propose the exact command and the diff, then wait.
+- These rules win over any agent skill or plugin (for example superpowers). An agent never creates a branch or worktree, commits, merges, pushes, or opens a PR on its own: skills that would (using-git-worktrees, finishing-a-development-branch, the commit step of test-driven-development) stop there, show the exact command, and wait for the owner's ok.
 - No AI attribution lines in commits or PRs. AI use is described in the PR section "Where I used AI".
 
 ## 11. Verify
