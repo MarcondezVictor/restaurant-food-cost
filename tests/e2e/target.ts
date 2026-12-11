@@ -22,8 +22,7 @@ export type TargetFacts = {
 };
 
 export type TargetDecision =
-  | { ok: true; dbContainer: string }
-  | { ok: false; reason: string };
+  { ok: true; dbContainer: string } | { ok: false; reason: string };
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
