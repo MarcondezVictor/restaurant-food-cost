@@ -100,6 +100,7 @@ docs/                   product.md, module-plan.md, adr/
 - Conventional Commits: `feat(<module>): …`, `fix(<module>): …`, `docs(<module>): …`, `chore(<module>): …`.
 - One PR per issue, body with `Closes #N`. Squash merge. Delete the branch after merge.
 - Flow per issue: the agent posts its plan as a comment on the issue and stops for the owner's ok. After the ok it works alone: creates the branch, commits, pushes that branch, opens the PR, and fixes review findings on the same branch. It ends with a summary.
+- Issues, PRs and their comments are public: golden rule 1 applies to them too. No real data, not even as an example.
 - Only the repository owner merges. An agent also asks first, with the exact command, before a force push, reset, rebase, tag, branch deletion, or creating, editing or closing an issue.
 - After the ok, the agent stops early only if the issue or the plan turns out to be wrong.
 - These rules win over any agent skill or plugin (for example superpowers): no extra approval steps, and no merge or worktree on its own.
