@@ -1,0 +1,58 @@
+# Dependency updates with little noise (#36): checked once a month, grouped.
+# A separate major never hides in a group. GitHub reads this file from main.
+#
+# The Supabase CLI needs no rule here: CI installs the version that is in
+# package-lock.json, so a bump of "supabase" is tested by its own PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # The three groups below can fill three places; the other two are for
+    # majors that come alone.
+    open-pull-requests-limit: 5
+    # No "include: scope": it would write "deps-dev" for development
+    # dependencies.
+    commit-message:
+      prefix: "chore(deps)"
+    # A package goes to the first group it matches, so the order matters.
+    groups:
+      # These only work with matching versions, majors included.
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
+      # Everything else. A major matches no group and gets its own PR.
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Follows the Node version in .nvmrc; bump both by hand, together.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
