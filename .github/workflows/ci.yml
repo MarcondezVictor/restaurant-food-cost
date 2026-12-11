@@ -83,11 +83,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # No "version" on purpose: the action reads it from package-lock.json, the
+      # only place that sets it. Without a lockfile it would install "latest" and
+      # not fail, so it comes after the checkout and the next step checks it.
       - uses: supabase/setup-cli@v3
-        with:
-          # Same version as the "supabase" devDependency in package.json; a fixed
-          # version also avoids the GitHub API rate limit hit when resolving "latest".
-          version: 3.2.0
+        id: supabase-cli
+      - name: The Supabase CLI is the one in package-lock.json
+        env:
+          INSTALLED: ${{ steps.supabase-cli.outputs.version }}
+        run: |
+          LOCKED=$(node -p "require('./package-lock.json').packages['node_modules/supabase'].version")
+          echo "installed: $INSTALLED, package-lock.json: $LOCKED"
+          test "$INSTALLED" = "$LOCKED"
       # pgTAP only needs Postgres, so every other service is skipped. The runner
       # sometimes reports the database port as already in use, so retry once.
       - name: Start Supabase (database only)
@@ -112,9 +119,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # The version comes from package-lock.json, as in db-tests.
       - uses: supabase/setup-cli@v3
-        with:
-          version: 3.2.0
+        id: supabase-cli
+      - name: The Supabase CLI is the one in package-lock.json
+        env:
+          INSTALLED: ${{ steps.supabase-cli.outputs.version }}
+        run: |
+          LOCKED=$(node -p "require('./package-lock.json').packages['node_modules/supabase'].version")
+          echo "installed: $INSTALLED, package-lock.json: $LOCKED"
+          test "$INSTALLED" = "$LOCKED"
       # The flow needs the database, Auth, the REST API, the gateway and
       # Mailpit (sign-in codes); the rest is skipped. Same single retry as
       # db-tests.
