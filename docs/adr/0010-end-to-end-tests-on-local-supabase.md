@@ -1,6 +1,6 @@
 # 0010. End-to-end tests on a production build and the local Supabase
 
-Date: 2026-12-06 · Status: accepted
+Date: 2026-11-28 · Status: accepted
 
 ## Context
 

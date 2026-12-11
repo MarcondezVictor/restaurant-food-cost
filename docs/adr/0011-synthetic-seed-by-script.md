@@ -1,6 +1,6 @@
 # 0011. Synthetic seed built by a script, not by `db reset`
 
-Date: 2026-12-06 · Status: accepted
+Date: 2026-11-28 · Status: accepted
 
 ## Context
 

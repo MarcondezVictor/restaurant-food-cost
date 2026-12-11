@@ -1,6 +1,6 @@
 # 0007. Sign-in by a 6-digit e-mail code
 
-Date: 2026-12-06 · Status: accepted
+Date: 2026-11-21 · Status: accepted
 
 ## Context
 

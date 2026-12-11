@@ -1,6 +1,6 @@
 # 0008. Module registry and server-side module guard
 
-Date: 2026-12-06 · Status: accepted
+Date: 2026-11-28 · Status: accepted
 
 ## Context
 

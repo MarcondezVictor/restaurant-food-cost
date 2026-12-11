@@ -1,6 +1,6 @@
 # 0009. Theme tokens only, checked in CI
 
-Date: 2026-12-06 · Status: accepted
+Date: 2026-11-28 · Status: accepted
 
 ## Context
 

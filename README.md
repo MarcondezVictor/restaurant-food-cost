@@ -2,7 +2,7 @@
 
 Track what every dish really costs, from the purchase invoice to the actual food cost between two stock counts, with less work than the POS.
 
-> Status: **E0 complete.** Sign-in by e-mail code, companies, roles, invites, the dark design system and the synthetic seed work end to end. No food cost feature yet: ingredients come with E1. Roadmap below.
+> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the dark design system, data status and the synthetic seed work end to end. No food cost feature yet: ingredients come with E1. Roadmap below.
 
 ## The problem
 
@@ -66,7 +66,7 @@ The end-to-end flow (sign-in, invites, roles, undo) runs in a production build a
 
 ## How it is built
 
-Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Work is split into issues, one PR per issue, and every change goes through CI (lint, types, unit tests, build, pgTAP) and my review before I merge it.
+Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Work is split into issues, one PR per issue, and every change goes through CI (lint, types, unit tests, build, pgTAP, end-to-end tests, and a check that blocks files that may hold real data) and my review before I merge it.
 
 ## Roadmap
 
