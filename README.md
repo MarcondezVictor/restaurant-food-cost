@@ -2,7 +2,7 @@
 
 Track what every dish really costs, from the purchase invoice to the actual food cost between two stock counts, with less work than the POS.
 
-> Status: **E0, setting up the base.** No features yet. Roadmap below.
+> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the dark design system, data status and the synthetic seed work end to end. No food cost feature yet: ingredients come with E1. Roadmap below.
 
 ## The problem
 
@@ -10,7 +10,9 @@ Restaurant POS systems already offer stock and food cost, but nobody feeds them:
 
 ## Demo
 
-Coming with E1. The demo runs with **Restaurante X**, a fictitious company with synthetic data.
+A public demo comes later. Today it runs locally (below) with **Restaurante X**, a fictitious company with synthetic data.
+
+<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: company name, role, and the Início and Equipe tabs" width="300">
 
 ## Run it locally
 
@@ -43,6 +45,12 @@ Each one has a short ADR in [`docs/adr/`](docs/adr/).
 - [Base units and nested packages](docs/adr/0002-base-units-and-nested-packages.md)
 - [Invoices by XML upload, no SEFAZ, no third parties](docs/adr/0003-invoices-by-xml-upload-not-sefaz.md)
 - [No real data in the public repository](docs/adr/0004-no-real-data-in-the-repository.md)
+- [Security definer functions only in the `access` schema](docs/adr/0005-security-definer-functions-in-access.md)
+- [Sign-in by a 6-digit e-mail code](docs/adr/0007-sign-in-by-e-mail-code.md)
+- [Module registry and server-side module guard](docs/adr/0008-module-registry-and-guard.md)
+- [Theme tokens only, checked in CI](docs/adr/0009-theme-tokens-only.md)
+- [End-to-end tests on a production build and the local Supabase](docs/adr/0010-end-to-end-tests-on-local-supabase.md)
+- [Synthetic seed built by a script, not by `db reset`](docs/adr/0011-synthetic-seed-by-script.md)
 
 ## Tests
 
@@ -51,11 +59,14 @@ Row Level Security is covered by pgTAP tests in [`supabase/tests/`](supabase/tes
 ```bash
 npm run verify          # lint, types, format, unit tests, build
 npx supabase test db    # pgTAP: who can and who cannot
+npm run e2e             # Playwright on a phone-sized browser
 ```
+
+The end-to-end flow (sign-in, invites, roles, undo) runs in a production build against the local Supabase; see [`tests/e2e/README.md`](tests/e2e/README.md).
 
 ## How it is built
 
-Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Work is split into issues, one PR per issue, and every change goes through CI (lint, types, unit tests, build, pgTAP) and my review before I merge it.
+Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Work is split into issues, one PR per issue, and every change goes through CI (lint, types, unit tests, build, pgTAP, end-to-end tests, and a check that blocks files that may hold real data) and my review before I merge it.
 
 ## Roadmap
 
