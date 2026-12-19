@@ -39,14 +39,14 @@ Build order: E0, E1, E2, E4, E3. Actual food cost (E4) needs counts and house pr
 
 The bar has at most five. A tab appears only with its first screen.
 
-| Tab     | Now                               | End of the MVP (E4)                 | With dish recipes (E3) |
-| ------- | --------------------------------- | ----------------------------------- | ---------------------- |
-| Início  | What to do now                    | The same, plus the food cost        | The same               |
-| Compras | Suppliers and what each one sells | Invoices, with the suppliers inside | The same               |
-| Estoque | –                                 | Counts and stock value              | The same               |
-| Insumos | Ingredients                       | The same, plus house preparations   | The same               |
-| Equipe  | Invites                           | The same                            | A link on the home     |
-| Pratos  | –                                 | –                                   | Recipe cards           |
+| Tab     | Now                                 | End of the MVP (E4)               | With dish recipes (E3) |
+| ------- | ----------------------------------- | --------------------------------- | ---------------------- |
+| Início  | What to do now                      | The same, plus the food cost      | The same               |
+| Compras | Invoices, with the suppliers inside | The same                          | The same               |
+| Estoque | –                                   | Counts and stock value            | The same               |
+| Insumos | Ingredients                         | The same, plus house preparations | The same               |
+| Equipe  | Invites                             | The same                          | A link on the home     |
+| Pratos  | –                                   | –                                 | Recipe cards           |
 
 ## Out of scope
 

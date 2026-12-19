@@ -1,9 +1,16 @@
 // What a person types in an invoice, and what is calculated from it. Pure:
 // only relative imports, so `node --test` loads it.
-import { add, compare, toDecimal, toFraction } from "../items/fraction.ts";
+import {
+  add,
+  compare,
+  multiply,
+  toDecimal,
+  toFraction,
+} from "../items/fraction.ts";
 import type { Fraction } from "../items/fraction.ts";
 import {
   lastCost,
+  MEASURES,
   measureInBase,
   multiplyAmounts,
   packageSize,
@@ -11,9 +18,11 @@ import {
 import { cleanName, parseTyped } from "../items/text.ts";
 import type {
   Amount,
+  BaseUnit,
   Input,
   Item,
   ItemPackage,
+  MeasureUnit,
   Purchase,
 } from "../items/types.ts";
 import type { Bought, Line, PurchaseState } from "./types.ts";
@@ -206,3 +215,55 @@ export function toPurchase(line: PaidLine): Purchase {
 export function lastPrice(lines: readonly PaidLine[]): Amount {
   return lastCost(lines.map(toPurchase));
 }
+
+// ---------------------------------------------------------------------------
+// The quantity of a line, as it is typed and as it is stored
+// ---------------------------------------------------------------------------
+
+// The same limits as purchase_lines.quantity.
+const MAX_QUANTITY = toFraction("10000000")!;
+
+// A plain decimal, with no zeros at the end: "1500", "0.35".
+export function plain(value: Fraction): string {
+  return toDecimal(value, 6).replace(/\.?0+$/, "");
+}
+
+export function isQuantity(decimal: string): boolean {
+  if (!/^\d{1,8}(\.\d{1,6})?$/.test(decimal)) return false;
+  const value = toFraction(decimal)!;
+  return compare(value, ZERO) > 0 && compare(value, MAX_QUANTITY) <= 0;
+}
+
+// `unit`: what was typed, or null for packages. The result is in packages, or
+// in g, ml or un.
+export function checkLineQuantity(
+  text: string,
+  unit: MeasureUnit | null,
+): Checked<string> {
+  if (text.trim() === "")
+    return fail("Escreva quanto veio. Se não veio, toque em Voltar.");
+  const decimal = parseTyped(text);
+  const typed = decimal === null ? null : toFraction(decimal);
+  if (!typed)
+    return fail("Escreva só o número, com vírgula se precisar, como 1,5.");
+  if (compare(typed, ZERO) === 0)
+    return fail("Escreva quanto veio. Se não veio, toque em Voltar.");
+  const value = multiply(typed, MEASURES[unit ?? "un"].factor);
+  const quantity = plain(value);
+  if (compare(toFraction(quantity)!, value) !== 0)
+    return fail("Esse número tem casas demais depois da vírgula.");
+  return isQuantity(quantity)
+    ? ok(quantity)
+    : fail("Essa quantidade é grande demais. Confira os números.");
+}
+
+// One g, ml or un of a product sold loose, in base units of the item.
+export function measureOne(
+  looseUnit: BaseUnit,
+  item: Pick<Item, "baseUnit" | "unitSize">,
+): Amount {
+  return measureInBase({ value: "1", status: "real" }, looseUnit, item);
+}
+
+// A value of the database, with its cents: 576 → "576.00".
+export const toMoney = (value: number) => toDecimal(toFraction(value)!, 2);

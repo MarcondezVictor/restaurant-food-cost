@@ -26,6 +26,12 @@ const SUPPLIERS = `/empresa/${T}/compras/fornecedores`;
 const SUPPLIER = `${SUPPLIERS}/e2e00000-0000-4000-8000-000000000721`;
 const PRODUCT = `${SUPPLIER}/e2e00000-0000-4000-8000-000000000731`;
 
+const PURCHASES = `/empresa/${T}/compras`;
+const INVOICE = "e2e00000-0000-4000-8000-000000000741";
+const ENTER = `${PURCHASES}/lancar/e2e00000-0000-4000-8000-000000000721`;
+const EDIT = `${ENTER}/${INVOICE}`;
+const LINE = "e2e00000-0000-4000-8000-000000000751";
+
 const COMMON = { width: 390, height: 844 };
 const SMALL = { width: 360, height: 640 };
 // What is left of the small phone while a number is typed.
@@ -113,6 +119,20 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${SUPPLIER}/insumo-novo`, "Continuar", false],
     [PRODUCT, null, true],
     [`${PRODUCT}?passo=nota`, "Salvar", false],
+    [PURCHASES, "Lançar nota", true],
+    [`${PURCHASES}?mostrar=conferir`, "Lançar nota", true],
+    [`${PURCHASES}/canceladas`, null, true],
+    [`${PURCHASES}/lancar`, "Cadastrar fornecedor novo", false],
+    [`${PURCHASES}/nota/${INVOICE}`, "Conferir", true],
+    [`${ENTER}/nova`, "Continuar", false],
+    [EDIT, "Conferir", false],
+    [`${EDIT}?passo=linha-${LINE}`, "Pronto", false],
+    [`${EDIT}?passo=outra`, null, false],
+    [`${EDIT}?passo=nao-insumo`, "Pronto", false],
+    [`${EDIT}?passo=extras`, "Pronto", false],
+    [`${EDIT}?passo=conferir`, "Salvar para conferir", false],
+    [`${EDIT}/colocar`, "Cadastrar insumo novo", false],
+    [`${EDIT}/insumo-novo`, "Continuar", false],
   ];
   for (const size of [COMMON, SMALL]) {
     await page.setViewportSize(size);
@@ -149,6 +169,19 @@ test("L-02. With the keyboard open, the field and the button are both in sight",
   await expect(field).toBeInViewport({ ratio: 1 });
   await expect(button("Continuar")).toBeInViewport({ ratio: 1 });
   await expectClear("number with keyboard");
+
+  // Two fields on a line of an invoice.
+  await page.setViewportSize(SMALL);
+  await page.goto(`${EDIT}?passo=linha-${LINE}`);
+  await expect(
+    page.getByLabel("Quantas caixas", { exact: true }),
+  ).toBeFocused();
+  await page.setViewportSize(KEYBOARD);
+  const value = page.getByLabel("Valor da linha", { exact: true });
+  await value.fill("580");
+  await expect(value).toBeInViewport({ ratio: 1 });
+  await expect(button("Pronto")).toBeInViewport({ ratio: 1 });
+  await expectClear("line with keyboard");
 });
 
 test("L-03. The toast stays above the button and the tab bar, and covers nothing", async () => {

@@ -14,6 +14,12 @@ import { MEMBER_ROLES } from "../modules/core/types.ts";
 // Who may open what. Written out by hand on purpose, so a change in the
 // registry has to be reflected here too.
 const EXPECTED = {
+  "purchases.list": {
+    owner: "allow",
+    admin: "allow",
+    manager: "wrong-role",
+    chef: "wrong-role",
+  },
   "suppliers.list": {
     owner: "allow",
     admin: "allow",
@@ -63,11 +69,11 @@ test("an unknown module is refused, never allowed", () => {
 test("the home per role lists only the modules that role may open", () => {
   assert.deepEqual(
     modulesFor("owner").map((entry) => entry.id),
-    ["suppliers.list", "items.list", "core.invites"],
+    ["purchases.list", "suppliers.list", "items.list", "core.invites"],
   );
   assert.deepEqual(
     modulesFor("admin").map((entry) => entry.id),
-    ["suppliers.list", "items.list", "core.invites"],
+    ["purchases.list", "suppliers.list", "items.list", "core.invites"],
   );
   assert.deepEqual(modulesFor("manager"), []);
   assert.deepEqual(modulesFor("chef"), []);
@@ -103,7 +109,7 @@ test("the tab bar: Início plus the modules of the role, only with 2 tabs or mor
     {
       label: "Compras",
       icon: "purchases",
-      href: `/empresa/${COMPANY}/compras/fornecedores`,
+      href: `/empresa/${COMPANY}/compras`,
     },
     { label: "Insumos", icon: "items", href: `/empresa/${COMPANY}/insumos` },
     { label: "Equipe", icon: "team", href: `/empresa/${COMPANY}/convites` },
@@ -115,8 +121,8 @@ test("the tab bar: Início plus the modules of the role, only with 2 tabs or mor
   assert.deepEqual(tabsFor("chef", COMPANY), []);
 });
 
-test("every module has a tab with a short label and a known icon", () => {
-  for (const entry of MODULES) {
+test("every tab has a short label and a known icon", () => {
+  for (const entry of MODULES.filter((one) => one.tab)) {
     assert.ok(entry.tab.label.length > 0 && entry.tab.label.length <= 12);
     assert.ok(["home", "purchases", "items", "team"].includes(entry.tab.icon));
   }
@@ -132,6 +138,11 @@ test("the current tab is the most specific one", () => {
   assert.equal(
     currentTab(tabs, `/empresa/${COMPANY}/convites/x`)?.label,
     "Equipe",
+  );
+  // The suppliers have no tab of their own.
+  assert.equal(
+    currentTab(tabs, `/empresa/${COMPANY}/compras/fornecedores`)?.label,
+    "Compras",
   );
   assert.equal(currentTab(tabs, "/entrar"), null);
   assert.equal(currentTab(tabs, `/empresa/${COMPANY}x`), null);

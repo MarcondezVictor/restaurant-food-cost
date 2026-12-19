@@ -1,6 +1,6 @@
 # Suppliers and what each one sells
 
-Owner: repository owner. Routes: `/empresa/[companyId]/compras/fornecedores` (list), `…/novo`, `…/arquivados`, `…/[supplierId]` (one supplier), and inside it `…/colocar` (add a product), `…/insumo-novo` (the item wizard), `…/saiu` (what left the list) and `…/[productId]` (one product). Registry id: `suppliers.list`, tab "Compras".
+Owner: repository owner. Routes: `/empresa/[companyId]/compras/fornecedores` (list), `…/novo`, `…/arquivados`, `…/[supplierId]` (one supplier), and inside it `…/colocar` (add a product), `…/insumo-novo` (the item wizard), `…/saiu` (what left the list) and `…/[productId]` (one product). Registry id: `suppliers.list`. It has no tab of its own: "Compras" opens the invoices (`modules/purchases`), and "Fornecedores" is the first row there. An invoice opens `AddProduct` and `NewProduct` under its own address, so a product that is not in the list yet goes in and comes back with its line open.
 
 ## 1. Goal
 

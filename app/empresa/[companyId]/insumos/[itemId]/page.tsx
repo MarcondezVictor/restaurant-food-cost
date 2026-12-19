@@ -6,6 +6,9 @@ import { requireModule } from "@/lib/modules/guard";
 import { isUuid } from "@/modules/core/rules";
 import { ItemScreen } from "@/modules/items/components/ItemScreen";
 import { getItem } from "@/modules/items/queries";
+import { LastPriceCard } from "@/modules/purchases/components/LastPriceCard";
+import { getLastPrice } from "@/modules/purchases/queries";
+import { dayOf } from "@/modules/purchases/rules";
 import { Sellers } from "@/modules/suppliers/components/Sellers";
 import { getSellers } from "@/modules/suppliers/queries";
 import { soldInNotes } from "@/modules/suppliers/rules";
@@ -20,9 +23,12 @@ export default async function ItemPage({
   if (!access.allowed) return <WrongRolePage companyId={companyId} />;
 
   const item = isUuid(itemId) ? await getItem(companyId, itemId) : null;
-  const { sellers, inCatalog } = item
-    ? await getSellers(companyId, item.id)
-    : { sellers: [], inCatalog: false };
+  const [{ sellers, inCatalog }, last] = item
+    ? await Promise.all([
+        getSellers(companyId, item.id),
+        getLastPrice(companyId, item.id),
+      ])
+    : [{ sellers: [], inCatalog: false }, null];
   const list = `/empresa/${companyId}/insumos`;
 
   // One ToastProvider around both: archiving the item turns one into the
@@ -37,10 +43,23 @@ export default async function ItemPage({
           packageNotes={soldInNotes(sellers)}
         >
           {item.kind === "purchased" && (
-            <Sellers
-              listPath={`/empresa/${companyId}/compras/fornecedores`}
-              sellers={sellers}
-            />
+            <>
+              <LastPriceCard
+                purchasesPath={`/empresa/${companyId}/compras`}
+                itemPath={`${list}/${item.id}`}
+                baseUnit={item.baseUnit}
+                hasLoss={
+                  item.loss.value !== null && Number(item.loss.value) > 0
+                }
+                today={dayOf(new Date())}
+                price={last?.price ?? null}
+                waiting={last?.waiting ?? null}
+              />
+              <Sellers
+                listPath={`/empresa/${companyId}/compras/fornecedores`}
+                sellers={sellers}
+              />
+            </>
           )}
         </ItemScreen>
       ) : (

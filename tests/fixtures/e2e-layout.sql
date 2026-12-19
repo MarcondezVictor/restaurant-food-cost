@@ -5,7 +5,8 @@
 --   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 14 items (more than
 --   one screen), two of them with something missing, and one archived. One
 --   supplier with three products, one of them by weight with no weight, and
---   another one archived.
+--   another one archived. One invoice for checking, with a price in doubt,
+--   freight and something that is not an item, and one cancelled.
 --
 -- Running it twice changes nothing.
 do $$
@@ -78,6 +79,32 @@ begin
     ('e2e00000-0000-4000-8000-000000000733', company,
      'e2e00000-0000-4000-8000-000000000721', 'e2e00000-0000-4000-8000-000000000704',
      null, 'g', null)
+  on conflict (id) do nothing;
+
+  insert into public.purchases (
+    id, company_id, supplier_id, invoice_date, number, total, freight, state, cancelled_at
+  )
+  values
+    ('e2e00000-0000-4000-8000-000000000741', company,
+     'e2e00000-0000-4000-8000-000000000721', '2026-12-15', '123456789', 9999999.99, 20, 'to_check', null),
+    ('e2e00000-0000-4000-8000-000000000742', company,
+     'e2e00000-0000-4000-8000-000000000721', '2026-12-14', null, 288, 0, 'to_check', now())
+  on conflict (id) do nothing;
+
+  insert into public.purchase_lines (
+    id, company_id, purchase_id, supplier_id, position, supplier_item_id,
+    description, quantity, value, in_doubt
+  )
+  values
+    ('e2e00000-0000-4000-8000-000000000751', company,
+     'e2e00000-0000-4000-8000-000000000741', 'e2e00000-0000-4000-8000-000000000721', 1,
+     'e2e00000-0000-4000-8000-000000000731', null, 2, 576, true),
+    ('e2e00000-0000-4000-8000-000000000752', company,
+     'e2e00000-0000-4000-8000-000000000741', 'e2e00000-0000-4000-8000-000000000721', 2,
+     'e2e00000-0000-4000-8000-000000000732', null, 1500, 45, false),
+    ('e2e00000-0000-4000-8000-000000000753', company,
+     'e2e00000-0000-4000-8000-000000000741', 'e2e00000-0000-4000-8000-000000000721', 3,
+     null, 'Produto de limpeza e descartáveis para a cozinha', null, 54, false)
   on conflict (id) do nothing;
 end;
 $$;

@@ -111,6 +111,8 @@ test("F-01. Compras opens the suppliers, and the first one is registered", async
 
   await page.goto(`/empresa/${F}`);
   await tabBar(page).getByRole("link", { name: "Compras" }).click();
+  await asks("Compras");
+  await link("Fornecedores").click();
   await asks("Fornecedores");
   await expectMessage(
     page,

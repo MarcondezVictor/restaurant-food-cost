@@ -79,9 +79,19 @@ export async function getLinkedItems(
     archived: row.archived_at !== null,
     baseUnit: row.base_unit,
     unitSizeUnit: row.unit_size_unit,
+    unitSize:
+      row.unit_size_status === null
+        ? null
+        : {
+            value: row.unit_size,
+            unit: row.unit_size_unit,
+            status: row.unit_size_status,
+          },
     packages: row.packages.map((one) => ({
       id: one.id,
       name: one.name,
+      quantity: { value: one.quantity, status: one.quantity_status },
+      ofPackageId: one.of_package_id,
       archived: one.archived_at !== null,
     })),
   }));

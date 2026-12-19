@@ -3,6 +3,7 @@
 // from the items module.
 import { createClient } from "@/lib/supabase/server";
 import { getLinkedItems } from "@/modules/items/queries";
+import type { LinkedItem } from "@/modules/items/types";
 import { byName, productsLine, toProduct } from "./rules.ts";
 import type {
   ListedSupplier,
@@ -88,6 +89,41 @@ export async function getProducts(
       return item ? [toProduct(row, item)] : [];
     })
     .sort(byName);
+}
+
+// By id, archived included, for the modules that point to them.
+export async function getSupplierNames(
+  companyId: string,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("suppliers")
+    .select("id, name")
+    .eq("company_id", companyId)
+    .in("id", [...new Set(ids)])
+    .returns<{ id: string; name: string }[]>();
+
+  if (error) throw new Error(`supplier names query failed: ${error.message}`);
+  return new Map((data ?? []).map(({ id, name }) => [id, name]));
+}
+
+// Every way an item is or was sold, by any supplier.
+export async function getProductsOfItem(
+  companyId: string,
+  item: LinkedItem,
+): Promise<Product[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("supplier_items")
+    .select(PRODUCT_COLUMNS)
+    .eq("company_id", companyId)
+    .eq("item_id", item.id)
+    .returns<SupplierItemRow[]>();
+
+  if (error) throw new Error(`products of item failed: ${error.message}`);
+  return (data ?? []).map((row) => toProduct(row, item));
 }
 
 // Who sells an item today. `inCatalog`: someone sells it or sold it, so its
