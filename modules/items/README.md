@@ -38,7 +38,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 ### The wizard
 
 - `wizard.ts` has the questions, their order, and what each answer changes. The next question is the first one still open, so the order is never stored. The server runs the same functions again on what it receives.
-- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
+- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. From a supplier, the wizard keeps another one, per supplier (`origin` in `ItemWizard.tsx`). The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
 - **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
 - **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
@@ -47,7 +47,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 
 - **One answer, one update.** `changes.ts` says which columns each question fills. The update only finds the row while it still has the values the person saw, so nobody writes over a newer answer. The undo is the same update the other way round, with the same check.
 - **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
-- **The recipe unit** changes only while the item never had a package.
+- **The recipe unit** changes only while the item never had a package and no supplier ever sold it.
 - **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
 - **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken. Correcting the number later does not change the name.
 - **Not here:** changing which package is inside which, changing "Comprado" to "Feito na casa", and taking out a package after its "Desfazer" is gone. The way is to archive the item and register it again.
@@ -62,7 +62,7 @@ Why the model is like this: ADR 0002 and ADR 0012. Columns and limits: `supabase
 Rules that later code must know:
 
 - **Unknown is empty and `missing`.** "No loss" is 0, not empty. The size of one unit exists only for items in `un`; inserting one needs `unit_size_status` (`missing` when nobody knows).
-- **The base unit is locked by the first package**, even an archived one. Tables that store quantities without a package (purchases, counts, recipes) must add their own lock.
+- **The base unit is locked by the first package**, even an archived one, and by the first supplier that sells the item (R12). Other tables that store quantities without a package (purchases, counts, recipes) must add their own lock.
 - **One active name** per company, and per item for packages, ignoring capital letters and spaces at the ends. Restoring fails while the name is taken.
 - **Archived is not broken.** An archived package still counts where it is already used; it is only not offered for new use.
 
@@ -83,7 +83,7 @@ A new package, a change of what is inside a package, and a change of the base un
 ## 5. In and out of this stage
 
 In: tables, access, seed, cost rules, list, setup wizard, changing a saved item, archived items.
-Out: prices and suppliers (E2), preparation recipes (R19).
+Out: suppliers (`modules/suppliers`), prices (E2), preparation recipes (R19).
 
 ## 6. Stories
 

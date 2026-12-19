@@ -17,10 +17,9 @@ import {
   unitsInside,
   type NumberAnswer,
 } from "../wizard.ts";
-import { BACK_TO_ITEM } from "./AnswerScreen.tsx";
 import { Frame } from "./Frame.tsx";
 import { PackagePicker } from "./ItemQuestions.tsx";
-import { openStep } from "./openStep.ts";
+import type { OpenStep } from "./openStep.ts";
 import {
   NumberQuestion,
   OptionButtons,
@@ -40,12 +39,14 @@ export function AnotherPackage({
   item,
   step,
   message,
+  openStep,
   onSave,
 }: {
   ids: { companyId: string; itemId: string };
   item: StoredItem;
   step: string;
   message: React.ReactNode;
+  openStep: OpenStep;
   onSave: (add: () => Promise<AddPackageResult>) => Promise<void>;
 }) {
   const [name, setName] = useState<string>();
@@ -60,6 +61,7 @@ export function AnotherPackage({
   // The unit on the screen when the questions started: the number is said in
   // it, even if the item changes meanwhile.
   const [baseUnit] = useState(item.baseUnit);
+  const back = { label: "Voltar", onClick: () => openStep(null) };
   const bought = item.kind === "purchased";
   const used = item.packages.map((one) => one.name);
 
@@ -80,7 +82,7 @@ export function AnotherPackage({
             ? `Em que ${other}embalagem ele chega?`
             : `Em que ${other}embalagem você guarda?`
         }
-        back={BACK_TO_ITEM}
+        back={back}
         note={item.name}
         screen={WHICH}
       >
@@ -98,7 +100,7 @@ export function AnotherPackage({
     return (
       <Frame
         title={`O que ${bought ? "vem" : "vai"} dentro de 1 ${oneOf(name)}?`}
-        back={BACK_TO_ITEM}
+        back={back}
         note={item.name}
         screen={INSIDE}
       >
@@ -125,7 +127,7 @@ export function AnotherPackage({
     return (
       <Frame
         title="Que nome você dá para essa embalagem?"
-        back={BACK_TO_ITEM}
+        back={back}
         note={item.name}
         screen={NAME}
         message={message}
@@ -159,7 +161,7 @@ export function AnotherPackage({
   return (
     <Frame
       title={`${quantityPhrase(name, inner?.name ?? null, baseUnit, item.kind)}?`}
-      back={BACK_TO_ITEM}
+      back={back}
       note={item.name}
       screen={HOW_MUCH}
       message={message}

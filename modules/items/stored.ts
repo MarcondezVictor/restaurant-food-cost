@@ -33,10 +33,13 @@ export type StoredItem = Omit<NewItem, "packages"> & {
   packages: (NewItem["packages"][number] & {
     id: string;
     innerId: string | null;
+    // Still in use inside this item, but not offered for new use.
+    archived: boolean;
   })[];
   countPackageId: string | null;
   archived: boolean;
-  // It has a package, or had one: the database keeps the base unit.
+  // It has a package, or had one: the database keeps the base unit. Its page
+  // also sets this when a supplier sells it or sold it.
   unitLocked: boolean;
 };
 
@@ -87,6 +90,7 @@ export function fromRow(row: ItemRow): StoredItem {
     packages: ordered.map((one) => ({
       id: one.id,
       innerId: one.of_package_id,
+      archived: one.archived_at !== null,
       name: one.name,
       inner:
         active.find((other) => other.id === one.of_package_id)?.name ?? null,

@@ -6,6 +6,8 @@ import { requireModule } from "@/lib/modules/guard";
 import { isUuid } from "@/modules/core/rules";
 import { ItemScreen } from "@/modules/items/components/ItemScreen";
 import { getItem } from "@/modules/items/queries";
+import { Sellers } from "@/modules/suppliers/components/Sellers";
+import { getSellers } from "@/modules/suppliers/queries";
 
 export default async function ItemPage({
   params,
@@ -17,6 +19,9 @@ export default async function ItemPage({
   if (!access.allowed) return <WrongRolePage companyId={companyId} />;
 
   const item = isUuid(itemId) ? await getItem(companyId, itemId) : null;
+  const { sellers, inCatalog } = item
+    ? await getSellers(companyId, item.id)
+    : { sellers: [], inCatalog: false };
   const list = `/empresa/${companyId}/insumos`;
 
   // One ToastProvider around both: archiving the item turns one into the
@@ -24,7 +29,18 @@ export default async function ItemPage({
   return (
     <ToastProvider>
       {item && !item.archived ? (
-        <ItemScreen companyId={companyId} userId={access.user.id} item={item} />
+        <ItemScreen
+          companyId={companyId}
+          userId={access.user.id}
+          item={{ ...item, unitLocked: item.unitLocked || inCatalog }}
+        >
+          {item.kind === "purchased" && (
+            <Sellers
+              listPath={`/empresa/${companyId}/compras/fornecedores`}
+              sellers={sellers}
+            />
+          )}
+        </ItemScreen>
       ) : (
         <Screen
           title={item?.name ?? "Insumo não encontrado"}

@@ -10,7 +10,7 @@
 | `demo-dono@restaurante-x.test`  | owner                                                 |
 | `demo-admin@restaurante-x.test` | admin                                                 |
 
-Items (ids `…0101` to `…0105`) and packages (`…0201` to `…0206`):
+Items (ids `…0101` to `…0106`) and packages (`…0201` to `…0206`):
 
 | Item              | Shows                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------ |
@@ -18,9 +18,18 @@ Items (ids `…0101` to `…0105`) and packages (`…0201` to `…0206`):
 | Leite             | 1 fardo = 12 caixinhas, 1 caixinha = 1.000 ml                                              |
 | Cogumelo          | 10% loss, `informed`, and no package                                                       |
 | Molho branco      | Prepared in house: pote of 4.000 g, and a concha of 60 g that nobody weighed (`simulated`) |
-| Pão de hambúrguer | Unit size and loss still `missing`                                                         |
+| Pão de hambúrguer | Unit size and loss still `missing`, and no supplier                                        |
+| Banana            | Used by the unit and bought by the kilo, with the weight of one still `missing`            |
 
-Suppliers, invoices and counts come with E2–E4, each with its stage.
+Suppliers (`…0301` to `…0303`) and what they sell (`…0401` to `…0407`):
+
+| Supplier           | Sells                                                  |
+| ------------------ | ------------------------------------------------------ |
+| Atacado Exemplo    | Ovo in caixa, Leite in fardo                           |
+| Hortifruti Exemplo | Ovo in bandeja, Cogumelo and Banana loose, by the kilo |
+| Laticínios Exemplo | Leite in fardo and in caixinha: one item, two packages |
+
+Invoices and counts come with E2–E4, each with its stage.
 
 ## How it works
 
@@ -31,7 +40,7 @@ Suppliers, invoices and counts come with E2–E4, each with its stage.
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item or package other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier or product other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 

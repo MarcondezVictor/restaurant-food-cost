@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { searchKey } from "../text.ts";
 import type { ListedItem } from "../types.ts";
+import { SearchField } from "./SearchField.tsx";
 
 export function ItemList({
   companyId,
@@ -59,32 +59,7 @@ export function ItemList({
           </Button>
         </div>
       )}
-      <Field
-        label="Procurar pelo nome"
-        hideLabel
-        placeholder="Procurar pelo nome"
-        icon={
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-        }
-        name="search"
-        type="search"
-        inputMode="search"
-        autoComplete="off"
-        value={search}
-        onChange={setSearch}
-      />
+      <SearchField value={search} onChange={setSearch} />
       {found.length === 0 && wanted !== "" && (
         <p role="status" className="text-muted">
           Nenhum insumo com esse nome.
