@@ -29,7 +29,15 @@ Suppliers (`…0301` to `…0303`) and what they sell (`…0401` to `…0407`):
 | Hortifruti Exemplo | Ovo in bandeja, Cogumelo and Banana loose, by the kilo |
 | Laticínios Exemplo | Leite in fardo and in caixinha: one item, two packages |
 
-Invoices and counts come with E2–E4, each with its stage.
+Invoices (`…0501` to `…0515`) and their lines (from `…0601`), from 2026-11-09 to 2026-12-18, with fixed dates:
+
+| Supplier           | Invoices | Shows                                                                                                                                                                    |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Atacado Exemplo    | 6 and 1  | Weekly, with numbers. Freight, charges, a discount on the whole invoice, a line that is not an item (Detergente), a 20% jump of Ovo that was confirmed, a cancelled copy |
+| Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                        |
+| Laticínios Exemplo | 3        | Leite in two packages, and a discount on a line                                                                                                                          |
+
+The lines of Banana have no quantity in base units: the weight of one is missing. Counts come with E4.
 
 ## How it works
 
@@ -40,11 +48,11 @@ Invoices and counts come with E2–E4, each with its stage.
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier or product other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product or invoice other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 
-`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The items use fixed values; the first ranges come with the prices (E2).
+`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The items and the invoices use fixed values: an invoice has to add up.
 
 ## Prefixes
 
