@@ -52,6 +52,8 @@ export type Product = {
 // Who sells an item, on the screen of the item.
 export type Seller = {
   readonly productId: string;
+  // null: sold loose.
+  readonly packageId: string | null;
   readonly supplierId: string;
   readonly supplierName: string;
   readonly wayLabel: string;

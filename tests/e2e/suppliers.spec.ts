@@ -527,6 +527,29 @@ test("F-09. An archived ingredient stays in the list with a mark, and is not off
   await expect(page.getByText("Insumo arquivado")).toHaveCount(0);
 });
 
+test("F-09b. A package taken out: the item warns first, and the product stays with a mark", async () => {
+  await page.goto(`${ITEMS}/${EGGS}`);
+  await expectMessage(
+    page,
+    "Laticínios Exemplo vende nesta embalagem: se tirar, o produto fica na lista dele marcado “Embalagem arquivada”.",
+  );
+  await button("Tirar esta embalagem Pacote").click();
+  await expectMessage(page, "“Pacote” saiu deste insumo.");
+  await open("Laticínios Exemplo");
+  await expect(products()).toContainText("Embalagem arquivada");
+
+  // F-08 left another one out: told apart by its quantity.
+  query(`update public.item_packages set quantity = 5
+         where item_id = '${EGGS}' and name = 'Pacote' and id not in (
+           select package_id from public.supplier_items
+           where package_id is not null and archived_at is null);`);
+  await page.goto(`${ITEMS}/${EGGS}?passo=embalagens-tiradas`);
+  await button("Trazer de volta Pacote, 6 unidades").click();
+  await expectMessage(page, "“Pacote” voltou.");
+  await open("Laticínios Exemplo");
+  await expect(page.getByText("Embalagem arquivada")).toHaveCount(0);
+});
+
 test("F-10. A supplier gets another name, and an archived one keeps its list", async () => {
   await open("Laticínios Exemplo");
   await button("Mudar nome").click();

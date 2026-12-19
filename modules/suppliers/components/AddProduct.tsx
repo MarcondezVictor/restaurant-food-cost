@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { StatusLine } from "@/components/ui/StatusLine";
 import { useToast } from "@/components/ui/Toast";
-import { removePackage } from "@/modules/items/actions";
+import { removePackages } from "@/modules/items/actions";
 import {
   AnotherPackage,
   PACKAGE_STEPS,
@@ -75,10 +75,10 @@ export function AddProduct({
           const removed = await removeProduct(ids);
           return removed.status === "error" || made === undefined
             ? removed
-            : await removePackage({
+            : await removePackages({
                 companyId,
                 itemId: item!.id,
-                packageId: made,
+                packageIds: [made],
               });
         }),
     });

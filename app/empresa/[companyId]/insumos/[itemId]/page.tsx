@@ -8,6 +8,7 @@ import { ItemScreen } from "@/modules/items/components/ItemScreen";
 import { getItem } from "@/modules/items/queries";
 import { Sellers } from "@/modules/suppliers/components/Sellers";
 import { getSellers } from "@/modules/suppliers/queries";
+import { soldInNotes } from "@/modules/suppliers/rules";
 
 export default async function ItemPage({
   params,
@@ -33,6 +34,7 @@ export default async function ItemPage({
           companyId={companyId}
           userId={access.user.id}
           item={{ ...item, unitLocked: item.unitLocked || inCatalog }}
+          packageNotes={soldInNotes(sellers)}
         >
           {item.kind === "purchased" && (
             <Sellers

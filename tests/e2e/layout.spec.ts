@@ -20,6 +20,7 @@ const T = "e2e00000-0000-0000-0000-000000000007";
 const LIST = `/empresa/${T}/insumos`;
 const EGGS = "e2e00000-0000-4000-8000-000000000701";
 const BOX = "e2e00000-0000-4000-8000-000000000711";
+const TRAY = "e2e00000-0000-4000-8000-000000000712";
 
 const SUPPLIERS = `/empresa/${T}/compras/fornecedores`;
 const SUPPLIER = `${SUPPLIERS}/e2e00000-0000-4000-8000-000000000721`;
@@ -99,6 +100,8 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${LIST}/${EGGS}?passo=quanto-${BOX}`, "Continuar", false],
     [`${LIST}/${EGGS}?passo=perda`, null, false],
     [`${LIST}/${EGGS}?passo=embalagem`, null, false],
+    [`${LIST}/${EGGS}?passo=tirar-${TRAY}`, null, false],
+    [`${LIST}/${EGGS}?passo=embalagens-tiradas`, null, true],
     [SUPPLIERS, "Cadastrar fornecedor", true],
     [`${SUPPLIERS}/novo`, "Salvar", false],
     [`${SUPPLIERS}/arquivados`, null, true],

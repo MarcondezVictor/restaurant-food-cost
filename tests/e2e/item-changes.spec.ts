@@ -90,9 +90,7 @@ const ROWS: Record<string, string> = {
   "Antes de usar, vai alguma parte para o lixo?": "Vai para o lixo",
 };
 const line = (page: Page, question: string) =>
-  page
-    .getByRole("list", { name: "Respostas" })
-    .getByRole("button", { name: ROWS[question] });
+  page.getByRole("main").getByRole("button", { name: ROWS[question] });
 
 const backToList = (page: Page) =>
   header(page).getByRole("link", { name: "Insumos" }).click();
@@ -399,6 +397,133 @@ test("J-05b. A name is asked only for “Não sei” or a repeated one, and says
   expect(packageRows(EGGS)).toHaveLength(3);
 });
 
+const takeOut = (page: Page, name: string) =>
+  pick(page, `Tirar esta embalagem ${name}`);
+const names = () => packageRows(EGGS).map((row) => row.split("|")[0]);
+
+test("J-05c. A wrong quantity also corrects the name that says it, with one undo", async () => {
+  const { page } = phones.dono;
+  const edit = async (name: string, quantity: string) => {
+    await page.getByRole("button", { name }).click();
+    await type(page, "Quantidade", quantity);
+  };
+  await edit("1 caixa de 20 tem", "36");
+  await expectMessage(page, "Salvo. O nome agora é “Caixa de 36”.");
+  await expectMessage(page, "1 caixa de 36 = 36 unidades.");
+  expect(packageRows(EGGS)).toContain("Caixa de 36|36|real|-");
+  await pick(page, "Desfazer");
+  await expectMessage(page, UNDONE);
+  expect(packageRows(EGGS)).toContain("Caixa de 20|20|real|-");
+
+  // A name written by hand stays.
+  await edit("1 caixa tem", "10");
+  await expectMessage(page, "Salvo.");
+  expect(packageRows(EGGS)).toContain("Caixa|10|real|Bandeja");
+  await pick(page, "Desfazer");
+  await expectMessage(page, UNDONE);
+});
+
+test("J-05d. A wrong package goes out in one tap, and comes back after the undo is gone", async () => {
+  const { page } = phones.dono;
+  await takeOut(page, "Caixa de 20");
+  await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
+  expect(names()).toEqual(["Bandeja", "Caixa"]);
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Caixa de 20” voltou.");
+  expect(names()).toEqual(["Bandeja", "Caixa", "Caixa de 20"]);
+  await takeOut(page, "Caixa de 20");
+  await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
+  // Nothing was deleted.
+  expect(
+    query(`select count(*) from public.item_packages
+      where item_id = '${EGGS}' and name = 'Caixa de 20'
+        and quantity = 20 and archived_at is not null;`),
+  ).toEqual(["1"]);
+
+  await page.reload();
+  await pick(page, "Embalagens tiradas");
+  await asks(page, "Embalagens tiradas");
+  await expectNoSideScroll(page, "item-packages-out");
+  await pick(page, "Trazer de volta Caixa de 20, 20 unidades");
+  await expectMessage(page, "“Caixa de 20” voltou.");
+  await pick(page, "Voltar");
+  await expectMessage(page, "1 caixa de 20 = 20 unidades.");
+});
+
+test("J-05e. A package in use does not go: it says where, and leads there", async () => {
+  const { page } = phones.dono;
+  query(`update public.items set count_package_id = (
+           select id from public.item_packages
+           where item_id = '${EGGS}' and name = 'Bandeja')
+         where id = '${EGGS}';`);
+  await page.goto(`${LIST}/${EGGS}`);
+  await takeOut(page, "Bandeja");
+  await asks(page, "“Bandeja” ainda está em uso");
+  await expectMessage(page, "Você conta o estoque em bandeja.");
+  await expectMessage(page, "Ela vem dentro de 1 caixa.");
+  await expectNoSideScroll(page, "item-package-in-use");
+  expect(names()).toContain("Bandeja");
+
+  await pick(page, "Contar em outra coisa");
+  await asks(page, COUNTED);
+  await pick(page, "Unidade");
+  await expectMessage(page, "Salvo.");
+  await takeOut(page, "Bandeja");
+  await expect(page.getByText("Você conta o estoque")).toHaveCount(0);
+  await pick(page, "Tirar caixa");
+  await expectMessage(page, "“Caixa” saiu deste insumo.");
+  await takeOut(page, "Bandeja");
+  await expectMessage(page, "“Bandeja” saiu deste insumo.");
+  expect(names()).toEqual(["Caixa de 20"]);
+
+  // The box brings the tray that is inside of it, and one undo takes both.
+  await pick(page, "Embalagens tiradas");
+  const back = "Trazer de volta Caixa, 12 bandejas";
+  await pick(page, back);
+  await expectMessage(page, "“Caixa” e “Bandeja” voltaram.");
+  expect(names()).toEqual(["Bandeja", "Caixa", "Caixa de 20"]);
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Caixa” e “Bandeja” saíram deste insumo.");
+  expect(names()).toEqual(["Caixa de 20"]);
+
+  // Not while its name is taken.
+  query(`update public.item_packages set name = 'CAIXA'
+         where item_id = '${EGGS}' and name = 'Caixa de 20';`);
+  await pick(page, back);
+  await expectMessage(
+    page,
+    "Este insumo já tem outra embalagem com o nome “CAIXA”. Tire essa antes de trazer esta de volta.",
+  );
+  expect(names()).toEqual(["CAIXA"]);
+  query(`update public.item_packages set name = 'Caixa de 20'
+         where item_id = '${EGGS}' and name = 'CAIXA';`);
+  await pick(page, back);
+  await expectMessage(page, "“Caixa” e “Bandeja” voltaram.");
+});
+
+test("J-05f. An old screen cannot take out what someone else started to use", async () => {
+  const { page } = phones.dono;
+  await page.goto(`${LIST}/${EGGS}`);
+  await expect(
+    page.getByRole("button", { name: "Tirar esta embalagem Caixa de 20" }),
+  ).toBeVisible();
+  query(`update public.items set count_package_id = (
+           select id from public.item_packages
+           where item_id = '${EGGS}' and name = 'Caixa de 20')
+         where id = '${EGGS}';`);
+  await takeOut(page, "Caixa de 20");
+  await expectMessage(
+    page,
+    "Essa embalagem está em uso neste insumo. Toque em tirar de novo para ver onde.",
+  );
+  expect(names()).toContain("Caixa de 20");
+  await takeOut(page, "Caixa de 20");
+  await expectMessage(page, "Você conta o estoque em caixa de 20.");
+  query(
+    `update public.items set count_package_id = null where id = '${EGGS}';`,
+  );
+});
+
 test("J-06. A new package is refused when the recipe unit is no longer the one on the screen", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${RICE}`);
@@ -520,6 +645,13 @@ test("J-09. Manager and chef cannot open the screens or write through the action
   await expectMessage(page, "“Saco” entrou neste insumo.");
   const remove = await capture(page, () => pick(page, "Desfazer"));
   await expectMessage(page, "“Saco” saiu deste insumo.");
+  await pick(page, "Embalagens tiradas");
+  const bringBack = await capture(page, () =>
+    pick(page, "Trazer de volta Saco, 50 unidades"),
+  );
+  await expectMessage(page, "“Saco” voltou.");
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Saco” saiu deste insumo.");
 
   const stored = () => [...itemRow(BREAD), ...packageRows(BREAD)];
   const refuse = async (actions: Captured[]) => {
@@ -540,7 +672,7 @@ test("J-09. Manager and chef cannot open the screens or write through the action
   await refuse([change, add]);
   // The owner's own requests do work, so the refusals are about the role.
   expect((await replay(api, change, [])).text).toContain("Salvo.");
-  await refuse([undo, remove]);
+  await refuse([undo, remove, bringBack]);
   expect((await replay(api, undo, [])).text).toContain(UNDONE);
 });
 

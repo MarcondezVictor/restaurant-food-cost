@@ -10,6 +10,7 @@ import {
   missingSize,
   productLine,
   productsLine,
+  soldInNotes,
   toProduct,
   wayOfNew,
   waysOf,
@@ -213,5 +214,20 @@ test("the message for what is already in the list", () => {
       "Solto, por quilo",
     ),
     "“Banana” solto, por quilo, já está na lista.",
+  );
+});
+
+test("who sells in a package is said before it is taken out", () => {
+  assert.deepEqual(
+    soldInNotes([
+      { packageId: "box", supplierName: "Atacado Exemplo" },
+      { packageId: "box", supplierName: "Feira Exemplo" },
+      { packageId: "tray", supplierName: "Feira Exemplo" },
+      { packageId: null, supplierName: "Outro" },
+    ]),
+    {
+      box: "Atacado Exemplo e Feira Exemplo vendem nesta embalagem: se tirar, o produto fica na lista deles marcado “Embalagem arquivada”.",
+      tray: "Feira Exemplo vende nesta embalagem: se tirar, o produto fica na lista dele marcado “Embalagem arquivada”.",
+    },
   );
 });

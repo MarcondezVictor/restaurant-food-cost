@@ -119,6 +119,7 @@ export async function getSellers(
       )
       .map((row) => ({
         productId: row.id,
+        packageId: row.package_id,
         supplierId: row.supplier.id,
         supplierName: row.supplier.name,
         wayLabel: toProduct(row, item).wayLabel,
