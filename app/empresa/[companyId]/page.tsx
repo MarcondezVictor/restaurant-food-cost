@@ -7,6 +7,8 @@ import { getMyMemberships } from "@/modules/core/queries";
 import { youAre } from "@/modules/core/rules";
 import { ItemsToDo } from "@/modules/items/components/ItemsToDo";
 import { getItems } from "@/modules/items/queries";
+import { PurchasesToDo } from "@/modules/purchases/components/PurchasesToDo";
+import { countToCheck } from "@/modules/purchases/queries";
 
 // Home of a company: what to do now. The modules are in the tab bar
 // (layout.tsx), so the home does not repeat them.
@@ -20,13 +22,19 @@ export default async function CompanyHome({
 
   const hasModules = modulesFor(membership.role).length > 0;
   const hasItems = decideAccess(membership.role, "items.list") === "allow";
-  const [memberships, items] = await Promise.all([
+  const hasPurchases =
+    decideAccess(membership.role, "purchases.list") === "allow";
+  const [memberships, items, toCheck] = await Promise.all([
     getMyMemberships(user.id),
     hasItems ? getItems(companyId) : null,
+    hasPurchases ? countToCheck(companyId) : null,
   ]);
 
   return (
     <Screen title={hasModules ? "O que fazer agora" : "Início"}>
+      {toCheck !== null && (
+        <PurchasesToDo companyId={companyId} toCheck={toCheck} />
+      )}
       {items && <ItemsToDo companyId={companyId} items={items} />}
       {!hasModules && (
         <>

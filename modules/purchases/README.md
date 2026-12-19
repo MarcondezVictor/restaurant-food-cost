@@ -1,6 +1,6 @@
 # Purchase invoices
 
-Owner: repository owner. Registry id and screens come with the second PR of #64. This one has the tables, the rules and the checks.
+Owner: repository owner. Routes: `/empresa/[companyId]/compras` (list; `?mostrar=conferir`, `?pagina=2`), `…/canceladas`, `…/nota/[purchaseId]` (a saved invoice), `…/lancar` (whose invoice it is) and `…/lancar/[supplierId]/[nota]` (the editor; `nota` is `nova`, or the id of the invoice being corrected), with `…/colocar` and `…/insumo-novo` inside. Registry id: `purchases.list`, tab "Compras".
 
 ## 1. Goal
 
@@ -15,6 +15,22 @@ The owner and the admin type an invoice once, the app says what does not add up,
 | Anyone outside    | Nothing                                   |
 
 Nobody deletes. Permission per person (#18) narrows who reads prices.
+
+### Main path
+
+The supplier, the paper (date, total, number), the products that came, the check. `tests/e2e/purchases.spec.ts` counts a 5-line invoice from the home:
+
+| 5 lines, everything matches                     | Taps | "Next" key | Typed fields |
+| ----------------------------------------------- | ---- | ---------- | ------------ |
+| Everything typed                                | 15   | 5          | 11           |
+| "Como da última vez" for the quantity of a line | 20   | 0          | 6            |
+
+- **The draft is on the phone** (`draft.ts`, `storage.ts`): one per person, company and supplier, and another for each invoice being corrected. It is kept at every answer. Its id becomes the id of the invoice, so a lost answer and a second tap make one invoice.
+- **"Está certo" is about the numbers that were on the screen.** Another value, discount, quantity or date asks again (`putLine`, `putPaper`). The database keeps the answer as it was sent, so this lives in the draft.
+- **The server asks again.** `savePurchase` runs the checks with what is stored. If the phone said "all right" and the server has a question, nothing is saved and the question goes to the screen.
+- **A 23505 is not always a repeated invoice**: `isNumberTaken` looks at the constraint.
+- **The last price on the ingredient** comes from `getLastPrice`. It says when the invoice charged freight, taxes or had a discount outside of the lines, because that is not in the price. `items` does not import this module: the page of the ingredient puts the two together.
+- **A line saved with a package that was corrected later** shows both quantities, and changes only when someone asks for it. There is no undo: the old package is not there to calculate with.
 
 ## 3. Data
 
@@ -39,13 +55,13 @@ Rules that later code must know:
 
 `reviewInvoice()` in `checks.ts` is pure and knows nothing about where the invoice came from, so the XML (R44) uses it too. It returns what it found, without sentences. The phone runs it to show; the server runs it again to decide `state` and `in_doubt`. Limits and examples: section 7 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
 
-| Check       | Asks when                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| Sum         | Any difference. Points to a line that is extra, has the decimal point or two digits wrong, or a far price |
-| Price       | More than 15% from the last purchase of the product, or of the item from anyone when the product has none |
-| Quantity    | More than 3 times or less than a third of the median of the last 8 invoices, from 4 invoices on           |
-| Same number | The supplier already has it. It cannot be saved                                                           |
-| Maybe same  | Same supplier, date and total, and one of the two has no number                                           |
+| Check       | Asks when                                                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sum         | Any difference. Points to a line that is extra, has the decimal point or two digits wrong, or a price that moved to the side of the difference: up when money is left over, down when it is missing. With no line to point to and money missing, it asks about a forgotten product or the freight |
+| Price       | More than 15% from the last purchase of the product, or of the item from anyone when the product has none                                                                                                                                                                                         |
+| Quantity    | More than 3 times or less than a third of the median of the last 8 invoices, from 4 invoices on                                                                                                                                                                                                   |
+| Same number | The supplier already has it. It cannot be saved                                                                                                                                                                                                                                                   |
+| Maybe same  | Same supplier, date and total, and one of the two has no number                                                                                                                                                                                                                                   |
 
 "Today" is the day in `America/Sao_Paulo`, one for every company for now.
 

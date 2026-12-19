@@ -20,7 +20,10 @@ export default async function SuppliersPage({
   const list = `/empresa/${companyId}/compras/fornecedores`;
 
   return (
-    <Screen title="Fornecedores">
+    <Screen
+      title="Fornecedores"
+      back={{ label: "Compras", href: `/empresa/${companyId}/compras` }}
+    >
       <SupplierList listPath={list} suppliers={suppliers} />
       <TextLink href={`${list}/arquivados`}>Ver arquivados</TextLink>
       <BottomBar>

@@ -29,12 +29,19 @@ import { OFFLINE, useChange } from "./useChange.ts";
 export function AddProduct({
   companyId,
   supplierPath,
+  back = supplierPath,
+  opens,
   supplier,
   items,
   products,
 }: {
   companyId: string;
+  // "colocar" and "insumo-novo" are under it.
   supplierPath: string;
+  // Opened from an invoice: where "‹" goes, and what opens after the product
+  // is in, with its id at the end. Without them, the supplier.
+  back?: string;
+  opens?: string;
   supplier: Supplier;
   // What can be bought.
   items: StoredItem[];
@@ -51,7 +58,8 @@ export function AddProduct({
   const item = items.find(({ id }) => id === params.get("insumo"));
   const step = params.get("passo") ?? "";
 
-  if (!item) return <WhichItem supplierPath={supplierPath} items={items} />;
+  if (!item)
+    return <WhichItem supplierPath={supplierPath} back={back} items={items} />;
 
   // true when it is in. `made`: a package made here, so the undo takes it too.
   async function save(
@@ -82,7 +90,7 @@ export function AddProduct({
               });
         }),
     });
-    router.replace(supplierPath);
+    router.replace(opens ? opens + productId : supplierPath);
     return true;
   }
 
@@ -168,9 +176,11 @@ export function AddProduct({
 
 function WhichItem({
   supplierPath,
+  back,
   items,
 }: {
   supplierPath: string;
+  back: string;
   items: StoredItem[];
 }) {
   const [search, setSearch] = useState("");
@@ -181,7 +191,7 @@ function WhichItem({
   return (
     <Frame
       title="Qual insumo?"
-      back={{ label: "Voltar", href: supplierPath }}
+      back={{ label: "Voltar", href: back }}
       screen="insumo"
     >
       <p className="text-muted">Toque no insumo que esse fornecedor vende.</p>

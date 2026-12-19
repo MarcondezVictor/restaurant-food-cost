@@ -98,7 +98,9 @@ export function reviewInvoice(invoice: Invoice, history: History): Review {
 // ---------------------------------------------------------------------------
 
 // The first rule that explains the difference exactly, with every line it
-// explains it for. None of them: the line furthest from its last price.
+// explains it for. None of them: the line furthest from its last price, among
+// the ones that went up when money is left over, or down when it is missing. A
+// price on the other side does not explain it: correcting it makes it worse.
 function pointAt(
   lines: readonly Line[],
   difference: Fraction,
@@ -112,6 +114,7 @@ function pointAt(
       lineId: id,
       why: "extra",
       expected: null,
+      price: null,
     }));
 
   for (const [why, candidates] of [
@@ -127,19 +130,27 @@ function pointAt(
           ) === 0 &&
           compare(toFraction(value)!, toFraction(line.discount)!) >= 0,
       );
-      return expected ? [{ lineId: line.id, why, expected }] : [];
+      return expected ? [{ lineId: line.id, why, expected, price: null }] : [];
     });
     if (found.length > 0) return found;
   }
 
-  const furthest = jumps.reduce(
+  const sameSide = jumps.filter(
+    ({ change }) => compare(change, ZERO) === compare(difference, ZERO),
+  );
+  const furthest = sameSide.reduce(
     (most, { change }) =>
       compare(size(change), most) > 0 ? size(change) : most,
     ZERO,
   );
-  return jumps
+  return sameSide
     .filter(({ change }) => compare(size(change), furthest) === 0)
-    .map(({ lineId }) => ({ lineId, why: "far", expected: null }));
+    .map((price) => ({
+      lineId: price.lineId,
+      why: "far",
+      expected: null,
+      price,
+    }));
 }
 
 // The decimal point in the wrong place. Only whole cents.

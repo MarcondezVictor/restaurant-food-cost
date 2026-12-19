@@ -13,7 +13,7 @@ type FieldProps = {
   hint?: string;
   // What to do to fix it. The field turns red while it is set.
   error?: string;
-  type?: "text" | "email" | "tel" | "search" | "password";
+  type?: "text" | "email" | "tel" | "search" | "password" | "date";
   inputMode?: "text" | "email" | "tel" | "numeric" | "decimal" | "search";
   // "code": big, centered and spaced, for a 6-digit code.
   display?: "normal" | "code";
@@ -31,6 +31,8 @@ type FieldProps = {
   pattern?: string;
   required?: boolean;
   maxLength?: number;
+  // The last day a date can be.
+  max?: string;
   disabled?: boolean;
 };
 

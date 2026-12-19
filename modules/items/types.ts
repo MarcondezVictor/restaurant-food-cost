@@ -92,11 +92,11 @@ export type LinkedItem = {
   readonly baseUnit: BaseUnit;
   // How the size of one unit was given; null when it is not known.
   readonly unitSizeUnit: "g" | "ml" | null;
-  readonly packages: readonly {
-    id: string;
-    name: string;
-    archived: boolean;
-  }[];
+  readonly unitSize: Item["unitSize"];
+  readonly packages: readonly (ItemPackage & {
+    readonly name: string;
+    readonly archived: boolean;
+  })[];
 };
 
 export type ItemActionResult =

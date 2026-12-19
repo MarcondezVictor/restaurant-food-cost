@@ -10,7 +10,7 @@ const keyOf = (userId: string, companyId: string, place: string) =>
 
 // crypto.randomUUID exists only on https and localhost; a phone testing the
 // app on the local network has neither.
-function newId(): string {
+export function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;

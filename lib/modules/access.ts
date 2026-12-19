@@ -3,7 +3,8 @@
 // (session, membership, pages) is in guard.ts.
 import type { MemberRole } from "../../modules/core/types.ts";
 
-export type ModuleId = "core.invites" | "items.list" | "suppliers.list";
+export type ModuleId =
+  "core.invites" | "items.list" | "purchases.list" | "suppliers.list";
 
 // Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
 export type TabIcon = "home" | "purchases" | "items" | "team";
@@ -16,18 +17,25 @@ export type ModuleEntry = {
   path: string;
   // Roles that may open it. Explicit, no hierarchy.
   roles: readonly MemberRole[];
-  // Its tab in the bottom bar.
-  tab: { label: string; icon: TabIcon };
+  // Its tab in the bottom bar. null: it opens from inside another one.
+  tab: { label: string; icon: TabIcon } | null;
 };
 
 // Only modules that exist. No placeholders for future ones.
 export const MODULES: readonly ModuleEntry[] = [
   {
+    id: "purchases.list",
+    name: "Compras",
+    path: "compras",
+    roles: ["owner", "admin"],
+    tab: { label: "Compras", icon: "purchases" },
+  },
+  {
     id: "suppliers.list",
     name: "Fornecedores",
     path: "compras/fornecedores",
     roles: ["owner", "admin"],
-    tab: { label: "Compras", icon: "purchases" },
+    tab: null,
   },
   {
     id: "items.list",
@@ -89,11 +97,9 @@ export type Tab = { label: string; icon: TabIcon; href: string };
 export function tabsFor(role: MemberRole, companyId: string): Tab[] {
   const tabs: Tab[] = [
     { label: "Início", icon: "home", href: `/empresa/${companyId}` },
-    ...modulesFor(role).map((entry) => ({
-      label: entry.tab.label,
-      icon: entry.tab.icon,
-      href: moduleHref(entry, companyId),
-    })),
+    ...modulesFor(role).flatMap((entry) =>
+      entry.tab ? [{ ...entry.tab, href: moduleHref(entry, companyId) }] : [],
+    ),
   ];
   return tabs.length >= 2 ? tabs : [];
 }

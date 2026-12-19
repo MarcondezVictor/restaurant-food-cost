@@ -285,6 +285,49 @@ test("nothing explains it: the line furthest from its last price", () => {
   assert.deepEqual(point("800.00", [line("egg", "2", "580.00")], history), []);
 });
 
+test("a price is pointed to only on the side of the difference", () => {
+  const history = past({
+    egg: bought("288.00", "1"),
+    milk: bought("108.00", "2"),
+  });
+  const look = (total, lines) => {
+    const found = reviewInvoice(invoice(total, lines), history);
+    assert.equal(found.state, "to_check");
+    // Pointed to or only asked about, the price waits for an answer.
+    assert.deepEqual(
+      found.inDoubt,
+      lines.map((one) => one.id),
+    );
+    return {
+      pointed: found.pointed.map((one) => [
+        one.lineId.split("-")[0],
+        one.why,
+        money(one.price.before),
+        money(one.price.now),
+      ]),
+      asked: found.prices.map((one) => one.lineId.split("-")[0]),
+    };
+  };
+  const dear = line("egg", "1", "400.00");
+  const cheap = line("egg", "1", "200.00");
+
+  assert.deepEqual(look("500.00", [dear]), { pointed: [], asked: ["egg"] });
+  assert.deepEqual(look("330.00", [dear]), {
+    pointed: [["egg", "far", "288.00", "400.00"]],
+    asked: [],
+  });
+  assert.deepEqual(look("330.00", [cheap]), {
+    pointed: [["egg", "far", "288.00", "200.00"]],
+    asked: [],
+  });
+  assert.deepEqual(look("170.00", [cheap]), { pointed: [], asked: ["egg"] });
+  // The milk moved less, but to the side that explains it.
+  assert.deepEqual(look("520.00", [dear, line("milk", "2", "80.00")]), {
+    pointed: [["milk", "far", "54.00", "40.00"]],
+    asked: ["egg"],
+  });
+});
+
 test("an egg box typed ten times more expensive does not become a price", () => {
   const eggs = line("egg", "2", "5760.00");
   const milk = line("milk", "2", "108.00");

@@ -17,12 +17,15 @@ export function NewProduct({
   names,
   supplier,
   supplierPath,
+  opens,
 }: {
   companyId: string;
   userId: string;
   names: { id: string; name: string }[];
   supplier: Supplier;
   supplierPath: string;
+  // As in AddProduct.
+  opens?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -40,7 +43,7 @@ export function NewProduct({
     if (result.status === "added") {
       // The item stays: the person confirmed it. Only the list is undone.
       toast({ message, undo: () => void remove(result.productId) });
-      router.replace(supplierPath);
+      router.replace(opens ? opens + result.productId : supplierPath);
       return { status: "ok", message };
     }
     if (result.status === "ask") {
