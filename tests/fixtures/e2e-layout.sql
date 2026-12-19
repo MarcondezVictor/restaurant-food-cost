@@ -3,7 +3,9 @@
 -- creates the account through the e-mail code).
 --
 --   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 14 items (more than
---   one screen), two of them with something missing, and one archived.
+--   one screen), two of them with something missing, and one archived. One
+--   supplier with three products, one of them by weight with no weight, and
+--   another one archived.
 --
 -- Running it twice changes nothing.
 do $$
@@ -54,6 +56,28 @@ begin
     ('e2e00000-0000-4000-8000-000000000711', company,
      'e2e00000-0000-4000-8000-000000000701', 'Caixa', 12, 'real',
      'e2e00000-0000-4000-8000-000000000712')
+  on conflict (id) do nothing;
+
+  insert into public.suppliers (id, company_id, name, archived_at)
+  values
+    ('e2e00000-0000-4000-8000-000000000721', company,
+     'Distribuidora de Alimentos Exemplo', null),
+    ('e2e00000-0000-4000-8000-000000000722', company, 'Feira Exemplo', now())
+  on conflict (id) do nothing;
+
+  insert into public.supplier_items (
+    id, company_id, supplier_id, item_id, package_id, loose_unit, invoice_name
+  )
+  values
+    ('e2e00000-0000-4000-8000-000000000731', company,
+     'e2e00000-0000-4000-8000-000000000721', 'e2e00000-0000-4000-8000-000000000701',
+     'e2e00000-0000-4000-8000-000000000711', null, 'OVO BCO GRANDE CX 12X30 UN'),
+    ('e2e00000-0000-4000-8000-000000000732', company,
+     'e2e00000-0000-4000-8000-000000000721', 'e2e00000-0000-4000-8000-000000000702',
+     null, 'g', null),
+    ('e2e00000-0000-4000-8000-000000000733', company,
+     'e2e00000-0000-4000-8000-000000000721', 'e2e00000-0000-4000-8000-000000000704',
+     null, 'g', null)
   on conflict (id) do nothing;
 end;
 $$;

@@ -2,7 +2,7 @@
 
 Track what every dish really costs, from the purchase invoice to the actual food cost between two stock counts, with less work than the POS.
 
-> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the dark design system, data status and the synthetic seed work end to end. E1 is in progress: ingredients are registered one question at a time. Roadmap below.
+> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the dark design system, data status and the synthetic seed work end to end. Ingredients are registered one question at a time (E1), and each supplier has the list of what it sells (E2, in progress). Roadmap below.
 
 ## The problem
 
@@ -12,7 +12,7 @@ Restaurant POS systems already offer stock and food cost, but nobody feeds them:
 
 A public demo comes later. Today it runs locally (below) with **Restaurante X**, a fictitious company with synthetic data.
 
-<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: what to do now, with two ingredients to complete and one more to register, and the Início, Insumos and Equipe tabs" width="300">
+<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: what to do now, with two ingredients to complete and one more to register, and the Início, Compras, Insumos and Equipe tabs" width="300">
 
 ## Run it locally
 

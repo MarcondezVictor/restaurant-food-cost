@@ -6,7 +6,7 @@
 // The steps run on the phone and need no connection; only saving does. Each
 // answer is kept in the phone's storage, and the step is in the address
 // (?passo=…), so the browser's back button goes to the question before.
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -38,31 +38,38 @@ type Props = {
   userId: string;
   // Active items, to warn about a repeated name at the first question.
   names: { id: string; name: string }[];
+  // Opened from another screen: "‹" goes back to `href`, and the saved item
+  // goes on to `next` + its id. Its draft is kept apart, under `draft`, and
+  // the item is always a bought one.
+  origin?: { label: string; href: string; next: string; draft: string };
 };
 
-const toList = (companyId: string) => ({
-  label: "Insumos",
-  href: `/empresa/${companyId}/insumos`,
-});
+const placeOf = ({ companyId, origin }: Props) =>
+  origin
+    ? { label: origin.label, href: origin.href }
+    : { label: "Insumos", href: `/empresa/${companyId}/insumos` };
 
 // The draft is on the phone, so the server cannot draw the first question.
 // Until the page can answer, it says so instead of showing dead buttons.
 export function ItemWizard(props: Props) {
   if (!useHydrated())
-    return (
-      <Opening back={toList(props.companyId)}>Abrindo o cadastro…</Opening>
-    );
+    return <Opening back={placeOf(props)}>Abrindo o cadastro…</Opening>;
   return <Wizard {...props} />;
 }
 
-function Wizard({ companyId, userId, names }: Props) {
+function Wizard(props: Props) {
+  const { companyId, userId, names, origin } = props;
+  const place = placeOf(props);
   const toast = useToast();
-  const wanted = useSearchParams().get("passo");
-  const [answers, setAnswers] = useState(
-    () => loadDraft(userId, companyId) ?? newDraft(),
-  );
+  const router = useRouter();
+  const params = useSearchParams();
+  const wanted = params.get("passo");
+  // What was searched for before coming here.
+  const [searched] = useState(params.get("nome") ?? "");
+  const [draft] = useState(() => loadDraft(userId, companyId, origin?.draft));
+  const [answers, setAnswers] = useState(() => draft ?? newDraft(searched));
   // Shown until the first answer of this visit.
-  const [resumed, setResumed] = useState(answers.name !== "");
+  const [resumed, setResumed] = useState(draft !== null && draft.name !== "");
   const [result, setResult] = useState<SaveItemResult | null>(null);
 
   const step = openStep(answers, wanted);
@@ -76,7 +83,7 @@ function Wizard({ companyId, userId, names }: Props) {
   // Half an answer: kept, with nothing else on the screen changing.
   function keepTyping(next: Answers) {
     setAnswers(next);
-    saveDraft(userId, companyId, next);
+    saveDraft(userId, companyId, next, origin?.draft);
   }
 
   function keep(next: Answers) {
@@ -92,7 +99,7 @@ function Wizard({ companyId, userId, names }: Props) {
 
   function startOver() {
     const old = answers;
-    go(newDraft());
+    go(newDraft(searched), "nome");
     toast({ message: "Cadastro novo.", undo: () => go(old) });
   }
 
@@ -106,15 +113,20 @@ function Wizard({ companyId, userId, names }: Props) {
     setResult(saved);
     // Saved, now or before: the draft has done its job.
     if (saved.status === "ok" || saved.status === "already-saved")
-      saveDraft(userId, companyId, null);
+      saveDraft(userId, companyId, null, origin?.draft);
+    if (saved.status === "ok" && origin)
+      router.replace(origin.next + answers.id);
   }
+
+  if (result?.status === "ok" && origin)
+    return <Opening back={place}>{result.message}</Opening>;
 
   if (result?.status === "ok" || result?.status === "already-saved") {
     const different = result.status === "already-saved";
     return (
       <Frame
         title={different ? "Esse já estava salvo" : "Pronto"}
-        back={toList(companyId)}
+        back={place}
         screen={result.status}
       >
         <StatusLine tone={different ? "danger" : "ok"}>
@@ -131,10 +143,16 @@ function Wizard({ companyId, userId, names }: Props) {
           </>
         )}
         <BottomBar>
-          <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>
-          <ButtonLink href={toList(companyId).href} variant="secondary">
-            Ver a lista
-          </ButtonLink>
+          {origin ? (
+            <ButtonLink href={origin.next + answers.id}>Continuar</ButtonLink>
+          ) : (
+            <>
+              <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>
+              <ButtonLink href={place.href} variant="secondary">
+                Ver a lista
+              </ButtonLink>
+            </>
+          )}
         </BottomBar>
       </Frame>
     );
@@ -152,11 +170,7 @@ function Wizard({ companyId, userId, names }: Props) {
       title={
         correcting ? "O que você quer corrigir?" : questionOf(answers, step)
       }
-      back={
-        back
-          ? { label: "Voltar", onClick: () => open(back) }
-          : toList(companyId)
-      }
+      back={back ? { label: "Voltar", onClick: () => open(back) } : place}
       step={correcting ? 6 : stepNumber(step)}
       screen={screen}
     >
@@ -183,6 +197,7 @@ function Wizard({ companyId, userId, names }: Props) {
           step={step}
           answers={answers}
           taken={taken}
+          nameOnly={origin !== undefined}
           go={go}
           keepTyping={keepTyping}
         />

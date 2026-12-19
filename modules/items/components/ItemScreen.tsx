@@ -33,10 +33,13 @@ export function ItemScreen({
   companyId,
   userId,
   item,
+  children,
 }: {
   companyId: string;
   userId: string;
   item: StoredItem;
+  // What other modules know about it, after the answers.
+  children?: React.ReactNode;
 }) {
   const params = useSearchParams();
   const ready = useHydrated();
@@ -105,6 +108,7 @@ export function ItemScreen({
         item={item}
         step={step}
         message={message}
+        openStep={openStep}
         onSave={(add) =>
           save<AddPackageResult>(add, (saved) =>
             saved.status === "ok"
@@ -171,6 +175,7 @@ export function ItemScreen({
           </Row>
         ))}
       </Rows>
+      {children}
       <div className="flex flex-wrap justify-between gap-x-4">
         <Button variant="link" onClick={() => openStep("embalagem")}>
           {item.packages.length > 0 ? "Outra embalagem" : "Cadastrar embalagem"}

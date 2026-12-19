@@ -27,7 +27,15 @@ export function useArmed(): boolean {
   return armed;
 }
 
-export type Option = { label: string; picked: boolean; pick: () => void };
+export type Option = {
+  label: string;
+  picked: boolean;
+  pick: () => void;
+  // Under the label: "12 bandejas".
+  line?: string | null;
+  // Shown, but it cannot be picked. `line` says why.
+  off?: boolean;
+};
 
 // One tap answers. The option answered before is light on dark, like a chip.
 export function OptionButtons({ options }: { options: readonly Option[] }) {
@@ -40,13 +48,17 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
           key={option.label}
           type="button"
           aria-pressed={option.picked}
-          aria-disabled={!armed || undefined}
+          data-off={option.off || undefined}
+          aria-disabled={!armed || option.off || undefined}
           onClick={() => {
-            if (armed) option.pick();
+            if (armed && !option.off) option.pick();
           }}
-          className="min-h-13 w-full rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          className="flex min-h-13 w-full flex-col justify-center rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg data-off:border-border data-off:text-muted aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
         >
           {option.label}
+          {option.line && (
+            <span className="text-caption text-muted">{option.line}</span>
+          )}
         </button>
       ))}
       {message}

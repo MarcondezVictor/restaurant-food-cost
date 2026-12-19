@@ -1,10 +1,12 @@
-// The wizard's draft, in the phone's storage: one per person and company.
+// The wizard's draft, in the phone's storage: one per person, company and
+// place. The place is empty in the "Insumos" tab, and the supplier's id when
+// the item is registered from a supplier: one never shows up in another.
 // Browser only. Storage can be full or turned off; then the answers last
 // only while the page is open, and nothing breaks.
 import { emptyAnswers, readAnswers, readLoss, type Answers } from "./wizard.ts";
 
-const keyOf = (userId: string, companyId: string) =>
-  `insumo-rascunho:1:${userId}:${companyId}`;
+const keyOf = (userId: string, companyId: string, place: string) =>
+  `insumo-rascunho:1:${userId}:${companyId}${place && `:${place}`}`;
 
 // crypto.randomUUID exists only on https and localhost; a phone testing the
 // app on the local network has neither.
@@ -18,14 +20,18 @@ function newId(): string {
     .join("-");
 }
 
-export function newDraft(): Answers {
-  return emptyAnswers(newId());
+export function newDraft(name = ""): Answers {
+  return { ...emptyAnswers(newId()), name };
 }
 
 // null when there is none, or when an older version of the app wrote it.
-export function loadDraft(userId: string, companyId: string): Answers | null {
+export function loadDraft(
+  userId: string,
+  companyId: string,
+  place = "",
+): Answers | null {
   try {
-    const text = localStorage.getItem(keyOf(userId, companyId));
+    const text = localStorage.getItem(keyOf(userId, companyId, place));
     return text === null ? null : readAnswers(JSON.parse(text));
   } catch {
     return null;
@@ -37,9 +43,10 @@ export function saveDraft(
   userId: string,
   companyId: string,
   answers: Answers | null,
+  place = "",
 ): void {
   try {
-    const key = keyOf(userId, companyId);
+    const key = keyOf(userId, companyId, place);
     if (answers) localStorage.setItem(key, JSON.stringify(answers));
     else localStorage.removeItem(key);
   } catch {

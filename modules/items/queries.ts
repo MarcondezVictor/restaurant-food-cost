@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { missingOf } from "./changes.ts";
 import { fromRow, type ItemRow, type StoredItem } from "./stored.ts";
 import { itemLine } from "./summary.ts";
-import type { ListedItem } from "./types.ts";
+import type { LinkedItem, ListedItem } from "./types.ts";
 
 const ITEM_COLUMNS = `
   id, name, kind, base_unit, unit_size, unit_size_unit, unit_size_status,
@@ -40,6 +40,51 @@ export async function getItems(
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+// Active items that are bought, with their packages, by name.
+export async function getBoughtItems(companyId: string): Promise<StoredItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("items")
+    .select(ITEM_COLUMNS)
+    .eq("company_id", companyId)
+    .eq("kind", "purchased")
+    .is("archived_at", null)
+    .returns<ItemRow[]>();
+
+  if (error) throw new Error(`bought items query failed: ${error.message}`);
+  return (data ?? [])
+    .map(fromRow)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+// All the items, or one, for the modules that point to them.
+export async function getLinkedItems(
+  companyId: string,
+  itemId?: string,
+): Promise<LinkedItem[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("items")
+    .select(ITEM_COLUMNS)
+    .eq("company_id", companyId);
+  if (itemId !== undefined) query = query.eq("id", itemId);
+  const { data, error } = await query.returns<ItemRow[]>();
+
+  if (error) throw new Error(`linked items query failed: ${error.message}`);
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    archived: row.archived_at !== null,
+    baseUnit: row.base_unit,
+    unitSizeUnit: row.unit_size_unit,
+    packages: row.packages.map((one) => ({
+      id: one.id,
+      name: one.name,
+      archived: one.archived_at !== null,
+    })),
+  }));
 }
 
 // Names in use, to warn about a repeated one before anything is saved.

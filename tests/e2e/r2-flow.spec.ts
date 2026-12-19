@@ -107,7 +107,7 @@ test("05. Fixture: Restaurante X (e2e-dono) and Y (e2e-outro)", async () => {
   note(`rerun: ${runFixture("e2e-companies.sql") || "DO"}`);
 });
 
-test("06. Owner home: company and role, tab bar with Início, Insumos and Equipe", async () => {
+test("06. Owner home: company and role, tab bar with Início, Compras, Insumos and Equipe", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
@@ -117,13 +117,16 @@ test("06. Owner home: company and role, tab bar with Início, Insumos and Equipe
   await expect(header(page).getByText("Restaurante X")).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText([
     "Início",
+    "Compras",
     "Insumos",
     "Equipe",
   ]);
   await expect(
     tabBar(page).getByRole("link", { name: "Início" }),
   ).toHaveAttribute("aria-current", "page");
-  note("header: Restaurante X; tabs: Início (current), Insumos, Equipe");
+  note(
+    "header: Restaurante X; tabs: Início (current), Compras, Insumos, Equipe",
+  );
   await expect(header(page).getByText("dono")).toBeVisible();
   await expectNoSideScroll(page, "04-home-dono");
 });

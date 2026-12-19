@@ -313,7 +313,7 @@ test("J-04. The recipe unit: locked with a package, free without one", async () 
   await line(page, "Como ele vai na receita?").click();
   await expectMessage(
     page,
-    "Esse insumo já tem ou já teve embalagem, e os números dela foram ditos nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
+    "Esse insumo já tem ou já teve embalagem ou fornecedor, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
   );
   await expect(page.getByRole("button", { name: "Por peso" })).toHaveCount(0);
   await pick(page, "Voltar");

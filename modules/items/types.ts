@@ -83,6 +83,22 @@ export type ListedItem = {
   readonly missing: readonly { target: string; label: string }[];
 };
 
+// An item as the modules that point to it need it: active or archived, with
+// every package it has or had.
+export type LinkedItem = {
+  readonly id: string;
+  readonly name: string;
+  readonly archived: boolean;
+  readonly baseUnit: BaseUnit;
+  // How the size of one unit was given; null when it is not known.
+  readonly unitSizeUnit: "g" | "ml" | null;
+  readonly packages: readonly {
+    id: string;
+    name: string;
+    archived: boolean;
+  }[];
+};
+
 export type ItemActionResult =
   { status: "ok"; message: string } | { status: "error"; message: string };
 
