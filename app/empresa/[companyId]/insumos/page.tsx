@@ -1,3 +1,4 @@
+import { BottomBar } from "@/components/ui/BottomBar";
 import { ButtonLink } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
@@ -21,13 +22,15 @@ export default async function ItemsPage({
   return (
     <ToastProvider>
       <Screen title="Insumos">
-        <ButtonLink href={`/empresa/${companyId}/insumos/novo`}>
-          Cadastrar insumo
-        </ButtonLink>
         <ItemList companyId={companyId} items={items} />
         <TextLink href={`/empresa/${companyId}/insumos/arquivados`}>
           Ver arquivados
         </TextLink>
+        <BottomBar>
+          <ButtonLink href={`/empresa/${companyId}/insumos/novo`}>
+            Cadastrar insumo
+          </ButtonLink>
+        </BottomBar>
       </Screen>
     </ToastProvider>
   );

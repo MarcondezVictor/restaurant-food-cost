@@ -1,5 +1,4 @@
 import { Screen } from "@/components/ui/Screen";
-import { TextLink } from "@/components/ui/TextLink";
 import { ToastProvider } from "@/components/ui/Toast";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
@@ -19,11 +18,11 @@ export default async function ArchivedItemsPage({
 
   return (
     <ToastProvider>
-      <Screen title="Insumos arquivados">
+      <Screen
+        title="Insumos arquivados"
+        back={{ label: "Insumos", href: `/empresa/${companyId}/insumos` }}
+      >
         <ArchivedList companyId={companyId} items={items} />
-        <TextLink href={`/empresa/${companyId}/insumos`}>
-          Voltar para a lista
-        </TextLink>
       </Screen>
     </ToastProvider>
   );

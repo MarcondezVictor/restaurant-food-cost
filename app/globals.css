@@ -54,3 +54,40 @@
   color-scheme: dark;
   background-color: var(--color-bg);
 }
+
+/* Where the bars are (#57). An inner screen draws its own header in place of
+   the company's, and a question takes the whole screen, with no tab bar. The
+   marks are in the page (components/ui and Frame.tsx), so the first paint is
+   already right, with no JavaScript. */
+:root {
+  --tab-bar: 0rem;
+  --footer: 0px; /* height of BottomBar, measured there */
+  --keyboard: 0px; /* only where the keyboard covers the page (iPhone) */
+  --above-bars: max(var(--tab-bar), var(--keyboard));
+  /* What takes the focus does not stop behind a bar. */
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: calc(var(--above-bars) + var(--footer) + 1rem);
+}
+:root:has([data-tab-bar]):not(:has([data-question])) {
+  --tab-bar: 4rem;
+}
+/* A BackHeader inside <main> is only a sample (/dev/ui). */
+:root:has([data-question]) [data-tab-bar],
+:root:has([data-back]:not(main *)) [data-company-header] {
+  display: none;
+}
+
+/* While a toast is on the screen, the content ends above it. */
+:root:has([data-toast]) {
+  scroll-padding-bottom: calc(var(--above-bars) + var(--footer) + 6rem);
+}
+[data-toast-room] {
+  display: none;
+}
+:root:has([data-toast]) [data-toast-room],
+:root:has([data-toast]) main:not(:has([data-bottom-bar]))::after {
+  content: "";
+  display: block;
+  flex: none;
+  height: 5rem;
+}

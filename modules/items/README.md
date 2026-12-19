@@ -26,7 +26,14 @@ The owner and the admin register each ingredient once, the way it arrives, is co
 
 An egg box with two levels takes 12 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
 
-To complete what is missing: tap it in the list, answer, done. One missing number takes 2 taps and 1 typed answer (`tests/e2e/item-changes.spec.ts`).
+To complete what is missing: tap "Falta" in the list, answer, done. "Falta" opens the first question with no answer; the rest of the row opens the item. One missing number takes 2 taps and 1 typed answer (`tests/e2e/item-changes.spec.ts`).
+
+### Where things go
+
+- **Tabs** (home, list, team) show the company header and the tab bar. **Inner screens** show the way back at the top left instead. **Questions** also hide the tab bar.
+- The main button goes in `BottomBar`, the last thing in `<main>` or in a form that fills it. It stays above the tab bar, the keyboard and the edge of the screen.
+- The marks that hide the header and the tab bar are in the page (`data-back`, `data-question`), read by `app/globals.css`, so the first paint is already right.
+- `tests/e2e/layout.spec.ts` checks this on a common and on a small phone. A new screen goes in its list.
 
 ### The wizard
 

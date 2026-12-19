@@ -3,7 +3,6 @@
 // Questions 1 to 5 of the wizard, also used one at a time to correct a saved
 // item. They get the answers and hand back the changed ones.
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { ChoiceList } from "@/components/ui/ChoiceList";
 import { Field } from "@/components/ui/Field";
 import {
@@ -41,6 +40,7 @@ import {
   NumberQuestion,
   OptionButtons,
   PackageNameQuestion,
+  TypedQuestion,
   Understood,
   type Option,
 } from "./questions.tsx";
@@ -185,14 +185,7 @@ function NameQuestion({
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
-    >
+    <TypedQuestion onAnswer={answer}>
       <Field
         label="Nome"
         name="name"
@@ -218,8 +211,7 @@ function NameQuestion({
           onChange={(value) => setKind(value as ItemKind)}
         />
       )}
-      <Button onClick={answer}>Continuar</Button>
-    </form>
+    </TypedQuestion>
   );
 }
 
@@ -393,14 +385,7 @@ function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
   ];
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
-    >
+    <TypedQuestion onAnswer={answer}>
       {fields.map((field, i) => (
         <div key={field.name} className="flex flex-col gap-2">
           <Field
@@ -421,7 +406,6 @@ function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
           <Understood text={understood[i]} />
         </div>
       ))}
-      <Button onClick={answer}>Continuar</Button>
-    </form>
+    </TypedQuestion>
   );
 }

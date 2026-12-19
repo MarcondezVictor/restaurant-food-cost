@@ -219,12 +219,16 @@ export function itemSentences(item: NewItem): string[] {
   return sentences;
 }
 
-// The line under the name in the list.
+// The line under the name in the list. Most items are bought, so only the
+// ones made in the house say where they come from.
 export function itemLine(
   item: Pick<NewItem, "kind" | "baseUnit" | "packages" | "countLevel">,
 ): string {
   const counted = countedIn(item);
-  return `${KIND_LABELS[item.kind]} · conta em ${counted ? oneOf(counted) : BASE_ONE[item.baseUnit]}`;
+  const line = `conta em ${counted ? oneOf(counted) : BASE_ONE[item.baseUnit]}`;
+  return item.kind === "purchased"
+    ? `C${line.slice(1)}`
+    : `${KIND_LABELS[item.kind]} · ${line}`;
 }
 
 // ---------------------------------------------------------------------------

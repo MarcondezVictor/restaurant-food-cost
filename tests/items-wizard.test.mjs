@@ -447,7 +447,11 @@ test("the check of a complete item, and its line in the list", () => {
     "1 unidade pesa 50 g.",
     "Usa tudo, nada vai para o lixo.",
   ]);
-  assert.equal(itemLine(item(eggs())), "Comprado · conta em bandeja");
+  assert.equal(itemLine(item(eggs())), "Conta em bandeja");
+  assert.equal(
+    itemLine({ ...item(eggs()), kind: "prepared" }),
+    "Feito na casa · conta em bandeja",
+  );
   let flour = answerBaseUnit({ ...emptyAnswers(ID), name: "Farinha" }, "g");
   flour = answerInside(answerPackage(flour, "Saco"), 0, null);
   flour = answerQuantity(flour, 0, typed("5", "kg"));
@@ -461,7 +465,7 @@ test("the check of a complete item, and its line in the list", () => {
     "Você conta em quilos (kg).",
     "2,5% vai para o lixo.",
   ]);
-  assert.equal(itemLine(item(flour)), "Comprado · conta em quilo");
+  assert.equal(itemLine(item(flour)), "Conta em quilo");
 });
 
 // ---------------------------------------------------------------------------

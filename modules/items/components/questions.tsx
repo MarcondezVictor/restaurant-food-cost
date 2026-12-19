@@ -4,11 +4,14 @@
 // type a package name. Each one is mounted again for every step.
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { ChoiceList } from "@/components/ui/ChoiceList";
+import { BottomBar } from "@/components/ui/BottomBar";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
+import { Segmented } from "@/components/ui/Segmented";
 import { understood } from "../text.ts";
 import type { MeasureUnit } from "../types.ts";
 import { MAX_TYPED, type Checked, type NumberAnswer } from "../wizard.ts";
+import { useMessage } from "./Frame.tsx";
 
 // An option answers and opens the next question at once, so the second tap
 // of a double tap would land on the question that just appeared. Buttons
@@ -29,6 +32,7 @@ export type Option = { label: string; picked: boolean; pick: () => void };
 // One tap answers. The option answered before is light on dark, like a chip.
 export function OptionButtons({ options }: { options: readonly Option[] }) {
   const armed = useArmed();
+  const message = useMessage();
   return (
     <div className="flex flex-col gap-3">
       {options.map((option) => (
@@ -40,32 +44,48 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
           onClick={() => {
             if (armed) option.pick();
           }}
-          className="min-h-tap w-full rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          className="min-h-13 w-full rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
         >
           {option.label}
         </button>
       ))}
+      {message}
     </div>
   );
 }
 
-// "É um chute": off at the start (the question says where to look).
-function GuessSwitch({
-  on,
-  onChange,
+// A question that is typed: its fields, and the buttons at the bottom of the
+// screen. `more` comes after "Continuar".
+export function TypedQuestion({
+  onAnswer,
+  disabled,
+  more,
+  children,
 }: {
-  on: boolean;
-  onChange: (on: boolean) => void;
+  onAnswer: () => unknown;
+  disabled?: boolean;
+  more?: React.ReactNode;
+  children: React.ReactNode;
 }) {
+  const message = useMessage();
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={() => onChange(!on)}
-      className="inline-flex min-h-tap items-center self-start rounded-control border border-control px-4 text-body text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onAnswer();
+      }}
+      className="flex flex-1 flex-col gap-4"
     >
-      É um chute
-    </button>
+      {children}
+      <BottomBar>
+        {message}
+        <Button onClick={onAnswer} disabled={disabled}>
+          Continuar
+        </Button>
+        {more}
+      </BottomBar>
+    </form>
   );
 }
 
@@ -122,16 +142,20 @@ export function NumberQuestion({
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
+    <TypedQuestion
+      onAnswer={answer}
+      disabled={!armed}
+      more={
+        onUnknown && (
+          <Button variant="secondary" disabled={!armed} onClick={onUnknown}>
+            Não sei
+          </Button>
+        )
+      }
     >
       <Field
         label={label}
+        hideLabel
         hint={hint}
         name="number"
         inputMode="decimal"
@@ -144,27 +168,30 @@ export function NumberQuestion({
           setError(undefined);
         }}
         error={error}
+        beside={
+          units.length > 1 ? (
+            <Segmented
+              label="Medida"
+              name="unit"
+              options={units.map((one) => ({ value: one, label: one }))}
+              value={unit}
+              onChange={(value) => setUnit(value as MeasureUnit)}
+              disabled={!armed}
+            />
+          ) : (
+            percent && <span aria-hidden>%</span>
+          )
+        }
       />
       <Understood text={understood(text, percent ? "%" : unit)} />
-      <fieldset disabled={!armed} className="flex min-w-0 flex-col gap-4">
-        {units.length > 1 && (
-          <ChoiceList
-            label="Medida"
-            name="unit"
-            options={units.map((one) => ({ value: one, label: one }))}
-            value={unit}
-            onChange={(value) => setUnit(value as MeasureUnit)}
-          />
-        )}
-        <GuessSwitch on={guess} onChange={setGuess} />
-        <Button onClick={answer}>Continuar</Button>
-        {onUnknown && (
-          <Button variant="secondary" onClick={onUnknown}>
-            Não sei
-          </Button>
-        )}
-      </fieldset>
-    </form>
+      {/* Off at the start: the question says where to look. */}
+      <Checkbox
+        label="É um chute"
+        checked={guess}
+        onChange={setGuess}
+        disabled={!armed}
+      />
+    </TypedQuestion>
   );
 }
 
@@ -188,14 +215,7 @@ export function PackageNameQuestion({
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
-    >
+    <TypedQuestion onAnswer={answer}>
       <Field
         label="Nome da embalagem"
         name="package"
@@ -209,7 +229,6 @@ export function PackageNameQuestion({
         }}
         error={error}
       />
-      <Button onClick={answer}>Continuar</Button>
-    </form>
+    </TypedQuestion>
   );
 }

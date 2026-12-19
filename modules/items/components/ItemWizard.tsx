@@ -8,9 +8,10 @@
 // (?passo=…), so the browser's back button goes to the question before.
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { BottomBar } from "@/components/ui/BottomBar";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { Row, RowAnswer, Rows } from "@/components/ui/Rows";
 import { StatusLine } from "@/components/ui/StatusLine";
-import { TextLink } from "@/components/ui/TextLink";
 import { useToast } from "@/components/ui/Toast";
 import { saveItem } from "../actions.ts";
 import { loadDraft, newDraft, saveDraft } from "../draft.ts";
@@ -39,10 +40,18 @@ type Props = {
   names: { id: string; name: string }[];
 };
 
+const toList = (companyId: string) => ({
+  label: "Insumos",
+  href: `/empresa/${companyId}/insumos`,
+});
+
 // The draft is on the phone, so the server cannot draw the first question.
 // Until the page can answer, it says so instead of showing dead buttons.
 export function ItemWizard(props: Props) {
-  if (!useHydrated()) return <Opening>Abrindo o cadastro…</Opening>;
+  if (!useHydrated())
+    return (
+      <Opening back={toList(props.companyId)}>Abrindo o cadastro…</Opening>
+    );
   return <Wizard {...props} />;
 }
 
@@ -56,7 +65,6 @@ function Wizard({ companyId, userId, names }: Props) {
   const [resumed, setResumed] = useState(answers.name !== "");
   const [result, setResult] = useState<SaveItemResult | null>(null);
 
-  const listHref = `/empresa/${companyId}/insumos`;
   const step = openStep(answers, wanted);
   const correcting = wanted === "corrigir" && nextStep(answers) === "conferir";
   const screen = correcting ? "corrigir" : step;
@@ -106,6 +114,7 @@ function Wizard({ companyId, userId, names }: Props) {
     return (
       <Frame
         title={different ? "Esse já estava salvo" : "Pronto"}
+        back={toList(companyId)}
         screen={result.status}
       >
         <StatusLine tone={different ? "danger" : "ok"}>
@@ -114,17 +123,19 @@ function Wizard({ companyId, userId, names }: Props) {
         {different && (
           <>
             <p>O que ficou salvo:</p>
-            <Sentences sentences={result.saved} />
+            <Sentences large sentences={result.saved} />
             <p>
               Se não estiver certo, arquive esse insumo na lista e cadastre de
               novo.
             </p>
           </>
         )}
-        <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>
-        <ButtonLink href={listHref} variant="secondary">
-          Ver a lista
-        </ButtonLink>
+        <BottomBar>
+          <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>
+          <ButtonLink href={toList(companyId).href} variant="secondary">
+            Ver a lista
+          </ButtonLink>
+        </BottomBar>
       </Frame>
     );
   }
@@ -141,17 +152,13 @@ function Wizard({ companyId, userId, names }: Props) {
       title={
         correcting ? "O que você quer corrigir?" : questionOf(answers, step)
       }
-      progress={`Novo insumo · ${correcting ? 6 : stepNumber(step)} de 6`}
-      screen={screen}
-      footer={
-        back ? (
-          <Button variant="secondary" onClick={() => open(back)}>
-            Voltar
-          </Button>
-        ) : (
-          <TextLink href={listHref}>Voltar para a lista</TextLink>
-        )
+      back={
+        back
+          ? { label: "Voltar", onClick: () => open(back) }
+          : toList(companyId)
       }
+      step={correcting ? 6 : stepNumber(step)}
+      screen={screen}
     >
       {resumed && (
         <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
@@ -206,23 +213,25 @@ function Check({
   return (
     <>
       {item.ok ? (
-        <Sentences sentences={itemSentences(item.value)} />
+        <Sentences large sentences={itemSentences(item.value)} />
       ) : (
         <StatusLine tone="danger">{item.message}</StatusLine>
       )}
-      {result?.status === "unusable" ? (
-        <Button onClick={onStartOver}>Começar de novo</Button>
-      ) : (
-        <Button disabled={!armed} onClick={onSave}>
-          Está certo
+      <BottomBar>
+        {result && result.status !== "ok" && (
+          <StatusLine tone="danger">{result.message}</StatusLine>
+        )}
+        {result?.status === "unusable" ? (
+          <Button onClick={onStartOver}>Começar de novo</Button>
+        ) : (
+          <Button disabled={!armed} onClick={onSave}>
+            Está certo
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onCorrect}>
+          Corrigir
         </Button>
-      )}
-      {result && result.status !== "ok" && (
-        <StatusLine tone="danger">{result.message}</StatusLine>
-      )}
-      <Button variant="secondary" onClick={onCorrect}>
-        Corrigir
-      </Button>
+      </BottomBar>
     </>
   );
 }
@@ -235,19 +244,12 @@ function Corrections({
   open: (step: Step) => void;
 }) {
   return (
-    <ul className="flex flex-col gap-3">
+    <Rows label="Respostas">
       {answerLines(answers).map((line) => (
-        <li key={line.step}>
-          <button
-            type="button"
-            onClick={() => open(line.step)}
-            className="flex min-h-tap w-full flex-col items-start rounded-control border border-control px-4 py-2 text-left text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-          >
-            <span className="break-words text-muted">{line.question}</span>
-            <span className="font-semibold break-words">{line.answer}</span>
-          </button>
-        </li>
+        <Row key={line.step} onClick={() => open(line.step)}>
+          <RowAnswer label={line.question} answer={line.answer} />
+        </Row>
       ))}
-    </ul>
+    </Rows>
   );
 }

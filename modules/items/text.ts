@@ -34,6 +34,12 @@ export function searchKey(text: string): string {
   return cleanName(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+// "Pão", "Pão e Alface", "Pão, Alface e mais 3".
+export function namesLine(names: readonly string[]): string {
+  if (names.length <= 2) return names.join(" e ");
+  return `${names[0]}, ${names[1]} e mais ${names.length - 2}`;
+}
+
 // ---------------------------------------------------------------------------
 // Numbers as people type them
 // ---------------------------------------------------------------------------

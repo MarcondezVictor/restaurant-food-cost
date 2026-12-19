@@ -10,8 +10,11 @@ export function AppHeader({
   roleLabel: string;
 }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-border bg-bg">
-      <div className="mx-auto flex min-h-tap w-full max-w-md items-center justify-between gap-3 px-gutter py-2">
+    <header
+      data-company-header
+      className="sticky top-0 z-10 border-b border-border bg-bg"
+    >
+      <div className="mx-auto flex min-h-14 w-full max-w-md items-center justify-between gap-3 px-gutter">
         <p className="min-w-0 truncate text-body font-semibold">
           {companyName}
         </p>

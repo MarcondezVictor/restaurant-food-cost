@@ -48,7 +48,7 @@ test("packages come out from the outside in, whatever order the rows have", () =
     ["Caixa", "Bandeja"],
   );
   assert.equal(item.countLevel, 1);
-  assert.equal(itemLine(item), "Comprado · conta em bandeja");
+  assert.equal(itemLine(item), "Conta em bandeja");
   assert.equal(itemSentences(item)[0], "1 caixa = 12 bandejas = 360 unidades.");
   assert.deepEqual(labels(item), []);
 });
@@ -67,14 +67,14 @@ test("an archived package is left out; a second chain still marks what is missin
     }),
   );
   assert.equal(item.unitSize, null);
-  assert.equal(itemLine(item), "Comprado · conta em pote");
+  assert.equal(itemLine(item), "Conta em pote");
   assert.deepEqual(labels(item), ["quanto vem em 1 saco"]);
 });
 
 test("a loss nobody knows is missing, and zero is not", () => {
   const unknown = fromRow(row({ loss_percent: null, loss_status: "missing" }));
   assert.deepEqual(labels(unknown), ["a perda"]);
-  assert.equal(itemLine(unknown), "Comprado · conta em unidade");
+  assert.equal(itemLine(unknown), "Conta em unidade");
   assert.deepEqual(labels(fromRow(row({}))), []);
 });
 
@@ -125,5 +125,5 @@ test("an archived package the item still uses is not lost", () => {
       ],
     }),
   );
-  assert.equal(itemLine(item), "Comprado · conta em bandeja");
+  assert.equal(itemLine(item), "Conta em bandeja");
 });

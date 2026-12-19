@@ -12,7 +12,7 @@ Restaurant POS systems already offer stock and food cost, but nobody feeds them:
 
 A public demo comes later. Today it runs locally (below) with **Restaurante X**, a fictitious company with synthetic data.
 
-<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: company name, role, and the Início, Insumos and Equipe tabs" width="300">
+<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: what to do now, with two ingredients to complete and one more to register, and the Início, Insumos and Equipe tabs" width="300">
 
 ## Run it locally
 

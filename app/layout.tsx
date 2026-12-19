@@ -21,6 +21,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: COLORS.bg,
   colorScheme: "dark",
+  // The keyboard shrinks the page, so the button at the bottom stays above it.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -30,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={inter.variable}>
-      <body className="min-h-dvh bg-bg font-sans text-body text-fg antialiased">
+      <body className="flex min-h-dvh flex-col bg-bg font-sans text-body text-fg antialiased">
         {children}
       </body>
     </html>

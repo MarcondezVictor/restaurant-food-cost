@@ -19,25 +19,27 @@ export default async function ItemPage({
   const item = isUuid(itemId) ? await getItem(companyId, itemId) : null;
   const list = `/empresa/${companyId}/insumos`;
 
-  if (!item || item.archived) {
-    return (
-      <Screen title={item?.name ?? "Insumo não encontrado"}>
-        <p>
-          {item
-            ? "Este insumo está arquivado. Traga de volta para mudar uma resposta."
-            : "Esse link não é de um insumo da sua lista."}
-        </p>
-        {item && (
-          <TextLink href={`${list}/arquivados`}>Ver arquivados</TextLink>
-        )}
-        <TextLink href={list}>Voltar para a lista</TextLink>
-      </Screen>
-    );
-  }
-
+  // One ToastProvider around both: archiving the item turns one into the
+  // other, and the toast with "Desfazer" stays.
   return (
     <ToastProvider>
-      <ItemScreen companyId={companyId} userId={access.user.id} item={item} />
+      {item && !item.archived ? (
+        <ItemScreen companyId={companyId} userId={access.user.id} item={item} />
+      ) : (
+        <Screen
+          title={item?.name ?? "Insumo não encontrado"}
+          back={{ label: "Insumos", href: list }}
+        >
+          <p>
+            {item
+              ? "Este insumo está arquivado. Traga de volta para mudar uma resposta."
+              : "Esse link não é de um insumo da sua lista."}
+          </p>
+          {item && (
+            <TextLink href={`${list}/arquivados`}>Ver arquivados</TextLink>
+          )}
+        </Screen>
+      )}
     </ToastProvider>
   );
 }

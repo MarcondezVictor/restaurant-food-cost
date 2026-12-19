@@ -316,6 +316,38 @@ export function answerFor(item: StoredItem, target: Target): string {
   }
 }
 
+// The question and its answer as one short row of the item screen. The full
+// question shows up when the row is opened.
+export function rowOf(
+  item: StoredItem,
+  target: Target,
+): { label: string; answer: string } {
+  const row = (label: string, answer = answerFor(item, target)) => ({
+    label,
+    answer,
+  });
+  switch (target) {
+    case "nome":
+      return row("Nome");
+    case "receita":
+      return row("Vai na receita");
+    case "peso":
+      return row("Peso de 1 unidade");
+    case "contagem":
+      return row("Conta em");
+    case "perda": {
+      const { how } = lossBefore(item.loss);
+      if (how === "unknown") return row("Vai para o lixo", "Não sei");
+      if (how === "none") return row("Vai para o lixo", "Nada, usa tudo");
+      return row("Vai para o lixo");
+    }
+    default: {
+      const one = item.packages.find(({ id }) => id === packageOf(target));
+      return row(one ? `1 ${oneOf(one.name)} tem` : "");
+    }
+  }
+}
+
 // Every question that can be opened, in the order of the wizard.
 export function targetsOf(item: StoredItem): Target[] {
   const all: Target[] = [

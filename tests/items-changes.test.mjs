@@ -9,11 +9,13 @@ import {
   questionFor,
   readColumns,
   readTarget,
+  rowOf,
   sameColumns,
   targetsOf,
   toColumns,
 } from "../modules/items/changes.ts";
 import { fromRow } from "../modules/items/stored.ts";
+import { namesLine } from "../modules/items/text.ts";
 
 const BOX = "7e570000-0000-4000-8000-000000000001";
 const TRAY = "7e570000-0000-4000-8000-000000000002";
@@ -250,4 +252,31 @@ test("the same new package sent twice is recognized", () => {
       quantity: { value: "20", status: "real" },
     }),
   );
+});
+
+test("the rows of the item screen: a short label and the answer", () => {
+  const rows = (item) =>
+    targetsOf(item).map((target) => {
+      const { label, answer } = rowOf(item, target);
+      return `${label}: ${answer}`;
+    });
+  assert.deepEqual(rows(eggs()), [
+    "Nome: Ovo",
+    "Vai na receita: Por unidade",
+    "Peso de 1 unidade: 50 g",
+    "1 caixa tem: 12 bandejas",
+    "1 bandeja tem: 30 unidades",
+    "Conta em: Bandeja",
+    "Vai para o lixo: 10%",
+  ]);
+  const loss = (loss_percent, loss_status) =>
+    rowOf(eggs({ loss_percent, loss_status }), "perda").answer;
+  assert.equal(loss(0, "informed"), "Nada, usa tudo");
+  assert.equal(loss(null, "missing"), "Não sei");
+});
+
+test("the names on the home: all of two, then how many more", () => {
+  assert.equal(namesLine(["Pão"]), "Pão");
+  assert.equal(namesLine(["Pão", "Alface"]), "Pão e Alface");
+  assert.equal(namesLine(["Pão", "Alface", "Ovo"]), "Pão, Alface e mais 1");
 });

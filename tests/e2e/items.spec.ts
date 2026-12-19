@@ -16,6 +16,7 @@ import { query, runFixture } from "./db.ts";
 import {
   expectMessage,
   expectNoSideScroll,
+  header,
   newPhone,
   note,
   signIn,
@@ -133,7 +134,9 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
   taps = 0;
   await tap(page.getByRole("link", { name: "Cadastrar insumo" }));
   await asks(page, "Que insumo é esse?");
-  await expect(page.getByText("Novo insumo · 1 de 6")).toBeVisible();
+  await expect(page.getByText("1 de 6", { exact: true })).toBeVisible();
+  // The question has the whole screen.
+  await expect(tabBar(page)).toBeHidden();
   await type(page, "Nome", "  Ovo   branco ");
   await asks(page, "Como ele vai na receita?");
   await pick(page, "Por unidade");
@@ -169,7 +172,7 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
 
   await page.getByRole("link", { name: "Ver a lista" }).click();
   await expect(
-    inList(page, "Ovo branco").getByText("Comprado · conta em bandeja"),
+    inList(page, "Ovo branco").getByText("Conta em bandeja"),
   ).toBeVisible();
   // The weight of one egg is optional: nothing is marked as missing.
   await expect(inList(page, "Ovo branco").getByText("Falta")).toHaveCount(0);
@@ -198,9 +201,10 @@ test("I-03. Não sei: saved empty, as missing, and marked in the list", async ()
 
   await page.getByRole("link", { name: "Ver a lista" }).click();
   const item = inList(page, "Alface");
-  await expect(item.getByText("Falta", { exact: true })).toHaveCount(2);
-  for (const label of ["quanto vem em 1 “Engradado”", "a perda"])
-    await expect(item.getByRole("link", { name: label })).toBeVisible();
+  // One mark per item; it opens the first question with no answer.
+  await expect(
+    item.getByRole("link", { name: "Falta quanto vem em 1 “Engradado”" }),
+  ).toBeVisible();
   await expectNoSideScroll(page, "items-list");
 
   await page.getByLabel("Procurar pelo nome").fill("ALFÁCE");
@@ -256,7 +260,7 @@ test("I-05. Corrigir changes one answer and keeps the others", async () => {
     .click();
   await pick(page, "Sim, sei a porcentagem");
   await page.getByLabel("Porcentagem (%)", { exact: true }).fill("3");
-  await pick(page, "É um chute");
+  await page.getByRole("checkbox", { name: "É um chute" }).check();
   await pick(page, "Continuar");
   await asks(page, "Confira: Queijo");
   await expect(page.getByText("3% vai para o lixo.")).toBeVisible();
@@ -322,13 +326,19 @@ test("I-08. A repeated name is said at the first question", async () => {
 
 test("I-09. Archive in one tap, undo, and undo with the name taken", async () => {
   const { page } = phones.dono;
-  await page.getByRole("link", { name: "Voltar para a lista" }).click();
-  const archive = page.getByRole("button", { name: "Arquivar Cebola" });
+  await header(page).getByRole("link", { name: "Insumos" }).click();
+  await inList(page, "Cebola").getByRole("link").click();
+  await asks(page, "Cebola");
+  const archive = option(page, "Arquivar insumo");
   await archive.click();
   await expectMessage(page, "“Cebola” arquivado.");
-  await expect(inList(page, "Cebola")).toHaveCount(0);
+  // The item stays on the screen, as archived, with the undo.
+  await expectMessage(
+    page,
+    "Este insumo está arquivado. Traga de volta para mudar uma resposta.",
+  );
   await pick(page, "Desfazer");
-  await expect(inList(page, "Cebola")).toBeVisible();
+  await expect(archive).toBeVisible();
   expect(stored("Cebola")).toEqual(["active|g|0|informed|0|-"]);
 
   await archive.click();
@@ -369,9 +379,8 @@ test("I-10. Manager and chef cannot open the screens or write through the action
     `select id from public.items where company_id = '${V}' and name = 'Tomate';`,
   );
   await page.getByRole("link", { name: "Ver a lista" }).click();
-  const archive = await capture(page, () =>
-    page.getByRole("button", { name: "Arquivar Tomate" }).click(),
-  );
+  await inList(page, "Tomate").getByRole("link").click();
+  const archive = await capture(page, () => pick(page, "Arquivar insumo"));
   await expectMessage(page, "“Tomate” arquivado.");
   const restore = await capture(page, () => pick(page, "Desfazer"));
   await expectMessage(page, "“Tomate” voltou.");
@@ -420,6 +429,9 @@ test("I-11. The second tap of a double tap does not answer the next question", a
     "O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha Solto.",
   );
   await pick(page, "Caixa");
+  // On a short screen "Garrafa" sits where "Não sei" will be.
+  const full = page.viewportSize()!;
+  await page.setViewportSize({ ...full, height: 570 });
   // The delay counts twice between the two clicks: 60, 120 and 200 ms.
   for (const delay of [30, 60, 100]) {
     await asks(page, "O que vem dentro de 1 caixa?");
@@ -435,6 +447,7 @@ test("I-11. The second tap of a double tap does not answer the next question", a
     expect(y).toBeLessThan(unknown.y + unknown.height);
     await pick(page, "Voltar");
   }
+  await page.setViewportSize(full);
   await page.goto(NEW);
   await pick(page, "Começar de novo");
   await asks(page, "Que insumo é esse?");

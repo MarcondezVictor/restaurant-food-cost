@@ -2,7 +2,6 @@
 
 // One question of the wizard for a saved item, with the stored answer in it.
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import {
   answersOf,
   numberBefore,
@@ -25,13 +24,7 @@ import { Question } from "./ItemQuestions.tsx";
 import { openStep } from "./openStep.ts";
 import { NumberQuestion, OptionButtons } from "./questions.tsx";
 
-export function BackToItem() {
-  return (
-    <Button variant="secondary" onClick={() => openStep(null)}>
-      Voltar
-    </Button>
-  );
-}
+export const BACK_TO_ITEM = { label: "Voltar", onClick: () => openStep(null) };
 
 type Props = {
   item: StoredItem;
@@ -75,9 +68,10 @@ export function AnswerScreen({
           ? questionOf(answers, asked as Step)
           : questionFor(item, target)
       }
-      progress={item.name}
+      back={BACK_TO_ITEM}
+      note={item.name}
       screen={asked}
-      footer={<BackToItem />}
+      message={message}
     >
       {packageOf(target) ? (
         <QuantityQuestion {...props} />
@@ -126,7 +120,6 @@ export function AnswerScreen({
           }}
         />
       )}
-      {message}
     </Frame>
   );
 }

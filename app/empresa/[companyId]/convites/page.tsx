@@ -34,24 +34,24 @@ export default async function InvitesPage({
           entrada para a pessoa, de preferência pelo WhatsApp:{" "}
           <span className="break-all text-fg">{signInUrl}</span>
         </p>
-        <InviteForm companyId={companyId} roles={roles} />
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-subtitle font-semibold">Convites pendentes</h2>
-          <PendingInvites
-            companyId={companyId}
-            invites={invites.map((invite) => ({
-              ...invite,
-              shareHref: `https://wa.me/?text=${encodeURIComponent(
-                inviteShareText({
-                  companyName: membership.companyName,
-                  email: invite.email,
-                  signInUrl,
-                }),
-              )}`,
-            }))}
-          />
-        </section>
+        <InviteForm companyId={companyId} roles={roles}>
+          <section className="flex flex-col gap-3 pt-2">
+            <h2 className="text-subtitle font-semibold">Convites pendentes</h2>
+            <PendingInvites
+              companyId={companyId}
+              invites={invites.map((invite) => ({
+                ...invite,
+                shareHref: `https://wa.me/?text=${encodeURIComponent(
+                  inviteShareText({
+                    companyName: membership.companyName,
+                    email: invite.email,
+                    signInUrl,
+                  }),
+                )}`,
+              }))}
+            />
+          </section>
+        </InviteForm>
       </Screen>
     </ToastProvider>
   );

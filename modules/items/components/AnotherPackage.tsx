@@ -8,7 +8,7 @@ import { PRODUCT_ITSELF, quantityHint, quantityPhrase } from "../summary.ts";
 import { oneOf } from "../text.ts";
 import type { AddPackageResult } from "../types.ts";
 import { checkQuantity, unitsInside, type NumberAnswer } from "../wizard.ts";
-import { BackToItem } from "./AnswerScreen.tsx";
+import { BACK_TO_ITEM } from "./AnswerScreen.tsx";
 import { Frame } from "./Frame.tsx";
 import { PackagePicker } from "./ItemQuestions.tsx";
 import { openStep } from "./openStep.ts";
@@ -51,9 +51,9 @@ export function AnotherPackage({
             ? `Em que ${other}embalagem ele chega?`
             : `Em que ${other}embalagem você guarda?`
         }
-        progress={item.name}
+        back={BACK_TO_ITEM}
+        note={item.name}
         screen={WHICH}
-        footer={<BackToItem />}
       >
         {used.length > 0 && (
           <p className="text-muted">
@@ -78,9 +78,9 @@ export function AnotherPackage({
     return (
       <Frame
         title={`O que ${bought ? "vem" : "vai"} dentro de 1 ${oneOf(name)}?`}
-        progress={item.name}
+        back={BACK_TO_ITEM}
+        note={item.name}
         screen={INSIDE}
-        footer={<BackToItem />}
       >
         <OptionButtons
           options={[null, ...item.packages].map((one) => ({
@@ -103,9 +103,10 @@ export function AnotherPackage({
   return (
     <Frame
       title={`${quantityPhrase(name, inner?.name ?? null, baseUnit, item.kind)}?`}
-      progress={item.name}
+      back={BACK_TO_ITEM}
+      note={item.name}
       screen={HOW_MUCH}
-      footer={<BackToItem />}
+      message={message}
     >
       <NumberQuestion
         label="Quantidade"
@@ -116,7 +117,6 @@ export function AnotherPackage({
         onAnswer={(typed) => answer({ known: true, ...typed })}
         onUnknown={() => answer({ known: false })}
       />
-      {message}
     </Frame>
   );
 }
