@@ -51,6 +51,7 @@ Each one has a short ADR in [`docs/adr/`](docs/adr/).
 - [Theme tokens only, checked in CI](docs/adr/0009-theme-tokens-only.md)
 - [End-to-end tests on a production build and the local Supabase](docs/adr/0010-end-to-end-tests-on-local-supabase.md)
 - [Synthetic seed built by a script, not by `db reset`](docs/adr/0011-synthetic-seed-by-script.md)
+- [Preparations, portions and stock cost](docs/adr/0012-preparations-portions-and-stock-cost.md)
 
 ## Tests
 
@@ -70,13 +71,15 @@ Built with an AI-assisted workflow: I define the requirements, architecture deci
 
 ## Roadmap
 
-| Stage | Delivers                                                               |
-| ----- | ---------------------------------------------------------------------- |
-| E0    | Repository, auth, companies, roles, dark design system, synthetic seed |
-| E1    | Ingredients, units, setup wizard                                       |
-| E2    | Suppliers, catalog, invoice XML upload, manual entry                   |
-| E3    | Recipes, sales import, theoretical food cost                           |
-| E4    | Stock counts on the phone, actual food cost (**MVP**)                  |
+| Stage | Delivers                                                                  |
+| ----- | ------------------------------------------------------------------------- |
+| E0    | Repository, auth, companies, roles, dark design system, synthetic seed    |
+| E1    | Ingredients, units, setup wizard                                          |
+| E2    | Suppliers, catalog, invoice XML upload, manual entry                      |
+| E3    | Dish recipes, sales import, theoretical food cost                         |
+| E4    | House preparations, stock counts on the phone, actual food cost (**MVP**) |
+
+Build order: E0, E1, E2, E4, E3. Actual food cost (E4) needs counts and house preparations, not dish recipes, so it comes before E3.
 
 ## License
 
