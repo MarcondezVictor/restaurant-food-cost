@@ -67,7 +67,7 @@ The end-to-end flow (sign-in, invites, roles, undo) runs in a production build a
 
 ## How it is built
 
-Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Work is split into issues, one PR per issue, and every change goes through CI (lint, types, unit tests, build, pgTAP, end-to-end tests, and a check that blocks files that may hold real data) and my review before I merge it.
+Built with an AI-assisted workflow: I define the requirements, architecture decisions ([ADRs](docs/adr/)) and acceptance criteria; Claude implements under the rules in [`AGENTS.md`](AGENTS.md). Every change is a pull request that goes through CI (lint, types, unit tests, build, pgTAP, end-to-end tests, and a check that blocks files that may hold real data) and my review before I merge it.
 
 ## Roadmap
 
