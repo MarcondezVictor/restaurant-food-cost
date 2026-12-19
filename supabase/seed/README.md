@@ -10,7 +10,17 @@
 | `demo-dono@restaurante-x.test`  | owner                                                 |
 | `demo-admin@restaurante-x.test` | admin                                                 |
 
-Suppliers, items, invoices and counts come with E1–E4, each with its stage.
+Items (ids `…0101` to `…0105`) and packages (`…0201` to `…0206`):
+
+| Item              | Shows                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| Ovo               | Nested packages: 1 caixa = 12 bandejas, 1 bandeja = 30 un. Unit size `simulated`           |
+| Leite             | 1 fardo = 12 caixinhas, 1 caixinha = 1.000 ml                                              |
+| Cogumelo          | 10% loss, `informed`, and no package                                                       |
+| Molho branco      | Prepared in house: pote of 4.000 g, and a concha of 60 g that nobody weighed (`simulated`) |
+| Pão de hambúrguer | Unit size and loss still `missing`                                                         |
+
+Suppliers, invoices and counts come with E2–E4, each with its stage.
 
 ## How it works
 
@@ -21,11 +31,11 @@ Suppliers, items, invoices and counts come with E1–E4, each with its stage.
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company and any membership in it other than the two above. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company any membership in it other than the two above, and any item or package other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 
-`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The first ones come with R7.
+`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The items use fixed values; the first ranges come with the prices (E2).
 
 ## Prefixes
 
