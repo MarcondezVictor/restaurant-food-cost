@@ -79,6 +79,8 @@ Built with an AI-assisted workflow: I define the requirements, architecture deci
 | E3    | Dish recipes, sales import, theoretical food cost                         |
 | E4    | House preparations, stock counts on the phone, actual food cost (**MVP**) |
 
+Build order: E0, E1, E2, E4, E3. Actual food cost (E4) needs counts and house preparations, not dish recipes, so it comes before E3.
+
 ## License
 
 All rights reserved. The code is public for portfolio purposes.

@@ -29,11 +29,12 @@ Package sizes are `real` unless the case says otherwise. Costs are calculated in
 
 ## 2. Batch with yield
 
-| Case                                                 | Input                                                       | Calculation         | Expected                                   |
-| ---------------------------------------------------- | ----------------------------------------------------------- | ------------------- | ------------------------------------------ |
-| 2a. Pudding                                          | 12 eggs, 4 L milk, 1,500 g sugar; yields 24 un (`informed`) | 9.60 + 18.00 + 8.40 | batch R$ 36.00; R$ 1.50 each; `informed`   |
-| 2b. Pudding, 4% lost after it is ready (`simulated`) | 2a                                                          | 1.50 ÷ 0.96         | R$ 1.5625 each, shown R$ 1.56; `simulated` |
-| 2c. Pudding, yield unknown                           | 2a without yield                                            | —                   | no cost; `missing`                         |
+| Case                                                 | Input                                                        | Calculation         | Expected                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ------------------- | ------------------------------------------------ |
+| 2a. Pudding                                          | 12 eggs, 4 L milk, 1,500 g sugar; yields 24 un (`informed`)  | 9.60 + 18.00 + 8.40 | batch R$ 36.00; R$ 1.50 each; `informed`         |
+| 2b. Pudding, 4% lost after it is ready (`simulated`) | 2a                                                           | 1.50 ÷ 0.96         | R$ 1.5625 each, shown R$ 1.56; `simulated`       |
+| 2c. Pudding, yield unknown                           | 2a without yield                                             | —                   | no cost; `missing`                               |
+| 2d. White sauce, yield in portions                   | 1a, yielding 120 portions (`informed`) of 60 g (`simulated`) | 120 × 60 = 7,200 g  | 7,200 g; batch R$ 64.80; R$ 9.00/kg; `simulated` |
 
 ## 3. Sold by portion, weight or unit
 
@@ -59,11 +60,13 @@ At last prices, 4a would give R$ 76.50 and 4c R$ 54.00, so both tests prove whic
 
 ## 5. Correcting a package size
 
-Eggs arrive in a box registered as 12 un. After the first purchase, the box is corrected to 10 un.
+In 5a to 5d, eggs arrive in a box registered as 12 un. After the first purchase, the box is corrected to 10 un.
 
-| Case                           | Input                                | Calculation | Expected                                         |
-| ------------------------------ | ------------------------------------ | ----------- | ------------------------------------------------ |
-| 5a. Purchase before the change | 2 boxes at R$ 9.60                   | 19.20 ÷ 24  | stored 24 un; R$ 0.80 each                       |
-| 5b. Same line after the change | 5a, read again                       | 19.20 ÷ 24  | still 24 un; R$ 0.80 each, not 20 un and R$ 0.96 |
-| 5c. Purchase after the change  | 2 boxes at R$ 9.60                   | 19.20 ÷ 20  | stored 20 un; R$ 0.96 each                       |
-| 5d. Count before the change    | 3 boxes, read again after the change | 3 × 12      | still 36 un                                      |
+| Case                           | Input                                                                                                 | Calculation | Expected                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ |
+| 5a. Purchase before the change | 2 boxes at R$ 9.60                                                                                    | 19.20 ÷ 24  | stored 24 un; R$ 0.80 each                       |
+| 5b. Same line after the change | 5a, read again                                                                                        | 19.20 ÷ 24  | still 24 un; R$ 0.80 each, not 20 un and R$ 0.96 |
+| 5c. Purchase after the change  | 2 boxes at R$ 9.60                                                                                    | 19.20 ÷ 20  | stored 20 un; R$ 0.96 each                       |
+| 5d. Count before the change    | 3 boxes, read again after the change                                                                  | 3 × 12      | still 36 un                                      |
+| 5e. Status kept on the line    | 10 ladles of white sauce counted with a ladle of 60 g (`simulated`), later corrected to 70 g (`real`) | 10 × 60     | still 600 g, still `simulated`                   |
+| 5f. Size unknown               | 1 box bought with size `missing`                                                                      | —           | no quantity in base units; `missing`             |

@@ -8,7 +8,7 @@ ADR 0002 covers what is bought: base units, nested packages, loss and yield as s
 
 ## Decision
 
-This adds to ADR 0002 and replaces nothing in it. Every rule has a worked example in [`docs/unit-cases.md`](../unit-cases.md).
+This adds to ADR 0002 and replaces nothing in it. Rules 1 to 7 have worked examples in [`docs/unit-cases.md`](../unit-cases.md).
 
 1. **A preparation is an item.** A recipe line points to any item, bought or prepared. Inner preparations are calculated first, and a cycle of any length is refused.
 2. **Yield and loss never overlap.** Yield is what comes out of the pot, so evaporation and trimming while cooking are already in it. The loss of a prepared item is only what is thrown away afterwards.
@@ -17,7 +17,7 @@ This adds to ADR 0002 and replaces nothing in it. Every rule has a worked exampl
 5. **The stock cost of a preparation is its recipe at weighted average cost**, all the way down: a preparation inside another also uses average costs, never the last price. If a yield or a cost is missing, the value is `missing`, never zero.
 6. **Stock value ignores the counted item's own loss**, bought or prepared: what is on the shelf has not been thrown away yet. The losses of the inputs of a preparation stay in its cost.
 7. **Each purchase or count line stores its quantity in base units, and the status of that quantity, when it is saved.** Correcting a package size changes only the lines saved afterwards. A wrong old line is corrected on the line itself.
-8. **Preparations come before stock value.** Their tables and cost (R19) are built right before stock value (R24). Dish recipes stay in E3.
+8. **Preparations come before stock value.** Their tables and cost (R19) are built right before stock value (R24). Dish recipes stay in E3, which is built after E4.
 
 Alternatives considered: a separate portions table (one more table and one more list to choose from, for the same data); the last price for preparations in stock (simpler, but values the same milk in two ways in one count); forbidding edits to a package already used (a typing mistake would force a duplicate package); counting preparations with value `missing` until E3 (the food cost of the period would never be `real`).
 
@@ -27,5 +27,6 @@ Alternatives considered: a separate portions table (one more table and one more 
 - The cost rules (R8) implement rules 1 to 6 as pure functions, with the cases as unit tests.
 - Purchase lines (R13) and count lines (R23) keep the package and the quantity typed, plus the quantity in base units. The stored value is a copy made on purpose: it is computed by the server and never typed.
 - A line saved with a package of unknown size has no quantity in base units and is `missing`. How the user completes it is decided with those screens.
+- Still open, to decide before R24: rule 7 keeps the quantity of a count line, not its cost, so editing a recipe or its yield would change the stock value of a count already closed. Either a closed count stores its unit costs, or recipes keep versions.
 - An item has one base unit, with no density: something bought by volume and used by weight is registered in `g`, with its bottle as a package of X g.
 - One batch makes one product. Something both bought and made in house is two items.
