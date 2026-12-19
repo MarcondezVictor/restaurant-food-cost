@@ -125,7 +125,7 @@ function Wizard(props: Props) {
   }
 
   if (result?.status === "ok" && origin)
-    return <Opening back={place}>{result.message}</Opening>;
+    return <Opening back={place}>Salvo. Abrindo…</Opening>;
 
   if (result?.status === "ok" || result?.status === "already-saved") {
     const different = result.status === "already-saved";
