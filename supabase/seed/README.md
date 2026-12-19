@@ -31,7 +31,7 @@ Suppliers, invoices and counts come with E2–E4, each with its stage.
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company any membership in it other than the two above, and any item or package other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item or package other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 

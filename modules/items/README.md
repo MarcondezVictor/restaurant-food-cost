@@ -1,10 +1,10 @@
 # Items: ingredients and packages
 
-Owner: repository owner. Route: none yet (the setup wizard is R9). Registry id: none yet.
+Owner: repository owner. Routes: `/empresa/[companyId]/insumos` (list) and `…/insumos/novo` (setup wizard). Registry id: `items.list`.
 
 ## 0. Today
 
-Two tables with their rules in the database (R7), and the conversion and cost rules as pure functions (R8). No screen, and nothing calls the functions yet.
+Two tables with their rules in the database (R7), the conversion and cost rules as pure functions (R8), and two screens (R9): the list, with search, archive and undo, and the setup wizard. Changing a saved item comes with R10.
 
 ## 1. Goal
 
@@ -15,12 +15,24 @@ The owner and the admin register each ingredient once, the way it arrives, is co
 | Role              | Actions                                |
 | ----------------- | -------------------------------------- |
 | `owner`, `admin`  | Read, create, change, archive, restore |
-| `manager`, `chef` | Read                                   |
+| `manager`, `chef` | Read, with no screen yet               |
 | Anyone outside    | Nothing                                |
 
 ## 3. Main path
 
-Comes with the setup wizard (R9).
+1. "Insumos" → "Cadastrar insumo".
+2. One question per screen, six steps: name, recipe unit, how it arrives (package inside package), count unit, loss, check. A tap on an option opens the next question.
+3. "Está certo" saves the item and its packages together.
+
+An egg box with two levels takes 12 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
+
+### The wizard
+
+- `wizard.ts` has the questions, their order, and what each answer changes. The next question is the first one still open, so the order is never stored. The server runs the same functions again on what it receives.
+- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
+- **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
+- **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
+- **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
 
 ## 4. Data
 
@@ -38,7 +50,7 @@ Rules that later code must know:
 
 ### Saving at the same time
 
-A new package, a change of what is inside a package, and a change of the base unit all take the same lock per item before they look. If the package is saved first, the change of the base unit is refused. If the base unit changes first, the package is saved under the new unit, so the action that creates a package (R9) must check that the base unit is still the one the person saw.
+A new package, a change of what is inside a package, and a change of the base unit all take the same lock per item before they look. If the package is saved first, the change of the base unit is refused. If the base unit changes first, the package is saved under the new unit. `create_item` creates both in one transaction, so it is not exposed to this; an action that adds a package to a saved item (R10) must check that the base unit is still the one the person saw.
 
 ### Cost rules
 
@@ -52,10 +64,11 @@ A new package, a change of what is inside a package, and a change of the base un
 
 ## 5. In and out of this stage
 
-In: tables, access, seed, cost rules.
-Out: prices and suppliers (E2), screens (R9), preparation recipes (R19).
+In: tables, access, seed, cost rules, list, setup wizard.
+Out: prices and suppliers (E2), changing a saved item and archived items (R10), preparation recipes (R19).
 
 ## 6. Stories
 
 - [x] Task: migration, RLS, seed, pgTAP (R7).
 - [x] Task: conversion and cost rules, unit tests (R8).
+- [x] Owner and admin register, find, archive and restore an item (R9).

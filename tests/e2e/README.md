@@ -19,14 +19,14 @@ It reads `NEXT_PUBLIC_SUPABASE_URL` and the publishable key from `.env.local`, l
 Before the run, `tests/e2e/global-setup.ts` deletes what earlier runs left and prints one line, for example:
 
 ```
-e2e cleanup deleted: 2 companies, 1 invites, 2 memberships, 2 users
+e2e cleanup deleted: 2 companies, 1 invites, 3 items, 2 memberships, 2 users
 ```
 
 It only deletes:
 
 - accounts whose e-mail starts with `e2e-`;
 - the E2E companies, whose ids start with `e2e00000-`;
-- invites and memberships pointing to them.
+- invites and memberships pointing to them, and the items of those companies.
 
 It refuses to run, and deletes nothing, unless the target is this project's local Supabase: `NEXT_PUBLIC_SUPABASE_URL` and Mailpit on `127.0.0.1` or `localhost`, the container `supabase_db_<project_id>` running, and the ports published by this project's containers (another local Supabase project may be running too). The check is `tests/e2e/target.ts`, unit tested in `tests/e2e-target.test.mjs`.
 
@@ -49,9 +49,9 @@ No real e-mail is sent. Supabase Auth delivers to the local Mailpit (`http://127
 - No retries and no longer waits to hide a flaky step: fix it or remove it and say why in the PR.
 - To control time, hold or abort the request (`page.route`) or move the page clock (`page.clock`), never a fixed wait.
 - To prove the server decides who may write, record the request a screen sends and send it again with other cookies: `tests/e2e/replay.ts` (`capture`, `replay`, `withExtraKeys`).
-- `r3-access` and `undo-invite` have their own company and accounts (`e2e-z-`, `e2e-w-`), so each runs alone (`npx playwright test undo-invite`). `r2-flow` uses `e2e-dono@` and friends.
+- `r3-access`, `undo-invite` and `items` have their own company and accounts (`e2e-z-`, `e2e-w-`, `e2e-i-`), so each runs alone (`npx playwright test undo-invite`). `r2-flow` uses `e2e-dono@` and friends.
 
-The full run signs in 17 times. The local Auth allows 30 sign-ins per 5 minutes per IP (`sign_in_sign_ups` in `supabase/config.toml`), so two full runs in a row can hit the limit; wait a few minutes or run one spec.
+The full run signs in 20 times. The local Auth allows 30 sign-ins per 5 minutes per IP (`sign_in_sign_ups` in `supabase/config.toml`), so two full runs in a row can hit the limit; wait a few minutes or run one spec.
 
 ## Output
 

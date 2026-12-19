@@ -3,10 +3,10 @@
 // (session, membership, pages) is in guard.ts.
 import type { MemberRole } from "../../modules/core/types.ts";
 
-export type ModuleId = "core.invites";
+export type ModuleId = "core.invites" | "items.list";
 
 // Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
-export type TabIcon = "home" | "team";
+export type TabIcon = "home" | "items" | "team";
 
 export type ModuleEntry = {
   id: ModuleId;
@@ -22,6 +22,13 @@ export type ModuleEntry = {
 
 // Only modules that exist. No placeholders for future ones.
 export const MODULES: readonly ModuleEntry[] = [
+  {
+    id: "items.list",
+    name: "Insumos",
+    path: "insumos",
+    roles: ["owner", "admin"],
+    tab: { label: "Insumos", icon: "items" },
+  },
   {
     id: "core.invites",
     name: "Convidar pessoa",

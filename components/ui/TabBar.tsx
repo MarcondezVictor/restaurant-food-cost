@@ -10,6 +10,7 @@ import { currentTab, type Tab, type TabIcon } from "@/lib/modules/access";
 
 const ICONS: Record<TabIcon, React.ReactNode> = {
   home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-6h3v6h5V10" />,
+  items: <path d="M12 3.5 4 7.5v9l8 4 8-4v-9zM4 7.5l8 4 8-4M12 11.5v9" />,
   team: (
     <>
       <circle cx="9" cy="8" r="3.25" />
