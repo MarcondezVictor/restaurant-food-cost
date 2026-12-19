@@ -2,11 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fromRow } from "../modules/items/stored.ts";
-import {
-  itemLine,
-  itemSentences,
-  missingOf,
-} from "../modules/items/summary.ts";
+import { missingOf } from "../modules/items/changes.ts";
+import { itemLine, itemSentences } from "../modules/items/summary.ts";
+
+const labels = (item) => missingOf(item).map((one) => one.label);
 
 const pack = (id, name, of_package_id, quantity, extra = {}) => ({
   id,
@@ -29,6 +28,7 @@ const row = (extra) => ({
   loss_percent: 0,
   loss_status: "informed",
   count_package_id: null,
+  archived_at: null,
   packages: [],
   ...extra,
 });
@@ -50,7 +50,7 @@ test("packages come out from the outside in, whatever order the rows have", () =
   assert.equal(item.countLevel, 1);
   assert.equal(itemLine(item), "Comprado · conta em bandeja");
   assert.equal(itemSentences(item)[0], "1 caixa = 12 bandejas = 360 unidades.");
-  assert.deepEqual(missingOf(item), []);
+  assert.deepEqual(labels(item), []);
 });
 
 test("an archived package is left out; a second chain still marks what is missing", () => {
@@ -68,12 +68,62 @@ test("an archived package is left out; a second chain still marks what is missin
   );
   assert.equal(item.unitSize, null);
   assert.equal(itemLine(item), "Comprado · conta em pote");
-  assert.deepEqual(missingOf(item), ["quanto vem em 1 saco"]);
+  assert.deepEqual(labels(item), ["quanto vem em 1 saco"]);
 });
 
 test("a loss nobody knows is missing, and zero is not", () => {
   const unknown = fromRow(row({ loss_percent: null, loss_status: "missing" }));
-  assert.deepEqual(missingOf(unknown), ["a perda"]);
+  assert.deepEqual(labels(unknown), ["a perda"]);
   assert.equal(itemLine(unknown), "Comprado · conta em unidade");
-  assert.deepEqual(missingOf(fromRow(row({}))), []);
+  assert.deepEqual(labels(fromRow(row({}))), []);
+});
+
+test("two packages are two sentences, not one chain", () => {
+  const sentences = (packages) =>
+    itemSentences(fromRow(row({ packages }))).slice(0, -2);
+  const tray = pack("tray", "Bandeja", null, 30);
+  assert.deepEqual(
+    sentences([
+      pack("small", "Caixa de 20", null, 20),
+      pack("box", "Caixa", "tray", 12),
+      tray,
+    ]),
+    ["1 caixa = 12 bandejas = 360 unidades.", "1 “Caixa de 20” = 20 unidades."],
+  );
+  // Two that hold the same one.
+  assert.deepEqual(
+    sentences([
+      pack("box", "Caixa", "tray", 12),
+      pack("bundle", "Fardo", "tray", 6),
+      tray,
+    ]),
+    [
+      "1 caixa = 12 bandejas = 360 unidades.",
+      "1 fardo = 6 bandejas = 180 unidades.",
+    ],
+  );
+  assert.deepEqual(
+    sentences([
+      pack("box", "Caixa", "tray", null),
+      pack("bundle", "Fardo", "tray", 6),
+      tray,
+    ]),
+    [
+      "1 bandeja = 30 unidades.",
+      "1 fardo = 6 bandejas = 180 unidades.",
+      "Falta saber quantas bandejas vêm em 1 caixa.",
+    ],
+  );
+});
+
+test("an archived package the item still uses is not lost", () => {
+  const item = fromRow(
+    row({
+      count_package_id: "tray",
+      packages: [
+        pack("tray", "Bandeja", null, 30, { archived_at: "2026-12-19" }),
+      ],
+    }),
+  );
+  assert.equal(itemLine(item), "Comprado · conta em bandeja");
 });

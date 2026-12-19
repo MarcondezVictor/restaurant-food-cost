@@ -79,8 +79,8 @@ export type ListedItem = {
   readonly name: string;
   // "Comprado · conta em bandeja"
   readonly line: string;
-  // "a perda", or "" when nothing is missing.
-  readonly missing: string;
+  // "a perda", with the question that answers it.
+  readonly missing: readonly { target: string; label: string }[];
 };
 
 export type ItemActionResult =
@@ -92,3 +92,22 @@ export type SaveItemResult =
   | { status: "already-saved"; message: string; saved: string[] }
   // The draft cannot be saved at all: the person has to start again.
   | { status: "unusable"; message: string };
+
+// What the undo of a change sends back: column → value, as in changes.ts.
+export type Undo = {
+  readonly target: string;
+  readonly seen: Record<string, string | null>;
+  readonly back: Record<string, string | null>;
+};
+
+export type ChangeResult =
+  // Without `undo` the answer was already that one.
+  | { status: "ok"; message: string; undo?: Undo }
+  // Someone else changed it first. Nothing was written.
+  | { status: "conflict"; message: string }
+  | { status: "error"; message: string };
+
+export type AddPackageResult =
+  | { status: "ok"; message: string; packageId: string }
+  | { status: "conflict"; message: string }
+  | { status: "error"; message: string };

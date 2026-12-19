@@ -118,7 +118,7 @@ function isTyped(value: unknown): value is string | null {
 }
 
 // undefined: not a number answer at all.
-function readNumber(value: unknown): NumberAnswer | null | undefined {
+export function readNumber(value: unknown): NumberAnswer | null | undefined {
   if (value === null) return null;
   if (!isObject(value)) return undefined;
   if (value.known === false) return { known: false };
@@ -135,7 +135,7 @@ function readNumber(value: unknown): NumberAnswer | null | undefined {
   return { known: true, text: value.text, unit, guess: value.guess };
 }
 
-function readLoss(value: unknown): LossAnswer | null | undefined {
+export function readLoss(value: unknown): LossAnswer | null | undefined {
   if (value === null) return null;
   if (!isObject(value)) return undefined;
   const { how, text, guess, before, after, done } = value;
@@ -367,10 +367,21 @@ export function answerLoss(a: Answers, how: LossAnswer["how"]): Answers {
   return { ...a, loss: { how } };
 }
 
+// The units to offer for the size of one unit.
+export const SIZE_UNITS: readonly MeasureUnit[] = ["g", "kg", "ml", "L"];
+
 // The units to offer for what fits in package `at`.
 export function quantityUnits(a: Answers, at: number): MeasureUnit[] {
-  if (at < a.levels.length - 1 || a.baseUnit === "un") return ["un"];
-  return a.baseUnit === "g" ? ["kg", "g"] : ["L", "ml"];
+  return unitsInside(a.baseUnit ?? "un", at < a.levels.length - 1);
+}
+
+// `nested`: it holds another package, not the product itself.
+export function unitsInside(
+  baseUnit: BaseUnit,
+  nested: boolean,
+): MeasureUnit[] {
+  if (nested || baseUnit === "un") return ["un"];
+  return baseUnit === "g" ? ["kg", "g"] : ["L", "ml"];
 }
 
 // ---------------------------------------------------------------------------
@@ -508,7 +519,7 @@ export function checkPackageName(
 // From the answers to the item
 // ---------------------------------------------------------------------------
 
-type StoredNumber = { value: string | null; status: DataStatus };
+export type StoredNumber = { value: string | null; status: DataStatus };
 const UNKNOWN: StoredNumber = { value: null, status: "missing" };
 
 export type NewItem = {
@@ -520,7 +531,12 @@ export type NewItem = {
   unitSize: (StoredNumber & { unit: "g" | "ml" | null }) | null;
   loss: StoredNumber;
   // From the outside in.
-  packages: { name: string; quantity: StoredNumber }[];
+  packages: {
+    name: string;
+    quantity: StoredNumber;
+    // The package inside, or null for the product itself.
+    inner: string | null;
+  }[];
   // Position in `packages`, or null for the base unit.
   countLevel: number | null;
 };
@@ -530,7 +546,7 @@ const INCOMPLETE =
 
 // The question tells the person to look, count or weigh, so a typed number
 // is "real" unless it is a guess.
-function storeNumber(
+export function storeNumber(
   answer: NumberAnswer | null,
   units: readonly MeasureUnit[],
 ): Checked<StoredNumber> {
@@ -544,7 +560,7 @@ function storeNumber(
 }
 
 // What the person says is "informed"; what was weighed is "real".
-function storeLoss(loss: LossAnswer | null): Checked<StoredNumber> {
+export function storeLoss(loss: LossAnswer | null): Checked<StoredNumber> {
   if (!loss) return fail(INCOMPLETE);
   if (loss.how === "unknown") return { ok: true, value: UNKNOWN };
   if (loss.how === "none")
@@ -569,7 +585,7 @@ export function toNewItem(a: Answers): Checked<NewItem> {
 
   let unitSize: NewItem["unitSize"] = null;
   if (a.baseUnit === "un") {
-    const size = storeNumber(a.unitSize, ["g", "kg", "ml", "L"]);
+    const size = storeNumber(a.unitSize, SIZE_UNITS);
     if (!size.ok) return size;
     const unit = a.unitSize?.known ? MEASURES[a.unitSize.unit].base : null;
     unitSize = { ...size.value, unit: unit === "un" ? null : unit };
@@ -587,7 +603,11 @@ export function toNewItem(a: Answers): Checked<NewItem> {
     if (!packageName.ok) return packageName;
     const quantity = storeNumber(level.quantity, quantityUnits(a, at));
     if (!quantity.ok) return quantity;
-    packages.push({ name: packageName.value, quantity: quantity.value });
+    packages.push({
+      name: packageName.value,
+      quantity: quantity.value,
+      inner: a.levels.at(at + 1)?.name ?? null,
+    });
   }
 
   return {

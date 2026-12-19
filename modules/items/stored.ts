@@ -24,7 +24,20 @@ export type ItemRow = {
   loss_percent: number | null;
   loss_status: DataStatus;
   count_package_id: string | null;
+  archived_at: string | null;
   packages: PackageRow[];
+};
+
+// What the sentences need, and what changing one answer needs.
+export type StoredItem = Omit<NewItem, "packages"> & {
+  packages: (NewItem["packages"][number] & {
+    id: string;
+    innerId: string | null;
+  })[];
+  countPackageId: string | null;
+  archived: boolean;
+  // It has a package, or had one: the database keeps the base unit.
+  unitLocked: boolean;
 };
 
 const stored = (value: number | null, status: DataStatus) => ({
@@ -32,11 +45,21 @@ const stored = (value: number | null, status: DataStatus) => ({
   status,
 });
 
-// Packages from the outside in. The wizard creates one chain. An item with
-// two (a tub and a ladle) gets one after the other: enough for its line in
-// the list, not for itemSentences(), which reads them as a single chain.
-export function fromRow(row: ItemRow): NewItem {
+// Packages from the outside in, one chain after the other. An archived package
+// is left out, unless the item still uses it (ADR 0012: archived is not
+// broken).
+export function fromRow(row: ItemRow): StoredItem {
   const active = row.packages.filter((one) => one.archived_at === null);
+  const keep = (id: string | null) => {
+    const one = row.packages.find((other) => other.id === id);
+    if (!one || active.includes(one)) return;
+    active.push(one);
+    keep(one.of_package_id);
+  };
+  keep(row.count_package_id);
+  for (const one of [...active]) keep(one.of_package_id);
+  // The database returns rows in any order: by name, the screen stays still.
+  active.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const inside = new Set(active.map((one) => one.of_package_id));
   const ordered: PackageRow[] = [];
   for (const outer of active.filter((one) => !inside.has(one.id))) {
@@ -62,9 +85,16 @@ export function fromRow(row: ItemRow): NewItem {
           },
     loss: stored(row.loss_percent, row.loss_status),
     packages: ordered.map((one) => ({
+      id: one.id,
+      innerId: one.of_package_id,
       name: one.name,
+      inner:
+        active.find((other) => other.id === one.of_package_id)?.name ?? null,
       quantity: stored(one.quantity, one.quantity_status),
     })),
     countLevel: level === -1 ? null : level,
+    countPackageId: row.count_package_id,
+    archived: row.archived_at !== null,
+    unitLocked: row.packages.length > 0,
   };
 }

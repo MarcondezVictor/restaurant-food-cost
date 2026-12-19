@@ -101,9 +101,10 @@ export function NumberQuestion({
   // The answer given before, if any.
   before: NumberAnswer | null;
   check: (text: string, unit: MeasureUnit) => Checked<unknown>;
-  onAnswer: (typed: TypedNumber) => void;
+  // May return a promise: taps are ignored until it settles.
+  onAnswer: (typed: TypedNumber) => unknown;
   // Without it there is no "Não sei" here.
-  onUnknown?: () => void;
+  onUnknown?: () => unknown;
 }) {
   const armed = useArmed();
   const known = before?.known ? before : null;
@@ -116,8 +117,8 @@ export function NumberQuestion({
 
   function answer() {
     const checked = check(text, unit);
-    if (checked.ok) onAnswer({ text: text.trim(), unit, guess });
-    else setError(checked.message);
+    if (checked.ok) return onAnswer({ text: text.trim(), unit, guess });
+    setError(checked.message);
   }
 
   return (

@@ -1,5 +1,6 @@
 import { ButtonLink } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
+import { TextLink } from "@/components/ui/TextLink";
 import { ToastProvider } from "@/components/ui/Toast";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
@@ -24,6 +25,9 @@ export default async function ItemsPage({
           Cadastrar insumo
         </ButtonLink>
         <ItemList companyId={companyId} items={items} />
+        <TextLink href={`/empresa/${companyId}/insumos/arquivados`}>
+          Ver arquivados
+        </TextLink>
       </Screen>
     </ToastProvider>
   );

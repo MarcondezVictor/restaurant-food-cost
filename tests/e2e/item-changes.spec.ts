@@ -1,0 +1,500 @@
+// Correcting a saved item and completing what is missing (#55), end to end:
+// each answer on its own with its undo, two people on the same answer, the
+// recipe unit, one more package, archived items, and the roles that may not
+// write. Self-contained: its own company (Restaurante U) and e2e-j- accounts.
+// Selectors by role, label and visible text; no fixed waits.
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { query, runFixture } from "./db.ts";
+import {
+  expectMessage,
+  expectNoSideScroll,
+  newPhone,
+  note,
+  signIn,
+} from "./phone.ts";
+import { capture, replay, type Captured } from "./replay.ts";
+
+test.describe.configure({ mode: "serial" });
+
+const U = "e2e00000-0000-0000-0000-000000000006";
+const LIST = `/empresa/${U}/insumos`;
+const item = (end: string) => `e2e00000-0000-4000-8000-000000000${end}`;
+const [BREAD, EGGS, RICE] = [item("601"), item("602"), item("603")];
+
+const PEOPLE = {
+  dono: "e2e-j-dono@restaurante-x.test",
+  admin: "e2e-j-admin@restaurante-x.test",
+  gerente: "e2e-j-gerente@restaurante-x.test",
+  chef: "e2e-j-chef@restaurante-x.test",
+} as const;
+type Person = keyof typeof PEOPLE;
+
+const WRONG_ROLE =
+  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const UNDONE = "Desfeito. A resposta de antes voltou.";
+
+const phones = {} as Record<
+  Person,
+  { context: BrowserContext; page: Page; api: APIRequestContext }
+>;
+
+test.beforeAll(async ({ browser }) => {
+  for (const person of Object.keys(PEOPLE) as Person[]) {
+    const { context, page } = await newPhone(browser);
+    phones[person] = { context, page, api: context.request };
+  }
+});
+
+test.afterAll(async () => {
+  for (const phone of Object.values(phones)) await phone.context.close();
+});
+
+// --- helpers ----------------------------------------------------------------
+
+let taps = 0;
+
+async function tap(target: Locator) {
+  taps += 1;
+  await target.click();
+}
+
+const pick = (page: Page, name: string) =>
+  tap(page.getByRole("button", { name, exact: true }));
+
+const asks = (page: Page, question: string) =>
+  expect(
+    page.getByRole("heading", { level: 1, name: question, exact: true }),
+  ).toBeVisible();
+
+async function type(page: Page, label: string, text: string) {
+  await page.getByLabel(label, { exact: true }).fill(text);
+  await pick(page, "Continuar");
+}
+
+// The line of an answer on the item screen, which opens its question.
+const line = (page: Page, question: string) =>
+  page
+    .getByRole("list", { name: "Respostas" })
+    .getByRole("button", { name: question });
+
+const COUNTED = "Na contagem do estoque, você conta em quê?";
+const LOSS = "Antes de usar, vai alguma parte para o lixo?";
+
+// Changes one answer, checks the line and the database, undoes it, and
+// checks that both are back.
+async function changeAndUndo(
+  page: Page,
+  question: string,
+  answer: () => Promise<void>,
+  before: string,
+  after: string,
+  stored: () => string[],
+) {
+  const start = stored();
+  await expect(line(page, question)).toContainText(before);
+  await line(page, question).click();
+  await asks(page, question);
+  await answer();
+  await expectMessage(page, "Salvo.");
+  await expect(line(page, question)).toContainText(after);
+  const changed = stored();
+  expect(changed).not.toEqual(start);
+  await pick(page, "Desfazer");
+  await expectMessage(page, UNDONE);
+  await expect(line(page, question)).toContainText(before);
+  expect(stored()).toEqual(start);
+  note(`${question} ${start} → ${changed} → ${start}`);
+}
+
+const itemRow = (id: string) =>
+  query(`
+    select concat_ws('|', name, base_unit,
+      coalesce(unit_size::float::text, '-'), coalesce(unit_size_status::text, '-'),
+      coalesce(loss_percent::float::text, '-'), loss_status,
+      coalesce((select p.name from public.item_packages p
+                where p.id = i.count_package_id), '-'))
+    from public.items i where id = '${id}';`);
+
+// "name|quantity|status|inside", archived ones left out.
+const packageRows = (id: string) =>
+  query(`
+    select concat_ws('|', p.name, coalesce(p.quantity::float::text, '-'),
+      p.quantity_status, coalesce(i.name, '-'))
+    from public.item_packages p
+    left join public.item_packages i on i.id = p.of_package_id
+    where p.item_id = '${id}' and p.archived_at is null order by p.name;`);
+
+// --- steps ------------------------------------------------------------------
+
+test("J-01. Completing a missing answer, with the taps counted: the mark goes away and the count goes down", async () => {
+  for (const person of Object.keys(PEOPLE) as Person[])
+    await signIn(phones[person].page, PEOPLE[person]);
+  note(`psql: ${runFixture("e2e-item-changes.sql") || "DO"}`);
+
+  const { page } = phones.dono;
+  query(`update public.items set loss_percent = null, loss_status = 'missing'
+         where id = '${EGGS}';`);
+  await page.goto(LIST);
+  await expect(
+    page.getByRole("button", { name: "2 insumos com algo faltando" }),
+  ).toBeVisible();
+
+  taps = 0;
+  await tap(page.getByRole("link", { name: "quanto vem em 1 pacote" }));
+  await asks(page, "Quantas unidades vêm em 1 pacote?");
+  await type(page, "Quantidade", "8");
+  await expectMessage(page, "Salvo.");
+  note(`one missing number, from the list: ${taps} taps and 1 typed answer`);
+  expect(taps).toBe(2);
+  await asks(page, "Pão");
+  await expect(page.getByText("1 pacote = 8 unidades.")).toBeVisible();
+  await expectNoSideScroll(page, "item-screen");
+  expect(packageRows(BREAD)).toEqual(["Pacote|8|real|-"]);
+
+  // Only the ones with something missing, and back to the same list.
+  await page.getByRole("link", { name: "Voltar para a lista" }).click();
+  await pick(page, "2 insumos com algo faltando");
+  await expect(page.getByText("Arroz", { exact: true })).toHaveCount(0);
+  await expectNoSideScroll(page, "items-missing");
+  const missingIn = (name: string) =>
+    page
+      .getByRole("list", { name: "Insumos" })
+      .getByRole("listitem")
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .getByRole("link", { name: "a perda" });
+  await missingIn("Pão").click();
+  await pick(page, "Não, usa tudo");
+  await expectMessage(page, "Salvo.");
+  await page.getByRole("link", { name: "Voltar para a lista" }).click();
+  await expectMessage(page, "1 insumo com algo faltando");
+  await expect(page.getByText("Pão", { exact: true })).toHaveCount(0);
+  await missingIn("Ovo").click();
+  await pick(page, "Não, usa tudo");
+  await page.getByRole("link", { name: "Voltar para a lista" }).click();
+  await expectMessage(page, "Nada mais faltando.");
+  await pick(page, "Mostrar todos");
+  await expect(page.getByRole("link", { name: "Pão" })).toBeVisible();
+  await expect(page.getByText("algo faltando")).toHaveCount(0);
+});
+
+test("J-02. Each answer changes on its own, and each change is undone", async () => {
+  const { page } = phones.dono;
+  await page.getByRole("link", { name: "Ovo" }).click();
+  await asks(page, "Ovo");
+  const stored = () => itemRow(EGGS);
+  const packages = () => packageRows(EGGS);
+
+  // The name is also the title, so it is checked there.
+  await line(page, "Que insumo é esse?").click();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Ovo");
+  await type(page, "Nome", " pão ");
+  await expectMessage(
+    page,
+    "Você já tem “Pão” na lista. Use outro nome, por exemplo com a marca ou o tipo.",
+  );
+  await type(page, "Nome", "  Ovo   branco ");
+  await asks(page, "Ovo branco");
+  await pick(page, "Desfazer");
+  await asks(page, "Ovo");
+
+  await changeAndUndo(
+    page,
+    "Quanto pesa uma unidade?",
+    async () => {
+      await page
+        .getByLabel("Peso ou volume de 1 unidade", { exact: true })
+        .fill("50");
+      await pick(page, "É um chute");
+      await pick(page, "Continuar");
+    },
+    "Não sei",
+    "50 g (chute)",
+    stored,
+  );
+  await changeAndUndo(
+    page,
+    "Quantas bandejas vêm em 1 caixa?",
+    async () => {
+      await expect(page.getByLabel("Quantidade", { exact: true })).toHaveValue(
+        "12",
+      );
+      await type(page, "Quantidade", "10");
+    },
+    "12 bandejas",
+    "10 bandejas",
+    packages,
+  );
+  await changeAndUndo(
+    page,
+    "Quantas unidades vêm em 1 bandeja?",
+    () => pick(page, "Não sei"),
+    "30 unidades",
+    "Não sei",
+    packages,
+  );
+  await changeAndUndo(
+    page,
+    COUNTED,
+    () => pick(page, "Bandeja"),
+    "Unidade",
+    "Bandeja",
+    stored,
+  );
+  await changeAndUndo(
+    page,
+    LOSS,
+    async () => {
+      await pick(page, "Sim, sei a porcentagem");
+      await type(page, "Porcentagem (%)", "5");
+    },
+    "Não, usa tudo",
+    "5%",
+    stored,
+  );
+});
+
+test("J-03. Two people on the same answer: the second one sees the new answer and writes over nothing", async () => {
+  const [first, second] = [phones.dono.page, phones.admin.page];
+  const question = "Quantas unidades vêm em 1 bandeja?";
+  for (const page of [first, second]) {
+    await page.goto(`${LIST}/${EGGS}`);
+    await line(page, question).click();
+    await asks(page, question);
+  }
+  await type(first, "Quantidade", "20");
+  await expectMessage(first, "Salvo.");
+  await type(second, "Quantidade", "24");
+  await expectMessage(
+    second,
+    "Alguém mudou essa resposta antes de você. Agora está “20 unidades”. A sua não foi salva.",
+  );
+  await expect(line(second, question)).toContainText("20 unidades");
+  await expectNoSideScroll(second, "item-conflict");
+  expect(packageRows(EGGS)).toContain("Bandeja|20|real|-");
+
+  // The second one may now change it, and then the undo of the first one
+  // does not bring an old answer back over it.
+  await line(second, question).click();
+  await type(second, "Quantidade", "24");
+  await expectMessage(second, "Salvo.");
+  await pick(first, "Desfazer");
+  await expectMessage(
+    first,
+    "Alguém mudou essa resposta antes de você. Agora está “24 unidades”. A sua não foi salva.",
+  );
+  expect(packageRows(EGGS)).toContain("Bandeja|24|real|-");
+});
+
+test("J-04. The recipe unit: locked with a package, free without one", async () => {
+  const { page } = phones.dono;
+  await page.goto(`${LIST}/${EGGS}`);
+  await line(page, "Como ele vai na receita?").click();
+  await expectMessage(
+    page,
+    "Esse insumo já tem ou já teve embalagem, e os números dela foram ditos nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
+  );
+  await expect(page.getByRole("button", { name: "Por peso" })).toHaveCount(0);
+  await pick(page, "Voltar");
+  await asks(page, "Ovo");
+
+  await page.goto(`${LIST}/${RICE}`);
+  await changeAndUndo(
+    page,
+    "Como ele vai na receita?",
+    () => pick(page, "Por unidade"),
+    "Por peso (g ou kg)",
+    "Por unidade",
+    () => itemRow(RICE),
+  );
+});
+
+test("J-05. One more package reads as its own sentence, and can be undone", async () => {
+  const { page } = phones.dono;
+  await page.goto(`${LIST}/${EGGS}`);
+  await pick(page, "Cadastrar outra embalagem");
+  await asks(page, "Em que outra embalagem ele chega?");
+  // The ones it has are not offered again.
+  await expect(
+    page.getByRole("button", { name: "Caixa", exact: true }),
+  ).toHaveCount(0);
+  await expectNoSideScroll(page, "item-another-package");
+  await pick(page, "Outra…");
+  await type(page, "Nome da embalagem", "caixa");
+  await expect(
+    page.getByText("Você já usou caixa neste insumo."),
+  ).toBeVisible();
+  await type(page, "Nome da embalagem", "Caixa de 20");
+  await asks(page, "O que vem dentro de 1 “Caixa de 20”?");
+  await pick(page, "O produto direto");
+  await asks(page, "Quantas unidades vêm em 1 “Caixa de 20”?");
+  await type(page, "Quantidade", "20");
+  await expectMessage(page, "“Caixa de 20” entrou neste insumo.");
+  await expectMessage(page, "1 caixa = 12 bandejas = 288 unidades.");
+  await expectMessage(page, "1 “Caixa de 20” = 20 unidades.");
+  expect(packageRows(EGGS)).toEqual([
+    "Bandeja|24|real|-",
+    "Caixa|12|real|Bandeja",
+    "Caixa de 20|20|real|-",
+  ]);
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
+  await expect(page.getByText("1 “Caixa de 20” = 20 unidades.")).toHaveCount(0);
+  expect(packageRows(EGGS)).toHaveLength(2);
+});
+
+test("J-06. A new package is refused when the recipe unit is no longer the one on the screen", async () => {
+  const { page } = phones.dono;
+  await page.goto(`${LIST}/${RICE}`);
+  await pick(page, "Cadastrar embalagem");
+  await pick(page, "Saco");
+  await asks(page, "Quanto vem em 1 saco?");
+  // Meanwhile someone says that it goes into the recipe by volume.
+  query(`update public.items set base_unit = 'ml' where id = '${RICE}';`);
+  await type(page, "Quantidade", "5");
+  await expectMessage(
+    page,
+    "A medida deste insumo mudou para “Por volume (ml ou L)” enquanto você respondia. A embalagem não entrou. Cadastre de novo na medida nova.",
+  );
+  await expect(line(page, "Como ele vai na receita?")).toContainText(
+    "Por volume (ml ou L)",
+  );
+  expect(packageRows(RICE)).toEqual([]);
+});
+
+test("J-07. The first weight survives closing the page, and an answer survives having no internet", async () => {
+  const { context, page } = phones.dono;
+  await page.goto(`${LIST}/${RICE}`);
+  await line(page, LOSS).click();
+  await pick(page, "Vou pesar antes e depois");
+  await page.getByLabel("Peso inteiro", { exact: true }).fill("2");
+  await page.goto(`${LIST}/${RICE}`);
+  await line(page, LOSS).click();
+  await pick(page, "Vou pesar antes e depois");
+  await expect(page.getByLabel("Peso inteiro", { exact: true })).toHaveValue(
+    "2",
+  );
+  await page.getByLabel("Peso limpo", { exact: true }).fill("1,5");
+
+  await context.setOffline(true);
+  await pick(page, "Continuar");
+  await expectMessage(
+    page,
+    "Sem internet. Sua resposta não foi salva. Responda de novo quando ela voltar.",
+  );
+  await expect(page.getByLabel("Peso limpo", { exact: true })).toHaveValue(
+    "1,5",
+  );
+  await context.setOffline(false);
+  await pick(page, "Continuar");
+  await expectMessage(page, "Salvo.");
+  await expect(line(page, LOSS)).toContainText("25%");
+  expect(itemRow(RICE)).toEqual(["Arroz|ml|-|-|25|real|-"]);
+});
+
+test("J-08. An archived item comes back, unless its name was taken", async () => {
+  const { page } = phones.dono;
+  await page.goto(LIST);
+  await page.getByRole("button", { name: "Arquivar Arroz" }).click();
+  await expectMessage(page, "“Arroz” arquivado.");
+  await page.getByRole("link", { name: "Ver arquivados" }).click();
+  await asks(page, "Insumos arquivados");
+  await expectNoSideScroll(page, "items-archived");
+  const bringBack = page.getByRole("button", {
+    name: "Trazer de volta Arroz",
+    exact: true,
+  });
+
+  query(`insert into public.items
+      (company_id, name, kind, base_unit, loss_percent, loss_status)
+    values ('${U}', 'ARROZ', 'purchased', 'g', 0, 'informed');`);
+  await bringBack.click();
+  await expectMessage(
+    page,
+    "Já existe outro “ARROZ” na lista. Arquive esse outro antes de trazer este de volta.",
+  );
+  query(`update public.items set archived_at = now()
+         where company_id = '${U}' and name = 'ARROZ';`);
+  await bringBack.click();
+  await expectMessage(page, "“Arroz” voltou.");
+  await expect(bringBack).toHaveCount(0);
+  await pick(page, "Desfazer");
+  await expect(bringBack).toBeVisible();
+
+  // An archived item cannot be changed by its address.
+  await page.goto(`${LIST}/${RICE}`);
+  await expectMessage(
+    page,
+    "Este insumo está arquivado. Traga de volta para mudar uma resposta.",
+  );
+});
+
+test("J-09. Manager and chef cannot open the screens or write through the actions", async ({
+  request: signedOut,
+}) => {
+  for (const person of ["gerente", "chef"] as const) {
+    const { page } = phones[person];
+    for (const path of [`${LIST}/${EGGS}`, `${LIST}/arquivados`]) {
+      await page.goto(path);
+      await expectMessage(page, WRONG_ROLE);
+      await expect(page.getByText("Ovo", { exact: true })).toHaveCount(0);
+    }
+  }
+
+  // Each action as the owner's phone sends it.
+  const { page, api } = phones.dono;
+  await page.goto(`${LIST}/${BREAD}`);
+  await line(page, LOSS).click();
+  await pick(page, "Sim, mas não sei quanto");
+  await expectMessage(page, "Salvo.");
+  const undo = await capture(page, () => pick(page, "Desfazer"));
+  await expectMessage(page, UNDONE);
+  await line(page, LOSS).click();
+  const change = await capture(page, () =>
+    pick(page, "Sim, mas não sei quanto"),
+  );
+  await expectMessage(page, "Salvo.");
+  await undoNow(page);
+
+  await pick(page, "Cadastrar outra embalagem");
+  await pick(page, "Saco");
+  await pick(page, "O produto direto");
+  await page.getByLabel("Quantidade", { exact: true }).fill("50");
+  const add = await capture(page, () => pick(page, "Continuar"));
+  await expectMessage(page, "“Saco” entrou neste insumo.");
+  const remove = await capture(page, () => pick(page, "Desfazer"));
+  await expectMessage(page, "“Saco” saiu deste insumo.");
+
+  const stored = () => [...itemRow(BREAD), ...packageRows(BREAD)];
+  const refuse = async (actions: Captured[]) => {
+    const before = stored();
+    for (const [who, one] of [
+      ["gerente", phones.gerente.api],
+      ["chef", phones.chef.api],
+      ["signed-out", signedOut],
+    ] as const) {
+      for (const action of actions) {
+        const answer = await replay(one, action, []);
+        if (who === "signed-out") expect(answer.redirect).toMatch(/^\/entrar/);
+        else expect(answer.text, who).toContain(WRONG_ROLE);
+      }
+      expect(stored(), who).toEqual(before);
+    }
+  };
+  await refuse([change, add]);
+  // The owner's own requests do work, so the refusals are about the role.
+  expect((await replay(api, change, [])).text).toContain("Salvo.");
+  await refuse([undo, remove]);
+  expect((await replay(api, undo, [])).text).toContain(UNDONE);
+});
+
+async function undoNow(page: Page) {
+  await pick(page, "Desfazer");
+  await expectMessage(page, UNDONE);
+}

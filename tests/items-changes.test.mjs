@@ -1,0 +1,253 @@
+// Changing one answer of a saved item (modules/items/changes.ts).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  answerFor,
+  currentColumns,
+  isSamePackage,
+  missingOf,
+  questionFor,
+  readColumns,
+  readTarget,
+  sameColumns,
+  targetsOf,
+  toColumns,
+} from "../modules/items/changes.ts";
+import { fromRow } from "../modules/items/stored.ts";
+
+const BOX = "7e570000-0000-4000-8000-000000000001";
+const TRAY = "7e570000-0000-4000-8000-000000000002";
+const pack = (id, name, of_package_id, quantity, quantity_status = "real") => ({
+  id,
+  name,
+  of_package_id,
+  quantity,
+  quantity_status,
+  archived_at: null,
+});
+const eggs = (change = {}) =>
+  fromRow({
+    id: "7e570000-0000-4000-8000-000000000009",
+    name: "Ovo",
+    kind: "purchased",
+    base_unit: "un",
+    unit_size: 50,
+    unit_size_unit: "g",
+    unit_size_status: "real",
+    loss_percent: 10,
+    loss_status: "real",
+    count_package_id: TRAY,
+    archived_at: null,
+    packages: [pack(BOX, "Caixa", TRAY, 12), pack(TRAY, "Bandeja", null, 30)],
+    ...change,
+  });
+const loose = (change = {}) =>
+  eggs({ packages: [], count_package_id: null, ...change });
+
+const typed = (text, unit, guess = false) => ({
+  known: true,
+  text,
+  unit,
+  guess,
+});
+const value = (...args) => {
+  const result = toColumns(...args);
+  assert.ok(result.ok, result.message);
+  return result.value;
+};
+const refusal = (...args) => {
+  const result = toColumns(...args);
+  assert.equal(result.ok, false);
+  return result.message;
+};
+
+test("each answer has its line, its question and what is stored", () => {
+  const item = eggs();
+  assert.deepEqual(
+    targetsOf(item).map((one) => [
+      questionFor(item, one),
+      answerFor(item, one),
+    ]),
+    [
+      ["Que insumo é esse?", "Ovo"],
+      ["Como ele vai na receita?", "Por unidade"],
+      ["Quanto pesa uma unidade?", "50 g"],
+      ["Quantas bandejas vêm em 1 caixa?", "12 bandejas"],
+      ["Quantas unidades vêm em 1 bandeja?", "30 unidades"],
+      ["Na contagem do estoque, você conta em quê?", "Bandeja"],
+      ["Antes de usar, vai alguma parte para o lixo?", "10%"],
+    ],
+  );
+  // By weight and loose: no size of one unit, nothing to choose for counting.
+  const salt = loose({
+    base_unit: "g",
+    unit_size: null,
+    unit_size_unit: null,
+    unit_size_status: null,
+  });
+  assert.deepEqual(targetsOf(salt), ["nome", "receita", "perda"]);
+});
+
+test("what is missing opens its own question", () => {
+  const item = eggs({
+    unit_size: null,
+    unit_size_unit: null,
+    unit_size_status: "missing",
+    loss_percent: null,
+    loss_status: "missing",
+    packages: [
+      pack(BOX, "Caixa", TRAY, null, "missing"),
+      pack(TRAY, "Bandeja", null, 30),
+    ],
+  });
+  // The size of one unit is optional: it never marks the item.
+  assert.deepEqual(missingOf(item), [
+    { target: `quanto-${BOX}`, label: "quanto vem em 1 caixa" },
+    { target: "perda", label: "a perda" },
+  ]);
+});
+
+test("a changed answer has the rules, messages and status of the wizard", () => {
+  const item = eggs();
+  assert.deepEqual(value(item, `quanto-${TRAY}`, typed("20", "un")), {
+    quantity: "20.000000",
+    quantity_status: "real",
+  });
+  assert.equal(
+    value(item, `quanto-${TRAY}`, typed("20", "un", true)).quantity_status,
+    "simulated",
+  );
+  assert.deepEqual(value(item, `quanto-${TRAY}`, { known: false }), {
+    quantity: null,
+    quantity_status: "missing",
+  });
+  assert.deepEqual(value(item, "peso", typed("0,35", "L")), {
+    unit_size: "350.000000",
+    unit_size_unit: "ml",
+    unit_size_status: "real",
+  });
+  assert.deepEqual(
+    value(item, "perda", {
+      how: "weigh",
+      before: "1.500",
+      after: "0.900",
+      done: true,
+    }),
+    { loss_percent: "40.000000", loss_status: "real" },
+  );
+  assert.deepEqual(
+    value(item, "perda", { how: "percent", text: "5", guess: false }),
+    { loss_percent: "5.000000", loss_status: "informed" },
+  );
+  assert.deepEqual(value(item, "nome", "  Ovo   branco "), {
+    name: "Ovo branco",
+  });
+  assert.deepEqual(value(item, "contagem", null), { count_package_id: null });
+
+  assert.match(refusal(item, `quanto-${TRAY}`, typed("0", "un")), /maior que/);
+  assert.match(
+    refusal(item, "perda", { how: "percent", text: "95", guess: false }),
+    /0 a 90%/,
+  );
+  assert.match(refusal(item, "nome", " "), /Escreva o nome/);
+  // A tray of eggs is not filled by the kilo, whatever the phone says.
+  assert.ok(refusal(item, `quanto-${TRAY}`, typed("1", "kg")));
+  assert.ok(refusal(item, "contagem", "7e570000-0000-4000-8000-0000000000ff"));
+  assert.ok(refusal(item, "perda", "lots"));
+});
+
+test("confirming the number that is there keeps how it was found out", () => {
+  // Weighed: 10%. Saying 10% again does not make it only informed.
+  assert.deepEqual(
+    value(eggs(), "perda", { how: "percent", text: "10", guess: false }),
+    { loss_percent: "10", loss_status: "real" },
+  );
+  assert.equal(
+    value(eggs(), "perda", { how: "percent", text: "10", guess: true })
+      .loss_status,
+    "simulated",
+  );
+});
+
+test("the recipe unit changes only while there was never a package", () => {
+  assert.match(refusal(eggs(), "receita", "g"), /arquive este insumo/);
+  const archived = eggs({
+    count_package_id: null,
+    packages: [{ ...pack(BOX, "Caixa", null, 12), archived_at: "2026-12-19" }],
+  });
+  assert.equal(archived.packages.length, 0);
+  assert.match(refusal(archived, "receita", "g"), /já teve embalagem/);
+  assert.deepEqual(value(loose(), "receita", "g"), {
+    base_unit: "g",
+    unit_size: null,
+    unit_size_unit: null,
+    unit_size_status: null,
+  });
+  assert.equal(
+    value(
+      loose({
+        base_unit: "g",
+        unit_size: null,
+        unit_size_unit: null,
+        unit_size_status: null,
+      }),
+      "receita",
+      "un",
+    ).unit_size_status,
+    "missing",
+  );
+});
+
+test("what the phone sends back is rebuilt, column by column", () => {
+  assert.equal(readTarget("perda"), "perda");
+  assert.equal(readTarget(`quanto-${BOX}`), `quanto-${BOX}`);
+  for (const bad of ["quanto", "quanto-1", "toString", "archived_at", 3, null])
+    assert.equal(readTarget(bad), null, String(bad));
+
+  const loss = { loss_percent: "10", loss_status: "real" };
+  assert.deepEqual(
+    readColumns("perda", { ...loss, company_id: "another" }),
+    loss,
+  );
+  for (const bad of [
+    null,
+    { loss_percent: "10" },
+    { loss_percent: 10, loss_status: "real" },
+    { loss_percent: "NaN", loss_status: "real" },
+    { loss_percent: "10", loss_status: "sure" },
+  ])
+    assert.equal(readColumns("perda", bad), null, JSON.stringify(bad));
+  assert.equal(readColumns("nome", { name: null }), null);
+  for (const target of targetsOf(eggs())) {
+    const now = currentColumns(eggs(), target);
+    assert.deepEqual(readColumns(target, now), now, target);
+  }
+});
+
+test("12 and 12.000000 are the same; empty and 0 are not", () => {
+  const same = (a, b) =>
+    sameColumns(
+      { quantity: a, quantity_status: "real" },
+      { quantity: b, quantity_status: "real" },
+    );
+  assert.ok(same("12", "12.000000"));
+  assert.ok(!same("12", "12.5"));
+  assert.ok(!same(null, "0"));
+});
+
+test("the same new package sent twice is recognized", () => {
+  const [, tray] = eggs().packages;
+  const wanted = {
+    name: "Bandeja",
+    insideId: null,
+    quantity: { value: "30.000000", status: "real" },
+  };
+  assert.ok(isSamePackage(tray, wanted));
+  assert.ok(!isSamePackage(tray, { ...wanted, insideId: BOX }));
+  assert.ok(
+    !isSamePackage(tray, {
+      ...wanted,
+      quantity: { value: "20", status: "real" },
+    }),
+  );
+});
