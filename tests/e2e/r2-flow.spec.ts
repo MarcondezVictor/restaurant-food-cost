@@ -112,7 +112,7 @@ test("06. Owner home: company and role, tab bar with Início, Insumos and Equipe
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(
-    page.getByRole("heading", { level: 1, name: "Início" }),
+    page.getByRole("heading", { level: 1, name: "O que fazer agora" }),
   ).toBeVisible();
   await expect(header(page).getByText("Restaurante X")).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText([
@@ -124,7 +124,7 @@ test("06. Owner home: company and role, tab bar with Início, Insumos and Equipe
     tabBar(page).getByRole("link", { name: "Início" }),
   ).toHaveAttribute("aria-current", "page");
   note("header: Restaurante X; tabs: Início (current), Insumos, Equipe");
-  await expect(page.getByText("você é dono")).toBeVisible();
+  await expect(header(page).getByText("dono")).toBeVisible();
   await expectNoSideScroll(page, "04-home-dono");
 });
 
@@ -235,7 +235,9 @@ test("14. The no-access screen picks up an invite created after sign-in, by refr
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sair da conta" }),
+  ).toBeVisible();
   await expectNoSideScroll(page, "12-sem-acesso-antes-do-convite");
 
   await invite(dono.page, EMAIL.cozinha, "chef");
@@ -365,7 +367,7 @@ test("17. Session refresh in proxy.ts: a token marked expired in the cookie is r
 
 test("18. Sign out", async () => {
   const { page } = dono;
-  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("button", { name: "Sair da conta" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto(`/empresa/${X}`);
   await expect(page).toHaveURL(/\/entrar$/);

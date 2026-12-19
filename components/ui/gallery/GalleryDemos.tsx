@@ -3,7 +3,10 @@
 // The parts of the /dev/ui gallery that need state. Synthetic data only.
 import { useEffect, useState } from "react";
 import { Button } from "../Button.tsx";
+import { Checkbox } from "../Checkbox.tsx";
 import { Dialog } from "../Dialog.tsx";
+import { Field } from "../Field.tsx";
+import { Segmented } from "../Segmented.tsx";
 import { useToast } from "../Toast.tsx";
 
 function wait(ms: number) {
@@ -160,6 +163,35 @@ export function ToastDemo() {
       <p className="text-caption text-muted">
         Toque em dois seguidos: só o último aparece.
       </p>
+    </div>
+  );
+}
+
+export function NumberDemo() {
+  const [unit, setUnit] = useState("kg");
+  const [guess, setGuess] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Field
+        label="Quantidade"
+        name="amount"
+        inputMode="decimal"
+        defaultValue="5"
+        beside={
+          <Segmented
+            label="Medida"
+            name="amount-unit"
+            options={[
+              { value: "kg", label: "kg" },
+              { value: "g", label: "g" },
+            ]}
+            value={unit}
+            onChange={setUnit}
+          />
+        }
+      />
+      <Checkbox label="É um chute" checked={guess} onChange={setGuess} />
     </div>
   );
 }

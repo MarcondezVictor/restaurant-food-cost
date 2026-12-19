@@ -15,10 +15,19 @@ import {
   RECIPE_LABELS,
   sizeAnswer,
 } from "./summary.ts";
-import { cleanName, formatNumber, oneOf } from "./text.ts";
+import {
+  cleanName,
+  countOf,
+  formatAmount,
+  formatNumber,
+  isSameName,
+  nounOf,
+  oneOf,
+} from "./text.ts";
 import type { BaseUnit, MeasureUnit } from "./types.ts";
 import {
   checkItemName,
+  checkPackageName,
   emptyAnswers,
   readLoss,
   readNumber,
@@ -316,6 +325,38 @@ export function answerFor(item: StoredItem, target: Target): string {
   }
 }
 
+// The question and its answer as one short row of the item screen. The full
+// question shows up when the row is opened.
+export function rowOf(
+  item: StoredItem,
+  target: Target,
+): { label: string; answer: string } {
+  const row = (label: string, answer = answerFor(item, target)) => ({
+    label,
+    answer,
+  });
+  switch (target) {
+    case "nome":
+      return row("Nome");
+    case "receita":
+      return row("Vai na receita");
+    case "peso":
+      return row("Peso de 1 unidade");
+    case "contagem":
+      return row("Conta em");
+    case "perda": {
+      const { how } = lossBefore(item.loss);
+      if (how === "unknown") return row("Vai para o lixo", "Não sei");
+      if (how === "none") return row("Vai para o lixo", "Nada, usa tudo");
+      return row("Vai para o lixo");
+    }
+    default: {
+      const one = item.packages.find(({ id }) => id === packageOf(target));
+      return row(one ? `1 ${oneOf(one.name)} tem` : "");
+    }
+  }
+}
+
 // Every question that can be opened, in the order of the wizard.
 export function targetsOf(item: StoredItem): Target[] {
   const all: Target[] = [
@@ -355,6 +396,58 @@ export type NewPackage = {
   insideId: string | null;
   quantity: StoredNumber;
 };
+
+// The packages the item has, to offer each in another size. "Caixa de 20" is
+// already a size of "Caixa", so it counts as "Caixa". "Cesta de vime" is the
+// whole name of something.
+export function otherSizes(used: readonly string[]): string[] {
+  const isUsed = (name: string) => used.some((one) => isSameName(one, name));
+  const bases = used.map((name) => {
+    const [first] = cleanName(name).split(" de ");
+    return nounOf(first)?.name ?? (isUsed(first) ? first : cleanName(name));
+  });
+  return bases.filter(
+    (base, at) => bases.findIndex((one) => isSameName(one, base)) === at,
+  );
+}
+
+// What it is called until its quantity is known.
+export function otherSize(base: string): string {
+  return `${base} de outro tamanho`;
+}
+
+// "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas": a package like one
+// the item already has gets its name from how much is in it. When that is not
+// enough, `why` says to the person why they are asked for a name.
+export function sizedName(
+  base: string,
+  quantity: StoredNumber,
+  inner: string | null,
+  baseUnit: BaseUnit,
+  used: readonly string[],
+): { name: string } | { why: string } {
+  if (quantity.value === null)
+    return {
+      why: `Este insumo já tem ${oneOf(base)}. Sem a quantidade, o app não sabe que nome dar. Escreva um, como “${base} menor”.`,
+    };
+  const value = toFraction(quantity.value)!;
+  const amount =
+    inner === null
+      ? baseUnit === "un"
+        ? formatNumber(value)
+        : formatAmount(value, baseUnit)
+      : nounOf(inner)
+        ? countOf(value, inner)
+        : `${formatNumber(value)} ${inner}`;
+  const name = `${base} de ${amount}`;
+  if (used.some((one) => isSameName(one, name)))
+    return {
+      why: `Este insumo já tem ${oneOf(name)}. Escreva outro nome para esta, por exemplo com a marca ou o fornecedor.`,
+    };
+  return checkPackageName(name, []).ok
+    ? { name }
+    : { why: "O nome com a quantidade ficou comprido. Escreva um menor." };
+}
 
 export function unitChanged(baseUnit: BaseUnit): string {
   return `A medida deste insumo mudou para “${RECIPE_LABELS[baseUnit]}” enquanto você respondia. A embalagem não entrou. Cadastre de novo na medida nova.`;

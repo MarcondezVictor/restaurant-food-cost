@@ -3,7 +3,6 @@
 // Questions 1 to 5 of the wizard, also used one at a time to correct a saved
 // item. They get the answers and hand back the changed ones.
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { ChoiceList } from "@/components/ui/ChoiceList";
 import { Field } from "@/components/ui/Field";
 import {
@@ -16,6 +15,7 @@ import {
   quantityHint,
   RECIPE_LABELS,
 } from "../summary.ts";
+import { otherSize, otherSizes } from "../changes.ts";
 import { isSameName, PACKAGE_OPTIONS, understoodPair } from "../text.ts";
 import type { BaseUnit, ItemKind } from "../types.ts";
 import {
@@ -41,6 +41,7 @@ import {
   NumberQuestion,
   OptionButtons,
   PackageNameQuestion,
+  TypedQuestion,
   Understood,
   type Option,
 } from "./questions.tsx";
@@ -185,14 +186,7 @@ function NameQuestion({
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
-    >
+    <TypedQuestion onAnswer={answer}>
       <Field
         label="Nome"
         name="name"
@@ -218,8 +212,7 @@ function NameQuestion({
           onChange={(value) => setKind(value as ItemKind)}
         />
       )}
-      <Button onClick={answer}>Continuar</Button>
-    </form>
+    </TypedQuestion>
   );
 }
 
@@ -254,7 +247,8 @@ function PackageQuestion({ step, answers, go }: QuestionProps) {
   );
 }
 
-// The packages the app knows, and "Outra…" to type another name.
+// The packages the app knows, and "Outra…" to type another name. The ones in
+// use are left out, or offered as another size when `onOtherSize` is there.
 export function PackagePicker({
   kind,
   used,
@@ -262,6 +256,7 @@ export function PackagePicker({
   first,
   full = false,
   onPick,
+  onOtherSize,
 }: {
   kind: ItemKind;
   used: readonly string[];
@@ -271,10 +266,12 @@ export function PackagePicker({
   // No room for one more package inside: only `first` is left.
   full?: boolean;
   onPick: (name: string) => void;
+  onOtherSize?: (base: string) => void;
 }) {
   const [typing, setTyping] = useState(false);
+  const sizes = onOtherSize ? otherSizes(used) : [];
   const listed = PACKAGE_OPTIONS[kind].filter(
-    (name) => !used.some((one) => isSameName(one, name)),
+    (name) => ![...used, ...sizes].some((one) => isSameName(one, name)),
   );
   const custom =
     current !== null && !listed.some((name) => isSameName(name, current))
@@ -293,6 +290,13 @@ export function PackagePicker({
 
   const options: Option[] = first ? [first] : [];
   if (!full) {
+    for (const base of sizes) {
+      options.push({
+        label: otherSize(base),
+        picked: false,
+        pick: () => onOtherSize?.(base),
+      });
+    }
     for (const name of listed) {
       options.push({
         label: name,
@@ -393,14 +397,7 @@ function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
   ];
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        answer();
-      }}
-      className="flex flex-col gap-4"
-    >
+    <TypedQuestion onAnswer={answer}>
       {fields.map((field, i) => (
         <div key={field.name} className="flex flex-col gap-2">
           <Field
@@ -421,7 +418,6 @@ function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
           <Understood text={understood[i]} />
         </div>
       ))}
-      <Button onClick={answer}>Continuar</Button>
-    </form>
+    </TypedQuestion>
   );
 }

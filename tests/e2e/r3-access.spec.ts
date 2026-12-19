@@ -12,6 +12,7 @@ import { query, runFixture } from "./db.ts";
 import {
   expectMessage,
   expectNoSideScroll,
+  header,
   newPhone,
   note,
   signIn,
@@ -86,8 +87,8 @@ test("R3-01. Everyone signs in; fixture: Restaurante Z with one person per role"
 
 test("R3-02. Home per role: owner and admin see the invite module, manager and chef do not", async () => {
   const expected: [Person, string, boolean][] = [
-    ["dono", "você é dono", true],
-    ["admin", "você é administrador", true],
+    ["dono", "dono", true],
+    ["admin", "administrador", true],
     ["gerente", "você é gerente", false],
     ["chef", "você é chef", false],
   ];
@@ -95,14 +96,15 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
     const { page } = phones[person];
     await page.goto("/");
     await expect(page).toHaveURL(new RegExp(`/empresa/${Z}$`));
-    await expect(page.getByText(role)).toBeVisible();
     if (seesInvites) {
+      await expect(header(page).getByText(role)).toBeVisible();
       await expect(tabBar(page).getByRole("link")).toHaveText([
         "Início",
         "Insumos",
         "Equipe",
       ]);
     } else {
+      await expect(page.getByText(role)).toBeVisible();
       await expect(tabBar(page)).toHaveCount(0);
       await expect(
         page.getByText("Por enquanto o app é só do dono e do administrador."),

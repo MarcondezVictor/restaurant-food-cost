@@ -1,0 +1,59 @@
+-- End-to-end company for the layout checks. Synthetic data only. Run as
+-- postgres by tests/e2e/layout.spec.ts after e2e-l-dono signed in once (that
+-- creates the account through the e-mail code).
+--
+--   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 14 items (more than
+--   one screen), two of them with something missing, and one archived.
+--
+-- Running it twice changes nothing.
+do $$
+declare
+  company uuid := 'e2e00000-0000-0000-0000-000000000007';
+  dono uuid;
+begin
+  select id into dono from auth.users where email = 'e2e-l-dono@restaurante-x.test';
+  if dono is null then
+    raise exception 'Sign in once as e2e-l-dono@restaurante-x.test before this fixture.';
+  end if;
+
+  insert into public.companies (id, name) values (company, 'Restaurante T')
+  on conflict (id) do nothing;
+  insert into public.memberships (company_id, user_id, role)
+  values (company, dono, 'owner')
+  on conflict (company_id, user_id) do nothing;
+
+  insert into public.items (
+    id, company_id, name, kind, base_unit, unit_size_status,
+    loss_percent, loss_status, archived_at
+  )
+  values
+    ('e2e00000-0000-4000-8000-000000000701', company,
+     'Ovo', 'purchased', 'un', 'missing', 0, 'informed', null),
+    ('e2e00000-0000-4000-8000-000000000702', company,
+     'Pão de hambúrguer com gergelim', 'purchased', 'un', 'missing', null, 'missing', null),
+    ('e2e00000-0000-4000-8000-000000000703', company,
+     'Alface', 'purchased', 'g', null, null, 'missing', null),
+    ('e2e00000-0000-4000-8000-000000000704', company,
+     'Açúcar mascavo', 'purchased', 'g', null, 0, 'informed', now())
+  on conflict (id) do nothing;
+
+  insert into public.items (company_id, name, kind, base_unit, loss_percent, loss_status)
+  select company, 'Tempero ' || n, 'purchased', 'g', 0, 'informed'
+  from generate_series(1, 11) as n
+  where not exists (
+    select 1 from public.items i
+    where i.company_id = company and i.name = 'Tempero ' || n
+  );
+
+  insert into public.item_packages (
+    id, company_id, item_id, name, quantity, quantity_status, of_package_id
+  )
+  values
+    ('e2e00000-0000-4000-8000-000000000712', company,
+     'e2e00000-0000-4000-8000-000000000701', 'Bandeja', 30, 'real', null),
+    ('e2e00000-0000-4000-8000-000000000711', company,
+     'e2e00000-0000-4000-8000-000000000701', 'Caixa', 12, 'real',
+     'e2e00000-0000-4000-8000-000000000712')
+  on conflict (id) do nothing;
+end;
+$$;

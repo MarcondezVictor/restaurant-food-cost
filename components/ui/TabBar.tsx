@@ -29,9 +29,10 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
   return (
     <nav
       aria-label="Telas"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg"
+      data-tab-bar
+      className="fixed inset-x-0 bottom-0 z-10 h-16 border-t border-border bg-bg"
     >
-      <ul className="mx-auto flex w-full max-w-md">
+      <ul className="mx-auto flex h-full w-full max-w-md">
         {tabs.slice(0, 5).map((tab) => {
           const active = tab === current;
           return (
@@ -39,7 +40,7 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-tap flex-col items-center justify-center gap-0.5 py-2 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
+                className={`flex h-full min-h-tap flex-col items-center justify-center gap-0.5 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
                   active ? "font-semibold text-accent" : "text-muted"
                 }`}
               >

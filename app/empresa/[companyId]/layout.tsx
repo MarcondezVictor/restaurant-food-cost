@@ -36,7 +36,7 @@ export default async function CompanyLayout({
         companyName={membership.companyName}
         roleLabel={ROLE_LABELS[membership.role]}
       />
-      <div className={tabs.length > 0 ? "pb-20" : undefined}>{children}</div>
+      <div className="flex flex-1 flex-col pb-(--tab-bar)">{children}</div>
       <TabBar tabs={tabs} />
     </>
   );

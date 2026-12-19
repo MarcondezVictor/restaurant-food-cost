@@ -15,6 +15,7 @@ import { query, runFixture } from "./db.ts";
 import {
   expectMessage,
   expectNoSideScroll,
+  header,
   newPhone,
   note,
   signIn,
@@ -78,11 +79,23 @@ async function type(page: Page, label: string, text: string) {
   await pick(page, "Continuar");
 }
 
-// The line of an answer on the item screen, which opens its question.
+// The row of an answer on the item screen, which opens its question.
+const ROWS: Record<string, string> = {
+  "Que insumo é esse?": "Nome",
+  "Como ele vai na receita?": "Vai na receita",
+  "Quanto pesa uma unidade?": "Peso de 1 unidade",
+  "Quantas bandejas vêm em 1 caixa?": "1 caixa tem",
+  "Quantas unidades vêm em 1 bandeja?": "1 bandeja tem",
+  "Na contagem do estoque, você conta em quê?": "Conta em",
+  "Antes de usar, vai alguma parte para o lixo?": "Vai para o lixo",
+};
 const line = (page: Page, question: string) =>
   page
     .getByRole("list", { name: "Respostas" })
-    .getByRole("button", { name: question });
+    .getByRole("button", { name: ROWS[question] });
+
+const backToList = (page: Page) =>
+  header(page).getByRole("link", { name: "Insumos" }).click();
 
 const COUNTED = "Na contagem do estoque, você conta em quê?";
 const LOSS = "Antes de usar, vai alguma parte para o lixo?";
@@ -142,12 +155,9 @@ test("J-01. Completing a missing answer, with the taps counted: the mark goes aw
   query(`update public.items set loss_percent = null, loss_status = 'missing'
          where id = '${EGGS}';`);
   await page.goto(LIST);
-  await expect(
-    page.getByRole("button", { name: "2 insumos com algo faltando" }),
-  ).toBeVisible();
 
   taps = 0;
-  await tap(page.getByRole("link", { name: "quanto vem em 1 pacote" }));
+  await tap(page.getByRole("link", { name: "Falta quanto vem em 1 pacote" }));
   await asks(page, "Quantas unidades vêm em 1 pacote?");
   await type(page, "Quantidade", "8");
   await expectMessage(page, "Salvo.");
@@ -159,8 +169,9 @@ test("J-01. Completing a missing answer, with the taps counted: the mark goes aw
   expect(packageRows(BREAD)).toEqual(["Pacote|8|real|-"]);
 
   // Only the ones with something missing, and back to the same list.
-  await page.getByRole("link", { name: "Voltar para a lista" }).click();
-  await pick(page, "2 insumos com algo faltando");
+  await page.goto(`/empresa/${U}`);
+  await page.getByRole("link", { name: "Completar 2 insumos" }).click();
+  await expectMessage(page, "2 insumos com algo faltando");
   await expect(page.getByText("Arroz", { exact: true })).toHaveCount(0);
   await expectNoSideScroll(page, "items-missing");
   const missingIn = (name: string) =>
@@ -172,16 +183,20 @@ test("J-01. Completing a missing answer, with the taps counted: the mark goes aw
   await missingIn("Pão").click();
   await pick(page, "Não, usa tudo");
   await expectMessage(page, "Salvo.");
-  await page.getByRole("link", { name: "Voltar para a lista" }).click();
+  await backToList(page);
   await expectMessage(page, "1 insumo com algo faltando");
   await expect(page.getByText("Pão", { exact: true })).toHaveCount(0);
   await missingIn("Ovo").click();
   await pick(page, "Não, usa tudo");
-  await page.getByRole("link", { name: "Voltar para a lista" }).click();
+  await backToList(page);
   await expectMessage(page, "Nada mais faltando.");
   await pick(page, "Mostrar todos");
   await expect(page.getByRole("link", { name: "Pão" })).toBeVisible();
   await expect(page.getByText("algo faltando")).toHaveCount(0);
+  await page.goto(`/empresa/${U}`);
+  await expectMessage(page, "3 insumos cadastrados.");
+  await expect(page.getByRole("link", { name: "Completar" })).toHaveCount(0);
+  await page.goto(LIST);
 });
 
 test("J-02. Each answer changes on its own, and each change is undone", async () => {
@@ -211,7 +226,7 @@ test("J-02. Each answer changes on its own, and each change is undone", async ()
       await page
         .getByLabel("Peso ou volume de 1 unidade", { exact: true })
         .fill("50");
-      await pick(page, "É um chute");
+      await page.getByRole("checkbox", { name: "É um chute" }).check();
       await pick(page, "Continuar");
     },
     "Não sei",
@@ -254,7 +269,7 @@ test("J-02. Each answer changes on its own, and each change is undone", async ()
       await pick(page, "Sim, sei a porcentagem");
       await type(page, "Porcentagem (%)", "5");
     },
-    "Não, usa tudo",
+    "Nada, usa tudo",
     "5%",
     stored,
   );
@@ -315,38 +330,73 @@ test("J-04. The recipe unit: locked with a package, free without one", async () 
   );
 });
 
-test("J-05. One more package reads as its own sentence, and can be undone", async () => {
+test("J-05. One more package reads as its own sentence, named by its quantity", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${EGGS}`);
-  await pick(page, "Cadastrar outra embalagem");
+  await pick(page, "Outra embalagem");
   await asks(page, "Em que outra embalagem ele chega?");
-  // The ones it has are not offered again.
+  // The ones it has are offered in another size, and named by the quantity.
   await expect(
     page.getByRole("button", { name: "Caixa", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByText("Outra…", { exact: true })).toHaveCount(1);
   await expectNoSideScroll(page, "item-another-package");
-  await pick(page, "Outra…");
-  await type(page, "Nome da embalagem", "caixa");
-  await expect(
-    page.getByText("Você já usou caixa neste insumo."),
-  ).toBeVisible();
-  await type(page, "Nome da embalagem", "Caixa de 20");
-  await asks(page, "O que vem dentro de 1 “Caixa de 20”?");
+  await pick(page, "Caixa de outro tamanho");
+  await asks(page, "O que vem dentro de 1 caixa de outro tamanho?");
   await pick(page, "O produto direto");
-  await asks(page, "Quantas unidades vêm em 1 “Caixa de 20”?");
+  await asks(page, "Quantas unidades vêm em 1 caixa de outro tamanho?");
   await type(page, "Quantidade", "20");
   await expectMessage(page, "“Caixa de 20” entrou neste insumo.");
   await expectMessage(page, "1 caixa = 12 bandejas = 288 unidades.");
-  await expectMessage(page, "1 “Caixa de 20” = 20 unidades.");
+  await expectMessage(page, "1 caixa de 20 = 20 unidades.");
   expect(packageRows(EGGS)).toEqual([
     "Bandeja|24|real|-",
     "Caixa|12|real|Bandeja",
     "Caixa de 20|20|real|-",
   ]);
+});
+
+const NAME_IT = "Que nome você dá para essa embalagem?";
+const OTHER_BOX = async (page: Page) => {
+  await pick(page, "Outra embalagem");
+  await pick(page, "Caixa de outro tamanho");
+  await pick(page, "O produto direto");
+};
+
+test("J-05b. A name is asked only for “Não sei” or a repeated one, and says why", async () => {
+  const { page } = phones.dono;
+  // The same size again: the app has no other name to give.
+  await OTHER_BOX(page);
+  await type(page, "Quantidade", "20");
+  await asks(page, NAME_IT);
+  await expectMessage(
+    page,
+    "Este insumo já tem caixa de 20. Escreva outro nome para esta, por exemplo com a marca ou o fornecedor.",
+  );
+  await type(page, "Nome da embalagem", "caixa");
+  await expect(
+    page.getByText("Você já usou caixa neste insumo."),
+  ).toBeVisible();
+  await type(page, "Nome da embalagem", "Caixa da feira");
+  await expectMessage(page, "“Caixa da feira” entrou neste insumo.");
+  expect(packageRows(EGGS)).toContain("Caixa da feira|20|real|-");
   await pick(page, "Desfazer");
-  await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
-  await expect(page.getByText("1 “Caixa de 20” = 20 unidades.")).toHaveCount(0);
-  expect(packageRows(EGGS)).toHaveLength(2);
+  await expectMessage(page, "“Caixa da feira” saiu deste insumo.");
+
+  await OTHER_BOX(page);
+  await pick(page, "Não sei");
+  await asks(page, NAME_IT);
+  await expectMessage(
+    page,
+    "Este insumo já tem caixa. Sem a quantidade, o app não sabe que nome dar. Escreva um, como “Caixa menor”.",
+  );
+  await expectNoSideScroll(page, "item-package-name");
+  await type(page, "Nome da embalagem", "Caixa menor");
+  await expectMessage(page, "“Caixa menor” entrou neste insumo.");
+  expect(packageRows(EGGS)).toContain("Caixa menor|-|missing|-");
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Caixa menor” saiu deste insumo.");
+  expect(packageRows(EGGS)).toHaveLength(3);
 });
 
 test("J-06. A new package is refused when the recipe unit is no longer the one on the screen", async () => {
@@ -400,8 +450,8 @@ test("J-07. The first weight survives closing the page, and an answer survives h
 
 test("J-08. An archived item comes back, unless its name was taken", async () => {
   const { page } = phones.dono;
-  await page.goto(LIST);
-  await page.getByRole("button", { name: "Arquivar Arroz" }).click();
+  await page.goto(`${LIST}/${RICE}`);
+  await pick(page, "Arquivar insumo");
   await expectMessage(page, "“Arroz” arquivado.");
   await page.getByRole("link", { name: "Ver arquivados" }).click();
   await asks(page, "Insumos arquivados");
@@ -462,7 +512,7 @@ test("J-09. Manager and chef cannot open the screens or write through the action
   await expectMessage(page, "Salvo.");
   await undoNow(page);
 
-  await pick(page, "Cadastrar outra embalagem");
+  await pick(page, "Outra embalagem");
   await pick(page, "Saco");
   await pick(page, "O produto direto");
   await page.getByLabel("Quantidade", { exact: true }).fill("50");
