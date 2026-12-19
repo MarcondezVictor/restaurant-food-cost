@@ -116,6 +116,24 @@ test("two packages are two sentences, not one chain", () => {
   );
 });
 
+test("what was taken out is listed, with what comes back inside of it", () => {
+  const gone = { archived_at: "2026-12-19" };
+  const removed = (trayExtra) =>
+    fromRow(
+      row({
+        packages: [
+          pack("tray", "Bandeja", null, 30, trayExtra),
+          pack("box", "Caixa", "tray", 12, gone),
+        ],
+      }),
+    ).removed.map((one) => [one.name, one.inner, one.insideIds]);
+  assert.deepEqual(removed({}), [["Caixa", "Bandeja", []]]);
+  assert.deepEqual(removed(gone), [
+    ["Bandeja", null, []],
+    ["Caixa", "Bandeja", ["tray"]],
+  ]);
+});
+
 test("an archived package the item still uses is not lost", () => {
   const item = fromRow(
     row({

@@ -10,8 +10,15 @@ import { Row, RowAnswer, Rows } from "@/components/ui/Rows";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusLine } from "@/components/ui/StatusLine";
 import { useToast } from "@/components/ui/Toast";
-import { changeAnswer, removePackage, undoAnswer } from "../actions.ts";
-import { currentColumns, missingOf, rowOf, targetsOf } from "../changes.ts";
+import { changeAnswer, removePackages, undoAnswer } from "../actions.ts";
+import {
+  currentColumns,
+  missingOf,
+  packageOf,
+  rowOf,
+  targetsOf,
+  type Target,
+} from "../changes.ts";
 import { saveWeights } from "../draft.ts";
 import type { StoredItem } from "../stored.ts";
 import { KIND_LABELS, packageSentences } from "../summary.ts";
@@ -20,6 +27,13 @@ import { AnotherPackage, PACKAGE_STEPS } from "./AnotherPackage.tsx";
 import { AnswerScreen, BACK_TO_ITEM } from "./AnswerScreen.tsx";
 import { Frame, Opening, Sentences, useHydrated } from "./Frame.tsx";
 import { openStep } from "./openStep.ts";
+import {
+  InUse,
+  Packages,
+  Removed,
+  REMOVED_STEP,
+  usedPackage,
+} from "./Packages.tsx";
 import { useArchive } from "./useArchive.ts";
 
 const OFFLINE =
@@ -33,11 +47,14 @@ export function ItemScreen({
   companyId,
   userId,
   item,
+  packageNotes,
   children,
 }: {
   companyId: string;
   userId: string;
   item: StoredItem;
+  // What happens elsewhere if a package is taken out, by package.
+  packageNotes: Record<string, string>;
   // What other modules know about it, after the answers.
   children?: React.ReactNode;
 }) {
@@ -112,7 +129,7 @@ export function ItemScreen({
         onSave={(add) =>
           save<AddPackageResult>(add, (saved) =>
             saved.status === "ok"
-              ? () => removePackage({ ...ids, packageId: saved.packageId })
+              ? () => removePackages({ ...ids, packageIds: [saved.packageId] })
               : undefined,
           )
         }
@@ -149,7 +166,21 @@ export function ItemScreen({
     );
   }
 
+  if (step === REMOVED_STEP) return <Removed ids={ids} item={item} />;
+  const used = usedPackage(item, step);
+  if (used)
+    return <InUse ids={ids} item={item} used={used} notes={packageNotes} />;
+
   const missing = missingOf(item).map((one) => one.target);
+  const answer = (one: Target) => (
+    <Row
+      key={one}
+      onClick={() => openStep(one)}
+      end={missing.includes(one) && <StatusBadge status="missing" />}
+    >
+      <RowAnswer {...rowOf(item, one)} />
+    </Row>
+  );
   return (
     <Frame
       title={item.name}
@@ -165,21 +196,16 @@ export function ItemScreen({
         <Sentences sentences={packageSentences(item)} />
       )}
       <Rows label="Respostas">
-        {targets.map((one) => (
-          <Row
-            key={one}
-            onClick={() => openStep(one)}
-            end={missing.includes(one) && <StatusBadge status="missing" />}
-          >
-            <RowAnswer {...rowOf(item, one)} />
-          </Row>
-        ))}
+        {targets.filter((one) => !packageOf(one)).map(answer)}
       </Rows>
+      <Packages
+        ids={ids}
+        item={item}
+        notes={packageNotes}
+        row={(id) => answer(`quanto-${id}`)}
+      />
       {children}
-      <div className="flex flex-wrap justify-between gap-x-4">
-        <Button variant="link" onClick={() => openStep("embalagem")}>
-          {item.packages.length > 0 ? "Outra embalagem" : "Cadastrar embalagem"}
-        </Button>
+      <div className="flex justify-end">
         <Button
           variant="dangerLink"
           loadingLabel="Arquivando…"

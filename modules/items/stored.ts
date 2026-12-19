@@ -36,6 +36,12 @@ export type StoredItem = Omit<NewItem, "packages"> & {
     // Still in use inside this item, but not offered for new use.
     archived: boolean;
   })[];
+  // Taken out. Bringing one back also brings what is inside of it (`insideIds`),
+  // if that was taken out too.
+  removed: (NewItem["packages"][number] & {
+    id: string;
+    insideIds: string[];
+  })[];
   countPackageId: string | null;
   archived: boolean;
   // It has a package, or had one: the database keeps the base unit. Its page
@@ -47,6 +53,26 @@ const stored = (value: number | null, status: DataStatus) => ({
   value: value === null ? null : String(value),
   status,
 });
+
+function removedOf({ packages }: ItemRow): StoredItem["removed"] {
+  const byId = new Map(packages.map((one) => [one.id, one]));
+  const insideIds = (one: PackageRow): string[] => {
+    const inner = one.of_package_id && byId.get(one.of_package_id);
+    if (!inner) return [];
+    const deeper = insideIds(inner);
+    return inner.archived_at === null ? deeper : [inner.id, ...deeper];
+  };
+  return packages
+    .filter((one) => one.archived_at !== null)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .map((one) => ({
+      id: one.id,
+      name: one.name,
+      inner: byId.get(one.of_package_id ?? "")?.name ?? null,
+      quantity: stored(one.quantity, one.quantity_status),
+      insideIds: insideIds(one),
+    }));
+}
 
 // Packages from the outside in, one chain after the other. An archived package
 // is left out, unless the item still uses it (ADR 0012: archived is not
@@ -96,6 +122,7 @@ export function fromRow(row: ItemRow): StoredItem {
         active.find((other) => other.id === one.of_package_id)?.name ?? null,
       quantity: stored(one.quantity, one.quantity_status),
     })),
+    removed: removedOf(row),
     countLevel: level === -1 ? null : level,
     countPackageId: row.count_package_id,
     archived: row.archived_at !== null,

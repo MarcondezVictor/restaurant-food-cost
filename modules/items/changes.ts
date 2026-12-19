@@ -149,6 +149,12 @@ export function readColumns(target: Target, value: unknown): Columns | null {
     if (!good) return null;
     columns[column] = one;
   }
+  // Correcting a quantity may also correct the name (renamedBy).
+  if (packageOf(target) && sent.name !== undefined) {
+    if (typeof sent.name !== "string" || !checkPackageName(sent.name, []).ok)
+      return null;
+    columns.name = sent.name;
+  }
   return columns;
 }
 
@@ -419,6 +425,63 @@ export function otherSize(base: string): string {
   return `${base} de outro tamanho`;
 }
 
+function nameWithSize(
+  base: string,
+  quantity: string,
+  inner: string | null,
+  baseUnit: BaseUnit,
+): string {
+  const value = toFraction(quantity)!;
+  const amount =
+    inner === null
+      ? baseUnit === "un"
+        ? formatNumber(value)
+        : formatAmount(value, baseUnit)
+      : nounOf(inner)
+        ? countOf(value, inner)
+        : `${formatNumber(value)} ${inner}`;
+  return `${base} de ${amount}`;
+}
+
+// "Caixa" of "Caixa de 20", when what follows is how much fits in it, said the
+// way nameWithSize says it. null for any other name: "Caixa menor", and also
+// "Caixa de 20 kg" of something counted by the unit.
+function baseOfSized(
+  name: string,
+  inner: string | null,
+  baseUnit: BaseUnit,
+): string | null {
+  const [, base, what = ""] =
+    /^(.+?) de \d[\d.]*(?:,\d+)?(?:\s?(\D.*))?$/.exec(cleanName(name)) ?? [];
+  if (base === undefined) return null;
+  const sizes =
+    inner !== null
+      ? [nounOf(inner)?.plural ?? inner, nounOf(inner)?.name ?? inner]
+      : { un: [""], g: ["g", "kg"], ml: ["ml", "L"] }[baseUnit];
+  return sizes.some((one) => isSameName(one, what)) ? base : null;
+}
+
+// The name of a package after its quantity is corrected: "Caixa de 20" with 24
+// inside is "Caixa de 24". null: the name stays, and there is nothing to say.
+// `kept`: it should have changed and cannot.
+export function renamedBy(
+  item: StoredItem,
+  packageId: string,
+  quantity: string | null,
+): { name: string } | { kept: string } | null {
+  const one = item.packages.find(({ id }) => id === packageId);
+  const base = one && baseOfSized(one.name, one.inner, item.baseUnit);
+  if (!one || !base || quantity === null) return null;
+  const name = nameWithSize(base, quantity, one.inner, item.baseUnit);
+  if (name === cleanName(one.name)) return null;
+  const kept = `O nome continua “${one.name}”`;
+  if (item.packages.some((o) => o.id !== packageId && isSameName(o.name, name)))
+    return { kept: `${kept}, porque este insumo já tem “${name}”.` };
+  return checkPackageName(name, []).ok
+    ? { name }
+    : { kept: `${kept}, porque o nome com a quantidade ficou comprido.` };
+}
+
 // "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas": a package like one
 // the item already has gets its name from how much is in it. When that is not
 // enough, `why` says to the person why they are asked for a name.
@@ -433,16 +496,7 @@ export function sizedName(
     return {
       why: `Este insumo já tem ${oneOf(base)}. Sem a quantidade, o app não sabe que nome dar. Escreva um, como “${base} menor”.`,
     };
-  const value = toFraction(quantity.value)!;
-  const amount =
-    inner === null
-      ? baseUnit === "un"
-        ? formatNumber(value)
-        : formatAmount(value, baseUnit)
-      : nounOf(inner)
-        ? countOf(value, inner)
-        : `${formatNumber(value)} ${inner}`;
-  const name = `${base} de ${amount}`;
+  const name = nameWithSize(base, quantity.value, inner, baseUnit);
   if (used.some((one) => isSameName(one, name)))
     return {
       why: `Este insumo já tem ${oneOf(name)}. Escreva outro nome para esta, por exemplo com a marca ou o fornecedor.`,
@@ -469,4 +523,25 @@ export function isSamePackage(
       number("quantity", wanted.quantity),
     )
   );
+}
+
+// ---------------------------------------------------------------------------
+// Taking a package out
+// ---------------------------------------------------------------------------
+
+// What keeps these packages from being taken out together: the item is counted
+// in one of them, or another package holds one of them. null: nothing does.
+export function usesOf(
+  item: StoredItem,
+  packageIds: readonly string[],
+): { counted: boolean; holders: StoredItem["packages"] } | null {
+  const counted =
+    item.countPackageId !== null && packageIds.includes(item.countPackageId);
+  const holders = item.packages.filter(
+    ({ id, innerId }) =>
+      innerId !== null &&
+      packageIds.includes(innerId) &&
+      !packageIds.includes(id),
+  );
+  return counted || holders.length > 0 ? { counted, holders } : null;
 }

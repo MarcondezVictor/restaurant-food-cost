@@ -34,7 +34,7 @@ Rules that later code must know:
 - **`loose_unit` says how a loose product is sold** (`g`, `ml`, `un`). It is the recipe unit, except for an item in `un`, which can also be bought by weight or volume (bananas used by the unit and bought by the kilo). Without the size of one unit such a product has no cost: it shows "Falta o peso de 1 unidade".
 - **One row per supplier, item and package or loose unit**, archived included. Adding again what was taken out brings the same row back, with its invoice name, so its purchases keep one history.
 - **An item that is or was in the catalog keeps its recipe unit**, as with packages. The trigger takes the same lock per item as R7. `addProduct` also reads the unit again after writing, and takes the product out if it changed while the person was answering.
-- **Archiving an item, a package or a supplier changes nothing here.** The product stays, with a mark read from the item, and is not offered for new use.
+- **Archiving an item, a package or a supplier changes nothing here.** The product stays, with a mark read from the item, and is not offered for new use. The screen of the item says so before a package is taken out (`soldInNotes`).
 - **The database accepts a house-made item;** the action refuses it.
 
 `items` does not import this module. The page of an item puts the two together ("Quem vende").

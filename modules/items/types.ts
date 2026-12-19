@@ -123,6 +123,11 @@ export type ChangeResult =
   | { status: "conflict"; message: string }
   | { status: "error"; message: string };
 
+// Packages taken out or brought back. The undo takes the same `packageIds`.
+export type ChangePackagesResult =
+  | { status: "ok"; message: string; packageIds: string[] }
+  | { status: "error"; message: string };
+
 export type AddPackageResult =
   | { status: "ok"; message: string; packageId: string }
   | { status: "conflict"; message: string }

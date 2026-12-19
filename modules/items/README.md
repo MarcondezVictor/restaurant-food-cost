@@ -50,8 +50,10 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 - **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
 - **The recipe unit** changes only while the item never had a package and no supplier ever sold it.
 - **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
-- **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken. Correcting the number later does not change the name.
-- **Not here:** changing which package is inside which, changing "Comprado" to "Feito na casa", and taking out a package after its "Desfazer" is gone. The way is to archive the item and register it again.
+- **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken.
+- **A name with the quantity in it follows the quantity:** correct "Caixa de 20" to 24 and it becomes "Caixa de 24", in the same update and with one undo (`renamedBy`). Any other name stays, and so does this one when the new name is taken; the message says why. A package that holds it keeps its own name ("Fardo de 2 caixas de 20").
+- **Taking a package out** archives it, in one tap with undo. "Embalagens tiradas" brings it back later, together with what is inside of it. The one the item is counted in, or that is inside another one, does not go: its screen says where it is used and leads there (`usesOf`). Two people at the same moment may still archive one that the other just started to use; nothing breaks, because an archived package still counts where it is used.
+- **Not here:** changing which package is inside which (take it out and register it again), and changing "Comprado" to "Feito na casa" (archive the item and register it again).
 
 ## 4. Data
 
@@ -92,3 +94,4 @@ Out: suppliers (`modules/suppliers`), prices (E2), preparation recipes (R19).
 - [x] Task: conversion and cost rules, unit tests (R8).
 - [x] Owner and admin register, find, archive and restore an item (R9).
 - [x] Owner and admin correct one answer and complete what is missing (R10).
+- [x] Owner and admin take a wrong package out of a saved item, and bring it back.

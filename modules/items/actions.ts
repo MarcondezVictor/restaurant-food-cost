@@ -15,19 +15,22 @@ import {
   packageOf,
   readColumns,
   readTarget,
+  renamedBy,
   sameColumns,
   toColumns,
   UNIT_LOCKED,
   unitChanged,
+  usesOf,
   type Columns,
   type NewPackage,
   type Target,
 } from "./changes.ts";
 import { getActiveNames, getItem } from "./queries.ts";
 import { itemSentences } from "./summary.ts";
-import { cleanName, isSameName } from "./text.ts";
+import { cleanName, isSameName, namesLine } from "./text.ts";
 import type {
   AddPackageResult,
+  ChangePackagesResult,
   ChangeResult,
   ItemActionResult,
   SaveItemResult,
@@ -217,7 +220,31 @@ export async function changeAnswer(input: unknown): Promise<ChangeResult> {
   if (!item || item.archived) return failed(ITEM_NOT_FOUND);
   const wanted = toColumns(item, target, sent.answer);
   if (!wanted.ok) return failed(wanted.message);
-  return writeAnswer(companyId, itemId, target, seen, wanted.value, "Salvo.");
+
+  // A name that says the quantity changes with it, in the same update.
+  const packageId = packageOf(target);
+  const renamed =
+    packageId && renamedBy(item, packageId, wanted.value.quantity);
+  if (!packageId || !renamed)
+    return writeAnswer(companyId, itemId, target, seen, wanted.value, "Salvo.");
+  if ("kept" in renamed)
+    return writeAnswer(
+      companyId,
+      itemId,
+      target,
+      seen,
+      wanted.value,
+      `Salvo. ${renamed.kept}`,
+    );
+  const { name } = item.packages.find(({ id }) => id === packageId)!;
+  return writeAnswer(
+    companyId,
+    itemId,
+    target,
+    { ...seen, name },
+    { ...wanted.value, name: renamed.name },
+    `Salvo. O nome agora é “${renamed.name}”.`,
+  );
 }
 
 // Input: { companyId, itemId, target, seen, back }, as changeAnswer returned.
@@ -262,7 +289,11 @@ async function writeAnswer(
     const { data, error } = await query.select("id");
 
     if (error?.code === "23505")
-      return failed(nameInUse(await nameOfOther(companyId, wanted.name ?? "")));
+      return failed(
+        packageId
+          ? `Este insumo já tem “${wanted.name}”. Atualize a tela e confira.`
+          : nameInUse(await nameOfOther(companyId, wanted.name ?? "")),
+      );
     if (error?.message.includes("base unit cannot change"))
       return failed(UNIT_LOCKED);
     // 23514: the recipe unit changed meanwhile, and the answer no longer fits.
@@ -398,36 +429,128 @@ export async function addPackage(input: unknown): Promise<AddPackageResult> {
   );
 }
 
-// Undoes addPackage. Input: { companyId, itemId, packageId }.
-export async function removePackage(input: unknown): Promise<ItemActionResult> {
-  const { companyId, itemId, packageId } = readObject(input);
+// ---------------------------------------------------------------------------
+// Taking a package out, and bringing it back
+// ---------------------------------------------------------------------------
+
+// More than the longest chain of packages anyone has.
+const MAX_PACKAGES = 20;
+
+const quoted = (names: readonly string[]) =>
+  namesLine(names.map((name) => `“${name}”`));
+
+// Input of both: { companyId, itemId, packageIds }. Each one is the undo of
+// the other; `packageIds` of the result is what it takes.
+async function openPackages(input: unknown) {
+  const { companyId, itemId, packageIds } = readObject(input);
   if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
-  if (!isUuid(itemId) || !isUuid(packageId)) return failed(ITEM_NOT_FOUND);
+  if (
+    !isUuid(itemId) ||
+    !Array.isArray(packageIds) ||
+    packageIds.length === 0 ||
+    packageIds.length > MAX_PACKAGES ||
+    !packageIds.every(isUuid)
+  )
+    return failed(ITEM_NOT_FOUND);
 
   const access = await checkModule(MODULE, companyId);
   if (!access.ok) return failed(access.result.message);
 
   const item = await getItem(companyId, itemId);
-  const one = item?.packages.find(({ id }) => id === packageId);
-  if (!item || !one) return failed(ITEM_NOT_FOUND);
-  if (
-    item.countPackageId === packageId ||
-    item.packages.some(({ innerId }) => innerId === packageId)
-  )
-    return failed(
-      `“${one.name}” já está em uso neste insumo e não pode mais sair.`,
-    );
+  if (!item || item.archived) return failed(ITEM_NOT_FOUND);
+  const ids: string[] = [...new Set(packageIds as string[])];
+  return { status: "open", companyId, item, ids } as const;
+}
 
+// One update for all of them: either every package changes, or none.
+async function setPackagesArchived(
+  companyId: string,
+  itemId: string,
+  ids: readonly string[],
+  archivedAt: string | null,
+) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("item_packages")
-    .update({ archived_at: new Date().toISOString() })
-    .eq("id", packageId)
+    .update({ archived_at: archivedAt })
+    .in("id", ids)
     .eq("item_id", itemId)
     .eq("company_id", companyId)
-    .select("id");
-  if (error || data?.length !== 1) return failed(CHANGE_FAILED);
-
+    .select("id, name");
   revalidatePath(listPath(companyId), "layout");
-  return { status: "ok", message: `“${one.name}” saiu deste insumo.` };
+  // In the order they were asked.
+  const names = ids.flatMap(
+    (id) => data?.find((one) => one.id === id)?.name ?? [],
+  );
+  return { names, error };
+}
+
+export async function removePackages(
+  input: unknown,
+): Promise<ChangePackagesResult> {
+  const opened = await openPackages(input);
+  if (opened.status !== "open") return opened;
+  const { companyId, item, ids } = opened;
+  // The screen may be old: someone else may have started to use it.
+  if (usesOf(item, ids)) {
+    revalidatePath(listPath(companyId), "layout");
+    return failed(
+      "Essa embalagem está em uso neste insumo. Toque em tirar de novo para ver onde.",
+    );
+  }
+
+  const now = new Date().toISOString();
+  const { names, error } = await setPackagesArchived(
+    companyId,
+    item.id,
+    ids,
+    now,
+  );
+  if (error || names.length !== ids.length) return failed(CHANGE_FAILED);
+  const left = names.length === 1 ? "saiu" : "saíram";
+  return {
+    status: "ok",
+    message: `${quoted(names)} ${left} deste insumo.`,
+    packageIds: ids,
+  };
+}
+
+export async function restorePackages(
+  input: unknown,
+): Promise<ChangePackagesResult> {
+  const opened = await openPackages(input);
+  if (opened.status !== "open") return opened;
+  const { companyId, item } = opened;
+  // What is inside comes back too: a box of trays needs the tray.
+  const ids = [
+    ...new Set(
+      opened.ids.flatMap((id) => [
+        id,
+        ...(item.removed.find((one) => one.id === id)?.insideIds ?? []),
+      ]),
+    ),
+  ];
+  const { names, error } = await setPackagesArchived(
+    companyId,
+    item.id,
+    ids,
+    null,
+  );
+  if (error?.code === "23505") {
+    const back = item.removed.filter(({ id }) => ids.includes(id));
+    const taken = item.packages.find(
+      (one) =>
+        !one.archived && back.some(({ name }) => isSameName(name, one.name)),
+    );
+    return failed(
+      `Este insumo já tem outra embalagem com o nome ${taken ? `“${taken.name}”` : "dessa"}. Tire essa antes de trazer esta de volta.`,
+    );
+  }
+  if (error || names.length !== ids.length) return failed(CHANGE_FAILED);
+  const back = names.length === 1 ? "voltou" : "voltaram";
+  return {
+    status: "ok",
+    message: `${quoted(names)} ${back}.`,
+    packageIds: ids,
+  };
 }

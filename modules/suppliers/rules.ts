@@ -2,10 +2,10 @@
 // Pure: only relative imports, so `node --test` loads it.
 import type { StoredItem } from "../items/stored.ts";
 import { quantityAnswer } from "../items/summary.ts";
-import { cleanName, lowerFirst, oneOf } from "../items/text.ts";
+import { cleanName, lowerFirst, namesLine, oneOf } from "../items/text.ts";
 import type { BaseUnit, LinkedItem } from "../items/types.ts";
 import type { Answers } from "../items/wizard.ts";
-import type { Product, SupplierItemRow, Way } from "./types.ts";
+import type { Product, Seller, SupplierItemRow, Way } from "./types.ts";
 
 type Checked<T> = { ok: true; value: T } | { ok: false; message: string };
 const fail = (message: string) => ({ ok: false, message }) as const;
@@ -169,6 +169,22 @@ export function toProduct(row: SupplierItemRow, item: LinkedItem): Product {
     missing: missingSize(item, row.loose_unit),
     archived: row.archived_at !== null,
   };
+}
+
+// What happens here when a package is taken out of an item, by package: said on
+// the screen of the item, before the tap.
+export function soldInNotes(
+  sellers: readonly Pick<Seller, "packageId" | "supplierName">[],
+): Record<string, string> {
+  const names: Record<string, string[]> = {};
+  for (const { packageId, supplierName } of sellers)
+    if (packageId !== null) (names[packageId] ??= []).push(supplierName);
+  return Object.fromEntries(
+    Object.entries(names).map(([packageId, who]) => [
+      packageId,
+      `${namesLine(who)} ${who.length === 1 ? "vende" : "vendem"} nesta embalagem: se tirar, o produto fica na lista ${who.length === 1 ? "dele" : "deles"} marcado “Embalagem arquivada”.`,
+    ]),
+  );
 }
 
 export const byName = (a: Product, b: Product) =>

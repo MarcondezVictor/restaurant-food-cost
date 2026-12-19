@@ -10,11 +10,13 @@ import {
   questionFor,
   readColumns,
   readTarget,
+  renamedBy,
   rowOf,
   sameColumns,
   sizedName,
   targetsOf,
   toColumns,
+  usesOf,
 } from "../modules/items/changes.ts";
 import { toFraction } from "../modules/items/fraction.ts";
 import { fromRow } from "../modules/items/stored.ts";
@@ -352,4 +354,86 @@ test("a package with its size is said like the one it is a size of", () => {
   assert.equal(oneOf("Caixa de 5 L"), "caixa de 5 L");
   assert.equal(countOf(toFraction("3"), "Caixa de 20"), "3 caixas de 20");
   assert.equal(oneOf("Caixa menor"), "“Caixa menor”");
+});
+
+test("a name with the quantity in it follows the quantity", () => {
+  const rename = (name, quantity, change = {}, inside = null) => {
+    const result = renamedBy(
+      eggs({
+        packages: [
+          pack(BOX, name, inside, 20),
+          pack(TRAY, "Bandeja", null, 30),
+        ],
+        ...change,
+      }),
+      BOX,
+      quantity,
+    );
+    return result && (result.name ?? result.kept);
+  };
+  const byWeight = { base_unit: "g", unit_size_status: null };
+  assert.equal(rename("Caixa de 20", "24.000000"), "Caixa de 24");
+  // It said another number already: what is inside is what counts.
+  assert.equal(rename("Caixa de 18", "20"), "Caixa de 20");
+  assert.equal(rename("Cesta de vime de 20", "24"), "Cesta de vime de 24");
+  assert.equal(rename("Caixa de 5 kg", "500", byWeight), "Caixa de 500 g");
+  assert.equal(rename("Caixa de 1.500 kg", "2000", byWeight), "Caixa de 2 kg");
+  assert.equal(
+    rename("Caixa de 12 bandejas", "1", {}, TRAY),
+    "Caixa de 1 bandeja",
+  );
+  assert.equal(
+    rename("Caixa de 1 bandeja", "10", {}, TRAY),
+    "Caixa de 10 bandejas",
+  );
+  // Written by hand, or with a number that is not the quantity.
+  for (const [name, change, inside] of [
+    ["Caixa"],
+    ["Caixa menor"],
+    ["Caixa de 20 kg"],
+    ["Caixa de 20 da feira"],
+    ["Caixa com 20"],
+    ["Caixa de 20", byWeight],
+    ["Caixa de 360", {}, TRAY],
+  ])
+    assert.equal(rename(name, "24", change, inside), null, name);
+  // The same number, or nobody knows it.
+  assert.equal(rename("Caixa de 20", "20.000000"), null);
+  assert.equal(rename("Caixa de 20", null), null);
+});
+
+test("a new name that is taken leaves the old one, and says so", () => {
+  const item = eggs({
+    packages: [
+      pack(BOX, "Caixa de 20", null, 20),
+      pack(TRAY, "CAIXA DE 24", null, 24),
+    ],
+  });
+  assert.deepEqual(renamedBy(item, BOX, "24"), {
+    kept: "O nome continua “Caixa de 20”, porque este insumo já tem “Caixa de 24”.",
+  });
+});
+
+test("the name goes with the quantity in the undo, and is checked", () => {
+  const columns = { quantity: "24", quantity_status: "real" };
+  const read = (name) => readColumns(`quanto-${BOX}`, { ...columns, name });
+  assert.deepEqual(read("Caixa de 24"), { ...columns, name: "Caixa de 24" });
+  assert.deepEqual(read(undefined), columns);
+  for (const bad of ["", null, 3, "a".repeat(61)])
+    assert.equal(read(bad), null, String(bad));
+});
+
+test("what keeps a package from being taken out", () => {
+  const uses = (ids, change) => {
+    const found = usesOf(eggs(change), ids);
+    return found && [found.counted, found.holders.map((one) => one.name)];
+  };
+  assert.deepEqual(uses([TRAY]), [true, ["Caixa"]]);
+  assert.deepEqual(uses([TRAY], { count_package_id: null }), [
+    false,
+    ["Caixa"],
+  ]);
+  assert.equal(uses([BOX]), null);
+  // Both together: one does not hold the other any more.
+  assert.equal(uses([BOX, TRAY], { count_package_id: null }), null);
 });
