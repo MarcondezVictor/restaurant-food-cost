@@ -1,6 +1,6 @@
 # Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), and 5d comes with the count lines (R23). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql). Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -110,3 +110,19 @@ Eggs come in a box of 360 un, last paid R$ 288.00 a box. The usual quantity is t
 | 7h. Free goods                    | 1 box free, next to 2 paid                                           | —                                | no price question; counts in the quantity                                          |
 | 7i. Usual quantity                | earlier invoices of 2, 2, 3 and 2 boxes                              | median 2                         | 6 is fine, 7 is asked about; with 3 earlier invoices nothing is asked              |
 | 7j. Little came                   | usual 6 boxes                                                        | 6 ÷ 3 = 2                        | 2 is fine, 1 is asked about                                                        |
+
+## 8. Stock counts
+
+One item in one place may be there in several packages: each kind of closed package and what is loose are kept apart, and the total is in base units.
+
+Eggs come in trays of 30 (`simulated`) and boxes of 12 trays. Yoghurt comes in boxes of 20 and of 24. Olive oil comes in a bottle with size `missing` and a can of 500 ml.
+
+| Case                        | Input                                        | Calculation  | Expected                                                        |
+| --------------------------- | -------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| 8a. Box, tray and loose     | 1 box, 3 trays and 4 eggs                    | 360 + 90 + 4 | 454 un; `simulated`                                             |
+| 8b. Two sizes of box        | 2 boxes of 20 and 1 of 24                    | 40 + 24      | 64 un; `real`                                                   |
+| 8c. One size unknown        | 2 bottles and 3 cans of olive oil            | —            | no quantity, not 1,500 ml; `missing`                            |
+| 8d. None                    | 0 bottles, or "Acabou"                       | 0            | 0 ml; `real`, even with the size unknown                        |
+| 8e. Not counted             | nothing typed                                | —            | not counted, never 0                                            |
+| 8f. One place not counted   | 8 eggs in the cold room, the bar not counted | —            | no total, not 8 un; `missing`                                   |
+| 8g. Package corrected later | 8a, and then the box is corrected to 10      | 360 + 90 + 4 | still 454 un; the screen says that a box was 360 and now is 300 |

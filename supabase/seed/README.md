@@ -37,7 +37,14 @@ Invoices (`…0501` to `…0515`) and their lines (from `…0601`), from 2026-11
 | Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                        |
 | Laticínios Exemplo | 3        | Leite in two packages, and a discount on a line                                                                                                                          |
 
-The lines of Banana have no quantity in base units: the weight of one is missing. Counts come with E4.
+The lines of Banana have no quantity in base units: the weight of one is missing.
+
+Places (`…0701` to `…0703`): Câmara fria, Estoque seco and Bar, with Leite in all three. Counts and their lines (from `…1001`) and amounts (from `…1101`):
+
+| Count   | Day        | Shows                                                                                                                                          |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `…0801` | 2026-11-22 | Complete. Ovo in caixa, bandeja and loose, and Leite in three places                                                                           |
+| `…0802` | 2026-12-13 | Partial: Pão de hambúrguer, and Leite in the Bar, were not counted. Cogumelo is "Acabou", and Molho branco has 3 conchas, so it is `simulated` |
 
 ## How it works
 
@@ -48,7 +55,7 @@ The lines of Banana have no quantity in base units: the weight of one is missing
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product or invoice other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product, invoice, place or count other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 

@@ -5,13 +5,14 @@
 -- Puts the demo company back to the seed state, touching ONLY rows whose
 -- company_id is the demo id (de300000-...-0001): the company itself, its
 -- memberships, its invites, its items and their packages, its suppliers, what
--- they sell and their invoices. Never e2e- or pgtap- data, never another company. Prints one
+-- they sell, their invoices, its places and its counts. Never e2e- or pgtap- data, never another company. Prints one
 -- line saying what changed; running it twice changes nothing the second time.
 --
 --   Restaurante X (de300000-0000-4000-8000-000000000001)
 --     demo-dono@restaurante-x.test   owner
 --     demo-admin@restaurante-x.test  admin
---     6 items, their packages, 3 suppliers and 15 invoices, all invented
+--     6 items, their packages, 3 suppliers, 15 invoices, 3 places and 2 counts,
+--     all invented
 
 select set_config('seed.owner_id', :'owner_id', false);
 select set_config('seed.admin_id', :'admin_id', false);
@@ -156,6 +157,63 @@ insert into seed_purchase_lines values
   ('de300000-0000-4000-8000-000000000631', 'de300000-0000-4000-8000-000000000514', 1, 'de300000-0000-4000-8000-000000000406', null, 4, 214.00, 0, false, false, 48000),
   ('de300000-0000-4000-8000-000000000632', 'de300000-0000-4000-8000-000000000515', 1, 'de300000-0000-4000-8000-000000000401', null, 2, 696.00, 0, false, false, 720);
 
+-- Places and counts (R23). The second count is partial: the bread, and the milk
+-- of the bar, were not counted. `base` is what the database must calculate.
+create temp table seed_places (id uuid, name text, position integer);
+insert into seed_places values
+  ('de300000-0000-4000-8000-000000000701', 'Câmara fria', 1),
+  ('de300000-0000-4000-8000-000000000702', 'Estoque seco', 2),
+  ('de300000-0000-4000-8000-000000000703', 'Bar', 3);
+
+create temp table seed_counts (id uuid, count_date date);
+insert into seed_counts values
+  ('de300000-0000-4000-8000-000000000801', '2026-11-22'),
+  ('de300000-0000-4000-8000-000000000802', '2026-12-13');
+
+-- The first count is also what is kept in each place, in this order.
+create temp table seed_count_lines (id uuid, count_id uuid, item_id uuid, place_id uuid);
+insert into seed_count_lines values
+  ('de300000-0000-4000-8000-000000001001', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000101', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001002', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001003', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000103', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001004', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001005', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000702'),
+  ('de300000-0000-4000-8000-000000001006', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000105', 'de300000-0000-4000-8000-000000000702'),
+  ('de300000-0000-4000-8000-000000001007', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000703'),
+  ('de300000-0000-4000-8000-000000001008', 'de300000-0000-4000-8000-000000000801', 'de300000-0000-4000-8000-000000000106', 'de300000-0000-4000-8000-000000000703'),
+  ('de300000-0000-4000-8000-000000001011', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000101', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001012', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001013', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000103', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001014', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000701'),
+  ('de300000-0000-4000-8000-000000001015', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000702'),
+  ('de300000-0000-4000-8000-000000001016', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000105', 'de300000-0000-4000-8000-000000000702'),
+  ('de300000-0000-4000-8000-000000001017', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000703'),
+  ('de300000-0000-4000-8000-000000001018', 'de300000-0000-4000-8000-000000000802', 'de300000-0000-4000-8000-000000000106', 'de300000-0000-4000-8000-000000000703');
+
+create temp table seed_count_amounts (
+  id uuid, line_id uuid, item_id uuid, package_id uuid, quantity numeric, base numeric
+);
+insert into seed_count_amounts values
+  ('de300000-0000-4000-8000-000000001101', 'de300000-0000-4000-8000-000000001001', 'de300000-0000-4000-8000-000000000101', 'de300000-0000-4000-8000-000000000202', 1, 360),
+  ('de300000-0000-4000-8000-000000001102', 'de300000-0000-4000-8000-000000001001', 'de300000-0000-4000-8000-000000000101', 'de300000-0000-4000-8000-000000000201', 3, 90),
+  ('de300000-0000-4000-8000-000000001103', 'de300000-0000-4000-8000-000000001001', 'de300000-0000-4000-8000-000000000101', null, 10, 10),
+  ('de300000-0000-4000-8000-000000001104', 'de300000-0000-4000-8000-000000001002', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000203', 3, 3000),
+  ('de300000-0000-4000-8000-000000001105', 'de300000-0000-4000-8000-000000001002', 'de300000-0000-4000-8000-000000000102', null, 500, 500),
+  ('de300000-0000-4000-8000-000000001106', 'de300000-0000-4000-8000-000000001003', 'de300000-0000-4000-8000-000000000103', null, 1500, 1500),
+  ('de300000-0000-4000-8000-000000001107', 'de300000-0000-4000-8000-000000001004', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000205', 1, 4000),
+  ('de300000-0000-4000-8000-000000001108', 'de300000-0000-4000-8000-000000001004', 'de300000-0000-4000-8000-000000000104', null, 500, 500),
+  ('de300000-0000-4000-8000-000000001109', 'de300000-0000-4000-8000-000000001005', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000204', 1, 12000),
+  ('de300000-0000-4000-8000-000000001110', 'de300000-0000-4000-8000-000000001006', 'de300000-0000-4000-8000-000000000105', null, 40, 40),
+  ('de300000-0000-4000-8000-000000001111', 'de300000-0000-4000-8000-000000001007', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000203', 2, 2000),
+  ('de300000-0000-4000-8000-000000001112', 'de300000-0000-4000-8000-000000001008', 'de300000-0000-4000-8000-000000000106', null, 24, 24),
+  ('de300000-0000-4000-8000-000000001113', 'de300000-0000-4000-8000-000000001011', 'de300000-0000-4000-8000-000000000101', 'de300000-0000-4000-8000-000000000201', 2, 60),
+  ('de300000-0000-4000-8000-000000001114', 'de300000-0000-4000-8000-000000001012', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000203', 4, 4000),
+  ('de300000-0000-4000-8000-000000001115', 'de300000-0000-4000-8000-000000001013', 'de300000-0000-4000-8000-000000000103', null, 0, 0),
+  ('de300000-0000-4000-8000-000000001116', 'de300000-0000-4000-8000-000000001014', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000205', 1, 4000),
+  ('de300000-0000-4000-8000-000000001117', 'de300000-0000-4000-8000-000000001014', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000206', 3, 180),
+  ('de300000-0000-4000-8000-000000001118', 'de300000-0000-4000-8000-000000001015', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000204', 2, 24000),
+  ('de300000-0000-4000-8000-000000001119', 'de300000-0000-4000-8000-000000001018', 'de300000-0000-4000-8000-000000000106', null, 12, 12);
+
 create temp table seed_packages (
   id uuid, item_id uuid, name text,
   quantity numeric, quantity_status public.data_status, of_package_id uuid
@@ -183,6 +241,26 @@ begin
   where company_id = demo and id not in (select id from seed_purchases);
   get diagnostics n = row_count;
   insert into seed_changes values ('invoices deleted', n);
+
+  -- Counts and places made while trying the demo. They point to items and
+  -- packages, so they go first.
+  delete from public.stock_count_amounts
+  where company_id = demo and id not in (select id from seed_count_amounts);
+  delete from public.stock_count_lines
+  where company_id = demo and id not in (select id from seed_count_lines);
+  delete from public.stock_counts
+  where company_id = demo and id not in (select id from seed_counts);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('counts deleted', n);
+
+  delete from public.stock_place_items s
+  where s.company_id = demo and not exists (
+    select 1 from seed_count_lines l where l.item_id = s.item_id and l.place_id = s.place_id
+  );
+  delete from public.stock_places
+  where company_id = demo and id not in (select id from seed_places);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('places deleted', n);
 
   -- Suppliers and products made while trying the demo. They point to items
   -- and packages, so they go first.
@@ -353,6 +431,52 @@ begin
   where s.id = l.id and l.base_quantity is distinct from s.base;
   get diagnostics n = row_count;
   insert into seed_changes values ('invoice quantities written', n);
+
+  update public.stock_places p set name = p.id::text
+  from seed_places s where s.id = p.id and s.name <> p.name;
+  insert into public.stock_places (id, company_id, name, position)
+  select id, demo, name, position from seed_places
+  on conflict (id) do update set
+    name = excluded.name, position = excluded.position, archived_at = null
+  where (stock_places.name, stock_places.position, stock_places.archived_at)
+    is distinct from (excluded.name, excluded.position, null::timestamptz);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('places written', n);
+
+  insert into public.stock_place_items (company_id, place_id, item_id)
+  select demo, place_id, item_id from seed_count_lines
+  where count_id = (select id from seed_counts order by count_date limit 1)
+  order by id
+  on conflict on constraint stock_place_items_key do update set removed_at = null
+  where stock_place_items.removed_at is not null;
+  get diagnostics n = row_count;
+  insert into seed_changes values ('items put in places', n);
+
+  -- Changed days step aside first, so two swapped ones do not collide.
+  update public.stock_counts c set cancelled_at = now()
+  from seed_counts s where s.id = c.id and s.count_date <> c.count_date;
+  insert into public.stock_counts (id, company_id, count_date, created_at, finished_at)
+  select id, demo, count_date, count_date + time '22:00', count_date + time '23:00'
+  from seed_counts
+  on conflict (id) do update set count_date = excluded.count_date, cancelled_at = null
+  where (stock_counts.count_date, stock_counts.cancelled_at)
+    is distinct from (excluded.count_date, null::timestamptz);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('counts written', n);
+
+  insert into public.stock_count_lines (id, company_id, count_id, item_id, place_id)
+  select id, demo, count_id, item_id, place_id from seed_count_lines
+  on conflict (id) do nothing;
+  -- Another quantity, or saved while a package was different.
+  insert into public.stock_count_amounts (id, company_id, line_id, item_id, package_id, quantity)
+  select id, demo, line_id, item_id, package_id, quantity from seed_count_amounts
+  on conflict (id) do update set quantity = excluded.quantity
+  where (stock_count_amounts.quantity, stock_count_amounts.base_quantity)
+    is distinct from (
+      excluded.quantity, (select s.base from seed_count_amounts s where s.id = excluded.id)
+    );
+  get diagnostics n = row_count;
+  insert into seed_changes values ('amounts written', n);
 end $$;
 
 select string_agg(what || ': ' || n, ', ' order by what) from seed_changes;

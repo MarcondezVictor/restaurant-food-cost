@@ -542,9 +542,11 @@ test("every case of docs/unit-cases.md has a test here", () => {
   const tests =
     read("./items-rules.test.mjs") +
     read("./purchases-rules.test.mjs") +
-    read("./purchases-checks.test.mjs");
+    read("./purchases-checks.test.mjs") +
+    read("./inventory-rules.test.mjs");
   const without = cases
     .map(([, id]) => id)
     .filter((id) => !tests.includes(`test("${id}. `));
-  assert.deepEqual(without, ["5d"]);
+  // Adding up the places is done by the database: r23_stock_counts.test.sql.
+  assert.deepEqual(without, ["8f"]);
 });
