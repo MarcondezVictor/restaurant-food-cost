@@ -4,7 +4,7 @@ Owner: repository owner. Route: none yet (the setup wizard is R9). Registry id: 
 
 ## 0. Today
 
-Two tables with their rules in the database (R7). No screen and no calculation.
+Two tables with their rules in the database (R7), and the conversion and cost rules as pure functions (R8). No screen, and nothing calls the functions yet.
 
 ## 1. Goal
 
@@ -40,11 +40,22 @@ Rules that later code must know:
 
 A new package, a change of what is inside a package, and a change of the base unit all take the same lock per item before they look. If the package is saved first, the change of the base unit is refused. If the base unit changes first, the package is saved under the new unit, so the action that creates a package (R9) must check that the base unit is still the one the person saw.
 
+### Cost rules
+
+`rules.ts` holds the calculations and `fraction.ts` the exact arithmetic. Every rule has an example in `docs/unit-cases.md`.
+
+- **Nothing is rounded on the way.** Values are exact fractions; `toDecimal()` rounds to show (2) or to store (6).
+- **A result has a value and a status, or no value and `missing`.** Impossible values (loss of 100%, yield of 0) count as unknown.
+- **A purchase is its net line total and its quantity in base units**, not a price per package. The purchase lines (R13) should store both.
+- **A loop throws `CycleError`** with the ids in it, in recipes and in packages. An action that saves a recipe must catch it and say where the loop is.
+- **The average uses the purchases it receives.** Which period, and the stock at its start, are decided in R24.
+
 ## 5. In and out of this stage
 
-In: tables, access, seed.
-Out: prices and suppliers (E2), cost rules (R8), screens (R9), preparation recipes (R19).
+In: tables, access, seed, cost rules.
+Out: prices and suppliers (E2), screens (R9), preparation recipes (R19).
 
 ## 6. Stories
 
 - [x] Task: migration, RLS, seed, pgTAP (R7).
+- [x] Task: conversion and cost rules, unit tests (R8).
