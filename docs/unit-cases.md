@@ -1,6 +1,6 @@
-# Unit cases: preparations, portions and stock cost
+# Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). The cost rules of E1 turn these rows into unit tests. Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs), except 5a to 5d, which come with the purchase lines (R13). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -70,3 +70,24 @@ In 5a to 5d, eggs arrive in a box registered as 12 un. After the first purchase,
 | 5d. Count before the change    | 3 boxes, read again after the change                                                                  | 3 × 12      | still 36 un                                      |
 | 5e. Status kept on the line    | 10 ladles of white sauce counted with a ladle of 60 g (`simulated`), later corrected to 70 g (`real`) | 10 × 60     | still 600 g, still `simulated`                   |
 | 5f. Size unknown               | 1 box bought with size `missing`                                                                      | —           | no quantity in base units; `missing`             |
+
+## 6. Bought items
+
+The last price is the weighted average of the purchases on the last date. The average uses every purchase, and one of them with no price or no quantity makes it `missing`. Free goods (price 0) lower the average and are skipped as last price.
+
+| Case                               | Input                                                                                  | Calculation                                                 | Expected                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| 6a. Simple package                 | 1 bag of 5,000 g of flour at R$ 30.00                                                  | 30.00 ÷ 5                                                   | R$ 6.00/kg; `real`                                         |
+| 6b. Nested package                 | 1 box = 12 trays of 30 eggs, at R$ 288.00                                              | 12 × 30 = 360; 288.00 ÷ 360                                 | 360 un; R$ 0.80 each; `real`                               |
+| 6c. Bought by weight, used by unit | 6 kg of burger patties at R$ 40.00/kg; one weighs 150 g (`informed`)                   | 6,000 ÷ 150 = 40; 240.00 ÷ 40                               | 40 un; R$ 6.00 each; `informed`                            |
+| 6d. Loss                           | 250 g of clean mushroom                                                                | 36.00 ÷ 0.90 = 40.00; × 0.250                               | R$ 40.00/kg; R$ 10.00; `informed`                          |
+| 6e. Small can, used whole          | Pack of 6 cans of 350 ml at R$ 21.00; a drink uses 200 ml and the rest is thrown away  | the recipe takes 1 un: 21.00 ÷ 6                            | R$ 3.50, not R$ 2.00; `real`                               |
+| 6f. Division that does not end     | 3 packages for R$ 10.00                                                                | 10.00 ÷ 3; × 3                                              | shown R$ 3.33 each; the 3 together R$ 10.00; `real`        |
+| 6g. Two purchases on the last date | Milk: 10 L at R$ 4.40 and 30 L at R$ 4.80 on the same day, and an older one at R$ 4.10 | (44.00 + 144.00) ÷ 40                                       | last price R$ 4.70/L; `real`                               |
+| 6h. Purchase with no price         | The milk of section 4, and an older purchase of 10 L with no price                     | —                                                           | average: no value, `missing`; last price R$ 4.50/L, `real` |
+| 6i. Never purchased                | An item with no purchase                                                               | —                                                           | no cost; `missing`                                         |
+| 6j. Free goods                     | 360 eggs for R$ 288.00, then 60 free                                                   | 288.00 ÷ 420                                                | average R$ 0.69 each; last price R$ 0.80; `real`           |
+| 6k. Count with a loss inside       | 2,500 g of mushroom sauce (1c), milk as in section 4                                   | 62.40 × 2,000 ÷ 7,200 = 17.33; + 0.8 × 36.00 ÷ 0.90 = 32.00 | R$ 49.33, not R$ 46.13; `informed`                         |
+| 6l. Only free goods                | 60 eggs, free, and no other purchase                                                   | —                                                           | last price: no value, `missing`; average R$ 0.00, `real`   |
+
+In 6k only the loss of the counted item is ignored (rule 6). The loss of the mushroom inside it stays.

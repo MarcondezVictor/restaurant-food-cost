@@ -1,0 +1,70 @@
+import type { DataStatus } from "../../lib/data-status.ts";
+import type { Fraction } from "./fraction.ts";
+
+export type ItemKind = "purchased" | "prepared";
+export type BaseUnit = "g" | "ml" | "un";
+// What a person may type; kg and L are turned into g and ml.
+export type MeasureUnit = BaseUnit | "kg" | "L";
+
+// A number as it arrives (database, screen or another rule), with its status.
+export type Input = {
+  readonly value: number | string | Fraction | null;
+  readonly status: DataStatus;
+};
+
+// A number as a rule returns it: there is a value, or it is missing. Never
+// zero in place of unknown.
+export type Amount =
+  | {
+      readonly value: Fraction;
+      readonly status: Exclude<DataStatus, "missing">;
+    }
+  | { readonly value: null; readonly status: "missing" };
+
+export type Item = {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: ItemKind;
+  readonly baseUnit: BaseUnit;
+  // Weight or volume of one unit. Only for items in "un".
+  readonly unitSize: (Input & { readonly unit: "g" | "ml" | null }) | null;
+  // Percent thrown away before use, 0 to 90.
+  readonly loss: Input;
+};
+
+export type ItemPackage = {
+  readonly id: string;
+  readonly quantity: Input;
+  // The package inside, or null for the base unit.
+  readonly ofPackageId: string | null;
+};
+
+export type Purchase = {
+  // Day of the purchase, YYYY-MM-DD.
+  readonly date: string;
+  // Net total of the line (value minus discount), not a price per package:
+  // R$ 10.00 for 3 packages stays exact.
+  readonly netTotal: Input;
+  // In base units, as stored on the line when it was saved (ADR 0012, rule 7).
+  readonly quantity: Input;
+};
+
+export type Recipe = {
+  // In base units of the preparation. From portions: multiplyAmounts().
+  readonly yield: Input;
+  // Quantities in base units of each input, already clean (after its loss).
+  readonly lines: readonly {
+    readonly itemId: string;
+    readonly quantity: Input;
+  }[];
+};
+
+// Everything a cost may need, by item id.
+export type CostData = {
+  readonly items: ReadonlyMap<string, Item>;
+  readonly purchases: ReadonlyMap<string, readonly Purchase[]>;
+  readonly recipes: ReadonlyMap<string, Recipe>;
+};
+
+// last: the last purchase, for recipes. average: the weighted average, for stock.
+export type CostBasis = "last" | "average";
