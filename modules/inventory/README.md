@@ -51,7 +51,7 @@ Rules that later code must know:
 - **Two different answers for one line:** the second one is not saved and comes back as `changed`, with what is stored. The others are saved. The conflict is about the item in that place, not about each amount.
 - **The recipe unit changed while the answer was on the phone:** it comes back as `unit`. 2,000 g never become 2,000 ml.
 - **The same answer twice** changes nothing, so a lost reply can be sent again.
-- **Counted with no place and then put in one:** the line moves, so the item does not add up twice. Sent with no place when the item already has one, it comes back as `placed`.
+- **Counted with no place and then put in one:** the line moves, so the item does not add up twice. Sent with no place when the item already has one, or was already counted in one (archived since, or no longer its place), it comes back as `placed`, with those places and their answers.
 
 **Locks.** It takes the lock per item of R7 for every item, in order and before any row, and then a share of the count. Closing holds the count: an answer is either in before the empty lines are written, or it finds them.
 

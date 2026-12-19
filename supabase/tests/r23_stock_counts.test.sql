@@ -520,6 +520,40 @@ select is(pg_temp.line(22, 6, null), 'false|-|missing', 'it is nowhere, so it wa
 select is(pg_temp.save(22, 1, pg_temp.ans(6, 'loose:40')), 'saved finished', 'the late answer');
 select is(pg_temp.total(22, 6), 'true|40|real', 'counts once');
 
+-- Already counted in a place that it no longer has: a second line, with no
+-- place, would add the same stock up twice.
+insert into public.stock_places (id, company_id, name, position) values (pg_temp.id('07aa', 3), pg_temp.id('00aa', 1), 'Estoque seco', 3);
+select pg_temp.leave(6, 1, now());
+select pg_temp.start(23, '2026-03-15');
+select is(pg_temp.save(23, 3, pg_temp.ans(6, 'loose:500')), 'saved', 'counted in a place');
+select is(pg_temp.rows_of($$update public.stock_places set archived_at = now() where id = pg_temp.id('07aa', 3)$$), 1, 'the place is archived');
+select is(pg_temp.save(23, null, pg_temp.ans(6, 'loose:500')), 'saved 6:placed', 'counted again with no place: asked');
+select is(pg_temp.total(23, 6), 'true|500|real', '500, not 1,000');
+select is(
+  public.save_count_lines(pg_temp.id('00aa', 1), pg_temp.id('08aa', 23), null, jsonb_build_array(pg_temp.ans(6, 'loose:500')))
+    -> 'conflicts' -> 0 -> 'places',
+  jsonb_build_array(jsonb_build_object('place_id', pg_temp.id('07aa', 3), 'answer', '{"loose": 500}'::jsonb)),
+  'and it says where, and how much');
+select is(pg_temp.finish(23), 1, 'closed');
+select is(pg_temp.total(23, 6), 'true|500|real', 'still 500');
+update public.stock_places set archived_at = null where id = pg_temp.id('07aa', 3);
+
+select pg_temp.start(24, '2026-03-16');
+select is(pg_temp.save(24, 3, pg_temp.ans(6, 'loose:500')), 'saved', 'counted in a place');
+select is(pg_temp.cancel(24), 1, 'the count is cancelled');
+select is(pg_temp.leave(6, 3, now()), 1, 'the item leaves the place');
+select is(pg_temp.rows_of($$update public.stock_counts set cancelled_at = null where id = pg_temp.id('08aa', 24)$$), 1, 'the count comes back');
+select is(pg_temp.save(24, null, pg_temp.ans(6, 'loose:500')), 'saved 6:placed', 'counted again with no place: asked');
+select is(pg_temp.finish(24), 1, 'closed');
+select is(pg_temp.total(24, 6), 'true|500|real', '500, not 1,000');
+
+select pg_temp.start(25, '2026-03-17');
+select is(pg_temp.save(25, 3, pg_temp.ans(6, 'loose:300')), 'saved', 'counted in a place');
+select is(pg_temp.finish(25), 1, 'closed');
+select is(pg_temp.leave(6, 3, now()), 1, 'the item leaves the place');
+select is(pg_temp.save(25, null, pg_temp.ans(6, 'loose:300')), 'saved finished 6:placed', 'a late answer with no place: asked');
+select is(pg_temp.total(25, 6), 'true|300|real', '300, not 600');
+
 -- The day.
 select is(pg_temp.rows_of($$update public.stock_counts set count_date = '2026-03-09' where id = pg_temp.id('08aa', 22)$$), 1, 'the day can be corrected');
 select throws_ok(

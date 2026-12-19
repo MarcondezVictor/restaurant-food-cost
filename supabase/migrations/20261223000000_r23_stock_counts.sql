@@ -654,7 +654,8 @@ $$;
 --   taken      there is no such count for this person; nothing was saved
 -- A conflict has the item, the `stored` answer and why it was not saved:
 --   changed    someone answered something else in the meantime
---   placed     it was sent with no place, and the item now has one
+--   placed     it was sent with no place, and the item has one now or was
+--              counted in one; `places` has them, each with its answer
 --   unit       the base unit of the item is another one now
 create function public.save_count_lines(
   company_id uuid,
@@ -678,6 +679,7 @@ declare
   own public.stock_count_lines%rowtype;
   unplaced public.stock_count_lines%rowtype;
   target uuid;
+  places jsonb;
   conflicts jsonb := '[]';
 begin
   if pg_catalog.jsonb_typeof(answers) is distinct from 'array' then
@@ -763,16 +765,36 @@ begin
       continue;
     end if;
 
-    if target is null and save_count_lines.place_id is null and exists (
-      select 1
-      from public.stock_place_items s
-      join public.stock_places p on p.id = s.place_id
-      where s.company_id = save_count_lines.company_id and s.item_id = sent_item
-        and s.removed_at is null and p.archived_at is null
-    ) then
-      conflicts := conflicts || pg_catalog.jsonb_build_object(
-        'item_id', sent_item, 'why', 'placed', 'stored', null);
-      continue;
+    -- A line with no place next to one that has a place would add the same
+    -- stock up twice. The lines of this count are looked at too: the place may
+    -- be archived by now, or the item may have left it.
+    if target is null and save_count_lines.place_id is null then
+      select pg_catalog.jsonb_agg(
+        pg_catalog.jsonb_build_object('place_id', p.id, 'answer', (
+          select pg_catalog.jsonb_object_agg(coalesce(a.package_id::text, 'loose'), a.quantity)
+          from public.stock_count_amounts a
+          where a.line_id = l.id and a.quantity is not null
+        ))
+        order by p.position, p.id
+      )
+      into places
+      from public.stock_places p
+      left join public.stock_count_lines l
+        on l.count_id = save_count_lines.count_id and l.item_id = sent_item
+        and l.place_id = p.id and l.removed_at is null
+      where p.company_id = save_count_lines.company_id
+        and (
+          l.id is not null
+          or p.archived_at is null and exists (
+            select 1 from public.stock_place_items s
+            where s.place_id = p.id and s.item_id = sent_item and s.removed_at is null
+          )
+        );
+      if places is not null then
+        conflicts := conflicts || pg_catalog.jsonb_build_object(
+          'item_id', sent_item, 'why', 'placed', 'stored', null, 'places', places);
+        continue;
+      end if;
     end if;
 
     -- A line that is new here puts the item in the place. Correcting one that
