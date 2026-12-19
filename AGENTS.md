@@ -69,6 +69,10 @@ docs/                   product.md, module-plan.md, adr/
 - Prices are **net**: line value minus line discount. Stored with 6 decimals, shown with 2.
 - Recipe cost uses the **last purchase** by date. Stock value uses the **weighted average** cost.
 - Loss and yield are their own fields, never hidden inside a conversion factor.
+- The cost of a purchase includes freight and taxes that are not recoverable, and takes out discounts of the whole invoice, shared among its lines (CPC 16, item 11; #69).
+- A closed count keeps the unit cost of each line from the moment it closed. A mistake found later is an adjustment with a reason, never an edit of the closed line (#70).
+- Food cost is computed for food, for beverage, and in total (#71). Consumed = opening + purchases − closing; sold = consumed − staff meals − courtesies ± transfers between kitchen and bar (#72).
+- Actual against theoretical usage is shown per ingredient, with both sides valued at the weighted average cost of the period (#73, #76).
 - Data status: `real`, `informed`, `simulated`, `missing`. The weakest status of any input propagates to the result; with no input, the result is `missing`. Code: [`lib/data-status.ts`](lib/data-status.ts) (`weakestStatus`), the Postgres enum `data_status` ([migration](supabase/migrations/20261129000000_r5_data_status.sql); `max()` is the weakest, aggregates use `coalesce(max(status), 'missing')`), and the badge [`components/ui/StatusBadge.tsx`](components/ui/StatusBadge.tsx) (Real, Informado, Estimado, Falta).
 - Service charge is out of scope and never mixed into sales.
 - Profit is never computed while a required fixed cost is missing.
