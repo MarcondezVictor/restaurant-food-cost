@@ -1,10 +1,10 @@
 # Items: ingredients and packages
 
-Owner: repository owner. Routes: `/empresa/[companyId]/insumos` (list) and `…/insumos/novo` (setup wizard). Registry id: `items.list`.
+Owner: repository owner. Routes: `/empresa/[companyId]/insumos` (list), `…/insumos/novo` (setup wizard), `…/insumos/[itemId]` (one item) and `…/insumos/arquivados`. Registry id: `items.list`.
 
 ## 0. Today
 
-Two tables with their rules in the database (R7), the conversion and cost rules as pure functions (R8), and two screens (R9): the list, with search, archive and undo, and the setup wizard. Changing a saved item comes with R10.
+Two tables with their rules in the database (R7), the conversion and cost rules as pure functions (R8), the list and the setup wizard (R9), and the screen of one item, where each answer is corrected or completed (R10).
 
 ## 1. Goal
 
@@ -26,6 +26,8 @@ The owner and the admin register each ingredient once, the way it arrives, is co
 
 An egg box with two levels takes 12 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
 
+To complete what is missing: tap it in the list, answer, done. One missing number takes 2 taps and 1 typed answer (`tests/e2e/item-changes.spec.ts`).
+
 ### The wizard
 
 - `wizard.ts` has the questions, their order, and what each answer changes. The next question is the first one still open, so the order is never stored. The server runs the same functions again on what it receives.
@@ -33,6 +35,14 @@ An egg box with two levels takes 12 taps and 3 typed answers from the list; `tes
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
 - **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
 - **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
+
+### Changing a saved item
+
+- **One answer, one update.** `changes.ts` says which columns each question fills. The update only finds the row while it still has the values the person saw, so nobody writes over a newer answer. The undo is the same update the other way round, with the same check.
+- **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
+- **The recipe unit** changes only while the item never had a package.
+- **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
+- **Not here:** changing which package is inside which, changing "Comprado" to "Feito na casa", and taking out a package after its "Desfazer" is gone. The way is to archive the item and register it again.
 
 ## 4. Data
 
@@ -50,7 +60,7 @@ Rules that later code must know:
 
 ### Saving at the same time
 
-A new package, a change of what is inside a package, and a change of the base unit all take the same lock per item before they look. If the package is saved first, the change of the base unit is refused. If the base unit changes first, the package is saved under the new unit. `create_item` creates both in one transaction, so it is not exposed to this; an action that adds a package to a saved item (R10) must check that the base unit is still the one the person saw.
+A new package, a change of what is inside a package, and a change of the base unit all take the same lock per item before they look. If the package is saved first, the change of the base unit is refused. If the base unit changes first, the package is saved under the new unit. `create_item` creates both in one transaction, so it is not exposed to this; `addPackage` checks the unit again after the package is in (see above).
 
 ### Cost rules
 
@@ -64,11 +74,12 @@ A new package, a change of what is inside a package, and a change of the base un
 
 ## 5. In and out of this stage
 
-In: tables, access, seed, cost rules, list, setup wizard.
-Out: prices and suppliers (E2), changing a saved item and archived items (R10), preparation recipes (R19).
+In: tables, access, seed, cost rules, list, setup wizard, changing a saved item, archived items.
+Out: prices and suppliers (E2), preparation recipes (R19).
 
 ## 6. Stories
 
 - [x] Task: migration, RLS, seed, pgTAP (R7).
 - [x] Task: conversion and cost rules, unit tests (R8).
 - [x] Owner and admin register, find, archive and restore an item (R9).
+- [x] Owner and admin correct one answer and complete what is missing (R10).

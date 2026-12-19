@@ -198,10 +198,9 @@ test("I-03. Não sei: saved empty, as missing, and marked in the list", async ()
 
   await page.getByRole("link", { name: "Ver a lista" }).click();
   const item = inList(page, "Alface");
-  await expect(item.getByText("Falta", { exact: true })).toBeVisible();
-  await expect(
-    item.getByText("quanto vem em 1 “Engradado” e a perda"),
-  ).toBeVisible();
+  await expect(item.getByText("Falta", { exact: true })).toHaveCount(2);
+  for (const label of ["quanto vem em 1 “Engradado”", "a perda"])
+    await expect(item.getByRole("link", { name: label })).toBeVisible();
   await expectNoSideScroll(page, "items-list");
 
   await page.getByLabel("Procurar pelo nome").fill("ALFÁCE");

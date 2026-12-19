@@ -1,27 +1,30 @@
 // Reads for the items module. Server only: every query runs with the user's
 // session and is filtered again by RLS.
 import { createClient } from "@/lib/supabase/server";
-import { fromRow, type ItemRow } from "./stored.ts";
-import { itemLine, joinWords, missingOf } from "./summary.ts";
+import { missingOf } from "./changes.ts";
+import { fromRow, type ItemRow, type StoredItem } from "./stored.ts";
+import { itemLine } from "./summary.ts";
 import type { ListedItem } from "./types.ts";
-import type { NewItem } from "./wizard.ts";
 
 const ITEM_COLUMNS = `
   id, name, kind, base_unit, unit_size, unit_size_unit, unit_size_status,
-  loss_percent, loss_status, count_package_id,
+  loss_percent, loss_status, count_package_id, archived_at,
   packages:item_packages!item_packages_item_fkey(
     id, name, quantity, quantity_status, of_package_id, archived_at
   )
 `;
 
-// Active items, by name.
-export async function getItems(companyId: string): Promise<ListedItem[]> {
+// Active or archived items, by name.
+export async function getItems(
+  companyId: string,
+  archived = false,
+): Promise<ListedItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("items")
     .select(ITEM_COLUMNS)
     .eq("company_id", companyId)
-    .is("archived_at", null)
+    .filter("archived_at", archived ? "not.is" : "is", null)
     .returns<ItemRow[]>();
 
   if (error) throw new Error(`items query failed: ${error.message}`);
@@ -33,7 +36,7 @@ export async function getItems(companyId: string): Promise<ListedItem[]> {
         id: item.id,
         name: item.name,
         line: itemLine(item),
-        missing: joinWords(missingOf(item)),
+        missing: missingOf(item),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -57,7 +60,7 @@ export async function getActiveNames(
 export async function getItem(
   companyId: string,
   itemId: string,
-): Promise<NewItem | null> {
+): Promise<StoredItem | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("items")

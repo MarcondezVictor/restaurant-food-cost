@@ -1,7 +1,7 @@
 // The wizard's draft, in the phone's storage: one per person and company.
 // Browser only. Storage can be full or turned off; then the answers last
 // only while the page is open, and nothing breaks.
-import { emptyAnswers, readAnswers, type Answers } from "./wizard.ts";
+import { emptyAnswers, readAnswers, readLoss, type Answers } from "./wizard.ts";
 
 const keyOf = (userId: string, companyId: string) =>
   `insumo-rascunho:1:${userId}:${companyId}`;
@@ -41,6 +41,41 @@ export function saveDraft(
   try {
     const key = keyOf(userId, companyId);
     if (answers) localStorage.setItem(key, JSON.stringify(answers));
+    else localStorage.removeItem(key);
+  } catch {
+    // See the note at the top.
+  }
+}
+
+// The two weights of a saved item's loss, kept while the person cleans the
+// product between one and the other.
+export type Weights = { before: string | null; after: string | null };
+
+const weighingKey = (userId: string, itemId: string) =>
+  `insumo-pesagem:1:${userId}:${itemId}`;
+
+export function loadWeights(userId: string, itemId: string): Weights | null {
+  try {
+    const text = localStorage.getItem(weighingKey(userId, itemId));
+    const loss = text === null ? null : readLoss(JSON.parse(text));
+    return loss?.how === "weigh"
+      ? { before: loss.before, after: loss.after }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// null erases them.
+export function saveWeights(
+  userId: string,
+  itemId: string,
+  weights: Weights | null,
+): void {
+  try {
+    const key = weighingKey(userId, itemId);
+    if (weights)
+      localStorage.setItem(key, JSON.stringify({ how: "weigh", ...weights }));
     else localStorage.removeItem(key);
   } catch {
     // See the note at the top.

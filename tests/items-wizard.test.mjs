@@ -5,8 +5,6 @@ import {
   answerLines,
   itemLine,
   itemSentences,
-  joinWords,
-  missingOf,
   packageSentences,
   questionOf,
 } from "../modules/items/summary.ts";
@@ -384,8 +382,16 @@ test("looked at, weighed or counted is real; said is informed; a guess is simula
     unitSize: { value: "50.000000", status: "real", unit: "g" },
     loss: { value: "0", status: "informed" },
     packages: [
-      { name: "Caixa", quantity: { value: "12.000000", status: "real" } },
-      { name: "Bandeja", quantity: { value: "30.000000", status: "real" } },
+      {
+        name: "Caixa",
+        quantity: { value: "12.000000", status: "real" },
+        inner: "Bandeja",
+      },
+      {
+        name: "Bandeja",
+        quantity: { value: "30.000000", status: "real" },
+        inner: null,
+      },
     ],
     countLevel: 1,
   });
@@ -432,12 +438,6 @@ test("“Não sei” is empty and missing, and the check says what is missing", 
     "Você conta em bandejas.",
     "Falta saber quanto vai para o lixo.",
   ]);
-  assert.equal(
-    joinWords(missingOf(built)),
-    "quanto vem em 1 bandeja e a perda",
-  );
-  // The size of one unit is optional: it never marks the item.
-  assert.deepEqual(missingOf(item(eggs({ unitSize: UNKNOWN }))), []);
 });
 
 test("the check of a complete item, and its line in the list", () => {

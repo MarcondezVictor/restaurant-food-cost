@@ -10,8 +10,14 @@ import {
   nounOf,
   oneOf,
 } from "./text.ts";
-import type { BaseUnit, ItemKind } from "./types.ts";
-import { toNewItem, type Answers, type NewItem, type Step } from "./wizard.ts";
+import type { BaseUnit, ItemKind, MeasureUnit } from "./types.ts";
+import {
+  toNewItem,
+  type Answers,
+  type NewItem,
+  type Step,
+  type StoredNumber,
+} from "./wizard.ts";
 
 export const KIND_LABELS: Record<ItemKind, string> = {
   purchased: "Comprado",
@@ -56,7 +62,7 @@ const BASE_ONE: Record<BaseUnit, string> = {
 // How much fits in a package, without the question mark: it is also what is
 // said when the answer is unknown. `inner` is null when the product itself
 // is inside.
-function quantityPhrase(
+export function quantityPhrase(
   outer: string,
   inner: string | null,
   baseUnit: BaseUnit,
@@ -73,6 +79,19 @@ function quantityPhrase(
   return noun
     ? `${noun.many} ${noun.plural} ${many} em ${one}`
     : `Dentro de ${one}, qual a quantidade de “${inner}”`;
+}
+
+// Where to find the number. `saved`: the item cannot go back to "Solto".
+export function quantityHint(
+  kind: ItemKind,
+  unit: MeasureUnit,
+  saved = false,
+): string {
+  if (unit === "un") return "Olhe na embalagem ou conte.";
+  if (kind === "prepared") return "Pese ou meça um cheio.";
+  return saved
+    ? "Olhe na embalagem ou pese."
+    : "Olhe na embalagem. Se muda toda vez, volte e escolha Solto.";
 }
 
 // The package a "dentro-0" or "quanto-0" step is about.
@@ -126,41 +145,48 @@ function lowerFirst(text: string): string {
   return text[0].toLowerCase() + text.slice(1);
 }
 
-// "1 caixa = 12 bandejas = 360 unidades." An unknown number breaks the
-// chain, and what is missing is said after it.
-export function packageSentences(item: NewItem): string[] {
-  const known: string[] = [];
-  const unknown: string[] = [];
-  let chain: string[] = [];
-  let total: Fraction | null = null;
+// "1 caixa = 12 bandejas = 360 unidades.", one sentence for each package
+// that is not inside another. An unknown number breaks the chain, and what
+// is missing is said after it.
+export function packageSentences(
+  item: Pick<NewItem, "packages" | "baseUnit" | "kind">,
+): string[] {
+  // Sets: two packages may hold the same one.
+  const known = new Set<string>();
+  const unknown = new Set<string>();
+  const held = new Set(item.packages.map((one) => one.inner));
 
-  function closeChain() {
-    if (chain.length > 0) known.push(`${chain.join(" = ")}.`);
-    chain = [];
-    total = null;
-  }
-
-  item.packages.forEach((one, i) => {
-    const inner = item.packages.at(i + 1)?.name ?? null;
-    const quantity =
-      one.quantity.value === null ? null : toFraction(one.quantity.value);
-    if (!quantity) {
-      closeChain();
-      const phrase = quantityPhrase(one.name, inner, item.baseUnit, item.kind);
-      unknown.push(
-        `Falta saber${inner && !nounOf(inner) ? ":" : ""} ${lowerFirst(phrase)}.`,
-      );
-      return;
+  for (const outer of item.packages.filter((one) => !held.has(one.name))) {
+    let chain: string[] = [];
+    let total: Fraction | null = null;
+    const closeChain = () => {
+      if (chain.length > 0) known.add(`${chain.join(" = ")}.`);
+      chain = [];
+      total = null;
+    };
+    let one: NewItem["packages"][number] | undefined = outer;
+    while (one) {
+      const { name, inner, quantity }: NewItem["packages"][number] = one;
+      const value = quantity.value === null ? null : toFraction(quantity.value);
+      if (value) {
+        if (chain.length === 0) chain = [`1 ${oneOf(name)}`];
+        total = total ? multiply(total, value) : value;
+        chain.push(
+          inner === null
+            ? formatAmount(total, item.baseUnit)
+            : countOf(total, inner),
+        );
+      } else {
+        closeChain();
+        const phrase = quantityPhrase(name, inner, item.baseUnit, item.kind);
+        unknown.add(
+          `Falta saber${inner && !nounOf(inner) ? ":" : ""} ${lowerFirst(phrase)}.`,
+        );
+      }
+      one = item.packages.find((other) => other.name === inner);
     }
-    if (chain.length === 0) chain = [`1 ${oneOf(one.name)}`];
-    total = total ? multiply(total, quantity) : quantity;
-    chain.push(
-      inner === null
-        ? formatAmount(total, item.baseUnit)
-        : countOf(total, inner),
-    );
-  });
-  closeChain();
+    closeChain();
+  }
   return [...known, ...unknown];
 }
 
@@ -193,23 +219,6 @@ export function itemSentences(item: NewItem): string[] {
   return sentences;
 }
 
-// What the list marks as missing. The size of one unit is optional, so it
-// never marks an item.
-export function missingOf(item: Pick<NewItem, "loss" | "packages">): string[] {
-  const missing = item.packages
-    .filter((one) => one.quantity.status === "missing")
-    .map((one) => `quanto vem em 1 ${oneOf(one.name)}`);
-  if (item.loss.status === "missing") missing.push("a perda");
-  return missing;
-}
-
-// "a perda", "a e b", "a, b e c".
-export function joinWords(words: readonly string[]): string {
-  return words.length < 2
-    ? words.join("")
-    : `${words.slice(0, -1).join(", ")} e ${words.at(-1)}`;
-}
-
 // The line under the name in the list.
 export function itemLine(
   item: Pick<NewItem, "kind" | "baseUnit" | "packages" | "countLevel">,
@@ -225,6 +234,44 @@ export function itemLine(
 // The option, and how "Corrigir" shows it.
 export const LOSS_UNKNOWN = "Sim, mas não sei quanto";
 
+// One number, as the answer to its question.
+export function sizeAnswer(size: NonNullable<NewItem["unitSize"]>): string {
+  if (size.value === null || size.unit === null) return "Não sei";
+  return withGuess(formatAmount(toFraction(size.value)!, size.unit), size);
+}
+
+export function quantityAnswer(
+  one: NewItem["packages"][number],
+  baseUnit: BaseUnit,
+): string {
+  if (one.quantity.value === null) return "Não sei";
+  const value = toFraction(one.quantity.value)!;
+  return withGuess(
+    one.inner === null
+      ? formatAmount(value, baseUnit)
+      : countOf(value, one.inner),
+    one.quantity,
+  );
+}
+
+export function lossAnswer(loss: NewItem["loss"], none: boolean): string {
+  if (loss.value === null) return LOSS_UNKNOWN;
+  return none
+    ? "Não, usa tudo"
+    : withGuess(`${formatNumber(toFraction(loss.value)!)}%`, loss);
+}
+
+function withGuess(answer: string, { status }: StoredNumber): string {
+  return status === "simulated" ? `${answer} (chute)` : answer;
+}
+
+// How it is counted, as an option of the question.
+export function countAnswer(
+  item: Pick<NewItem, "packages" | "countLevel" | "baseUnit">,
+): string {
+  return countedIn(item) ?? BASE_OPTIONS[item.baseUnit];
+}
+
 export type AnswerLine = { step: Step; question: string; answer: string };
 
 export function answerLines(a: Answers): AnswerLine[] {
@@ -232,48 +279,18 @@ export function answerLines(a: Answers): AnswerLine[] {
   if (!built.ok) return [];
   const item = built.value;
   const lines: AnswerLine[] = [];
-  const push = (step: Step, answer: string, guess = false) =>
-    lines.push({
-      step,
-      question: questionOf(a, step),
-      answer: guess ? `${answer} (chute)` : answer,
-    });
+  const push = (step: Step, answer: string) =>
+    lines.push({ step, question: questionOf(a, step), answer });
 
   push("nome", `${item.name} · ${KIND_LABELS[item.kind]}`);
   push("receita", RECIPE_LABELS[item.baseUnit]);
-  if (item.unitSize)
-    push(
-      "peso",
-      item.unitSize.value && item.unitSize.unit
-        ? formatAmount(toFraction(item.unitSize.value)!, item.unitSize.unit)
-        : "Não sei",
-      item.unitSize.status === "simulated",
-    );
+  if (item.unitSize) push("peso", sizeAnswer(item.unitSize));
   push("chegada", item.packages.at(0)?.name ?? LOOSE_LABELS[item.kind]);
-  item.packages.forEach(({ quantity }, i) => {
-    const inner = item.packages.at(i + 1)?.name ?? null;
-    const value = quantity.value === null ? null : toFraction(quantity.value);
-    push(`dentro-${i}`, inner ?? PRODUCT_ITSELF);
-    push(
-      `quanto-${i}`,
-      !value
-        ? "Não sei"
-        : inner === null
-          ? formatAmount(value, item.baseUnit)
-          : countOf(value, inner),
-      quantity.status === "simulated",
-    );
+  item.packages.forEach((one, i) => {
+    push(`dentro-${i}`, one.inner ?? PRODUCT_ITSELF);
+    push(`quanto-${i}`, quantityAnswer(one, item.baseUnit));
   });
-  if (a.packaged)
-    push("contagem", countedIn(item) ?? BASE_OPTIONS[item.baseUnit]);
-  push(
-    "perda",
-    item.loss.value === null
-      ? LOSS_UNKNOWN
-      : a.loss?.how === "none"
-        ? "Não, usa tudo"
-        : `${formatNumber(toFraction(item.loss.value)!)}%`,
-    item.loss.status === "simulated",
-  );
+  if (a.packaged) push("contagem", countAnswer(item));
+  push("perda", lossAnswer(item.loss, a.loss?.how === "none"));
   return lines;
 }

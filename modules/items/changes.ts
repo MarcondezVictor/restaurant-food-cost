@@ -1,0 +1,376 @@
+// Changing one answer of a saved item. Pure: only relative imports.
+//
+// An answer is one or more columns of one row, so saving it is one update,
+// and it can ask for the values the person saw ("write this only where that
+// is still there"). The undo is the same update the other way round.
+import { DATA_STATUSES } from "../../lib/data-status.ts";
+import { compare, toFraction } from "./fraction.ts";
+import type { StoredItem } from "./stored.ts";
+import {
+  countAnswer,
+  lossAnswer,
+  quantityAnswer,
+  quantityPhrase,
+  questionOf,
+  RECIPE_LABELS,
+  sizeAnswer,
+} from "./summary.ts";
+import { cleanName, formatNumber, oneOf } from "./text.ts";
+import type { BaseUnit, MeasureUnit } from "./types.ts";
+import {
+  checkItemName,
+  emptyAnswers,
+  readLoss,
+  readNumber,
+  SIZE_UNITS,
+  storeLoss,
+  storeNumber,
+  unitsInside,
+  type Answers,
+  type Checked,
+  type LossAnswer,
+  type NumberAnswer,
+  type Step,
+  type StoredNumber,
+} from "./wizard.ts";
+
+// The question, as in the address bar. "quanto-" carries the package id.
+export type Target =
+  "nome" | "receita" | "peso" | "contagem" | "perda" | `quanto-${string}`;
+
+// Column → value. Numbers are text, so no digit is lost.
+export type Columns = Record<string, string | null>;
+
+const COLUMNS: Record<string, readonly string[]> = {
+  nome: ["name"],
+  receita: ["base_unit", "unit_size", "unit_size_unit", "unit_size_status"],
+  peso: ["unit_size", "unit_size_unit", "unit_size_status"],
+  contagem: ["count_package_id"],
+  perda: ["loss_percent", "loss_status"],
+  quanto: ["quantity", "quantity_status"],
+};
+const NUMBERS = ["unit_size", "loss_percent", "quantity"];
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const fail = (message: string) => ({ ok: false, message }) as const;
+
+export const UNIT_LOCKED =
+  "Esse insumo já tem ou já teve embalagem, e os números dela foram ditos nessa medida. Para trocar, arquive este insumo e cadastre de novo.";
+const UNREADABLE = "Não deu para ler essa resposta. Responda de novo.";
+const GONE = "Essa pergunta não vale mais para este insumo.";
+
+export function readTarget(value: unknown): Target | null {
+  if (typeof value !== "string") return null;
+  if (value.startsWith("quanto-"))
+    return UUID.test(value.slice(7)) ? (value as Target) : null;
+  return Object.hasOwn(COLUMNS, value) && value !== "quanto"
+    ? (value as Target)
+    : null;
+}
+
+export function packageOf(target: Target): string | null {
+  return target.startsWith("quanto-") ? target.slice(7) : null;
+}
+
+const columnsOf = (target: Target) =>
+  COLUMNS[packageOf(target) ? "quanto" : target];
+
+// ---------------------------------------------------------------------------
+// What is stored now
+// ---------------------------------------------------------------------------
+
+const number = (column: string, { value, status }: StoredNumber): Columns => ({
+  [column]: value,
+  [column === "loss_percent" ? "loss_status" : `${column}_status`]: status,
+});
+
+// null when the question does not apply to the item.
+export function currentColumns(
+  item: StoredItem,
+  target: Target,
+): Columns | null {
+  const size: Columns = item.unitSize
+    ? {
+        ...number("unit_size", item.unitSize),
+        unit_size_unit: item.unitSize.unit,
+      }
+    : { unit_size: null, unit_size_unit: null, unit_size_status: null };
+  switch (target) {
+    case "nome":
+      return { name: item.name };
+    case "receita":
+      return { base_unit: item.baseUnit, ...size };
+    case "peso":
+      return item.unitSize && size;
+    case "contagem":
+      return item.packages.length > 0 || item.countPackageId
+        ? { count_package_id: item.countPackageId }
+        : null;
+    case "perda":
+      return number("loss_percent", item.loss);
+    default: {
+      const one = item.packages.find(({ id }) => id === packageOf(target));
+      return one ? number("quantity", one.quantity) : null;
+    }
+  }
+}
+
+// Columns sent by the phone: what the person saw, or what the undo brings
+// back. Rebuilt column by column; the database checks the ranges.
+export function readColumns(target: Target, value: unknown): Columns | null {
+  if (typeof value !== "object" || value === null) return null;
+  const sent = value as Record<string, unknown>;
+  const columns: Columns = {};
+  for (const column of columnsOf(target)) {
+    const one = sent[column];
+    if (one === null && column !== "name" && column !== "base_unit") {
+      columns[column] = null;
+      continue;
+    }
+    if (typeof one !== "string") return null;
+    const good = NUMBERS.includes(column)
+      ? /^\d{1,7}(\.\d{1,20})?$/.test(one)
+      : column.endsWith("_status")
+        ? (DATA_STATUSES as readonly string[]).includes(one)
+        : column === "count_package_id"
+          ? UUID.test(one)
+          : column === "name"
+            ? checkItemName(one, []).ok
+            : ["g", "ml", "un"].includes(one);
+    if (!good) return null;
+    columns[column] = one;
+  }
+  return columns;
+}
+
+// 12 and 12.000000 are the same answer.
+export function sameColumns(a: Columns, b: Columns): boolean {
+  return Object.keys(a).every((column) => {
+    const [one, other] = [a[column], b[column]];
+    if (!NUMBERS.includes(column) || !one || !other) return one === other;
+    const [x, y] = [toFraction(one), toFraction(other)];
+    return x !== null && y !== null && compare(x, y) === 0;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// From the answer to the columns, with the rules of the wizard
+// ---------------------------------------------------------------------------
+
+// `answer`: text for the name, a base unit, a package id (null: the base
+// unit), or the number and loss answers of the wizard.
+export function toColumns(
+  item: StoredItem,
+  target: Target,
+  answer: unknown,
+): Checked<Columns> {
+  const now = currentColumns(item, target);
+  if (!now) return fail(GONE);
+  const wanted = answerColumns(item, target, answer);
+  if (!wanted.ok) return wanted;
+  // Confirming the number that is there keeps how it was found out: 10% that
+  // came from the scale does not turn into 10% that someone said.
+  return isSameAnswer(now, wanted.value) ? { ok: true, value: now } : wanted;
+}
+
+function isSameAnswer(now: Columns, wanted: Columns): boolean {
+  const withoutStatus = (columns: Columns) =>
+    Object.fromEntries(
+      Object.entries(columns).map(([column, value]) => [
+        column,
+        column.endsWith("_status") ? String(value === "simulated") : value,
+      ]),
+    );
+  return sameColumns(withoutStatus(now), withoutStatus(wanted));
+}
+
+function answerColumns(
+  item: StoredItem,
+  target: Target,
+  answer: unknown,
+): Checked<Columns> {
+  switch (target) {
+    case "nome": {
+      const name = checkItemName(typeof answer === "string" ? answer : "", []);
+      return name.ok ? { ok: true, value: { name: name.value } } : name;
+    }
+    case "receita": {
+      if (answer !== "g" && answer !== "ml" && answer !== "un")
+        return fail(UNREADABLE);
+      if (answer === item.baseUnit)
+        return { ok: true, value: currentColumns(item, target)! };
+      if (item.unitLocked) return fail(UNIT_LOCKED);
+      const unit_size_status = answer === "un" ? "missing" : null;
+      return {
+        ok: true,
+        value: {
+          base_unit: answer,
+          unit_size: null,
+          unit_size_unit: null,
+          unit_size_status,
+        },
+      };
+    }
+    case "peso": {
+      const size = readNumber(answer);
+      const stored = storeNumber(size ?? null, SIZE_UNITS);
+      if (!stored.ok) return stored;
+      const unit = size?.known ? size.unit : null;
+      return {
+        ok: true,
+        value: {
+          ...number("unit_size", stored.value),
+          unit_size_unit:
+            unit === null ? null : unit === "g" || unit === "kg" ? "g" : "ml",
+        },
+      };
+    }
+    case "contagem": {
+      const known =
+        answer === null || item.packages.some(({ id }) => id === answer);
+      return known
+        ? { ok: true, value: { count_package_id: answer as string | null } }
+        : fail(GONE);
+    }
+    case "perda": {
+      const loss = storeLoss(readLoss(answer) ?? null);
+      return loss.ok
+        ? { ok: true, value: number("loss_percent", loss.value) }
+        : loss;
+    }
+    default: {
+      const one = item.packages.find(({ id }) => id === packageOf(target))!;
+      const units = unitsInside(item.baseUnit, one.inner !== null);
+      const stored = storeNumber(readNumber(answer) ?? null, units);
+      return stored.ok
+        ? { ok: true, value: number("quantity", stored.value) }
+        : stored;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The item screen
+// ---------------------------------------------------------------------------
+
+// Sentences and questions of summary.ts for a saved item.
+export function answersOf(item: StoredItem): Answers {
+  const { id, name, kind, baseUnit, unitSize, loss } = item;
+  return {
+    ...emptyAnswers(id),
+    name,
+    kind,
+    baseUnit,
+    unitSize: unitSize && numberBefore(unitSize, unitSize.unit ?? "g"),
+    loss: lossBefore(loss),
+  };
+}
+
+// The stored number as the person would type it. null when it is missing:
+// the field opens empty.
+export function numberBefore(
+  { value, status }: StoredNumber,
+  unit: MeasureUnit,
+): NumberAnswer | null {
+  return value === null
+    ? null
+    : {
+        known: true,
+        text: formatNumber(toFraction(value)!),
+        unit,
+        guess: status === "simulated",
+      };
+}
+
+function lossBefore({ value, status }: StoredNumber): LossAnswer {
+  if (value === null) return { how: "unknown" };
+  const text = formatNumber(toFraction(value)!);
+  return text === "0"
+    ? { how: "none" }
+    : { how: "percent", text, guess: status === "simulated" };
+}
+
+export function questionFor(item: StoredItem, target: Target): string {
+  const one = item.packages.find(({ id }) => id === packageOf(target));
+  return one
+    ? `${quantityPhrase(one.name, one.inner, item.baseUnit, item.kind)}?`
+    : questionOf(answersOf(item), target as Step);
+}
+
+export function answerFor(item: StoredItem, target: Target): string {
+  switch (target) {
+    case "nome":
+      return item.name;
+    case "receita":
+      return RECIPE_LABELS[item.baseUnit];
+    case "peso":
+      return item.unitSize ? sizeAnswer(item.unitSize) : "";
+    case "contagem":
+      return countAnswer(item);
+    case "perda":
+      return lossAnswer(item.loss, lossBefore(item.loss).how === "none");
+    default: {
+      const one = item.packages.find(({ id }) => id === packageOf(target));
+      return one ? quantityAnswer(one, item.baseUnit) : "";
+    }
+  }
+}
+
+// Every question that can be opened, in the order of the wizard.
+export function targetsOf(item: StoredItem): Target[] {
+  const all: Target[] = [
+    "nome",
+    "receita",
+    "peso",
+    ...item.packages.map(({ id }): Target => `quanto-${id}`),
+    "contagem",
+    "perda",
+  ];
+  return all.filter((target) => currentColumns(item, target) !== null);
+}
+
+// What the list marks as missing, each with its question. The size of one
+// unit is optional, so it never marks an item.
+export function missingOf(
+  item: StoredItem,
+): { target: Target; label: string }[] {
+  const missing: { target: Target; label: string }[] = item.packages
+    .filter((one) => one.quantity.status === "missing")
+    .map((one) => ({
+      target: `quanto-${one.id}`,
+      label: `quanto vem em 1 ${oneOf(one.name)}`,
+    }));
+  if (item.loss.status === "missing")
+    missing.push({ target: "perda", label: "a perda" });
+  return missing;
+}
+
+// ---------------------------------------------------------------------------
+// One more package
+// ---------------------------------------------------------------------------
+
+export type NewPackage = {
+  name: string;
+  // The package inside, or null for the product itself.
+  insideId: string | null;
+  quantity: StoredNumber;
+};
+
+export function unitChanged(baseUnit: BaseUnit): string {
+  return `A medida deste insumo mudou para “${RECIPE_LABELS[baseUnit]}” enquanto você respondia. A embalagem não entrou. Cadastre de novo na medida nova.`;
+}
+
+// The same package sent again, after the answer to the first try was lost.
+export function isSamePackage(
+  stored: StoredItem["packages"][number],
+  wanted: NewPackage,
+): boolean {
+  return (
+    cleanName(stored.name) === wanted.name &&
+    stored.innerId === wanted.insideId &&
+    sameColumns(
+      number("quantity", stored.quantity),
+      number("quantity", wanted.quantity),
+    )
+  );
+}
