@@ -35,6 +35,7 @@ Rules that later code must know:
 - **One row per supplier, item and package or loose unit**, archived included. Adding again what was taken out brings the same row back, with its invoice name, so its purchases keep one history.
 - **An item that is or was in the catalog keeps its recipe unit**, as with packages. The trigger takes the same lock per item as R7. `addProduct` also reads the unit again after writing, and takes the product out if it changed while the person was answering.
 - **Archiving an item, a package or a supplier changes nothing here.** The product stays, with a mark read from the item, and is not offered for new use. The screen of the item says so before a package is taken out (`soldInNotes`).
+- **The lines of an invoice point here** (`modules/purchases`), by company, supplier and product. The item, the package and `loose_unit` of a product never change, so a saved line keeps its meaning.
 - **The database accepts a house-made item;** the action refuses it.
 
 `items` does not import this module. The page of an item puts the two together ("Quem vende").

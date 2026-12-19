@@ -311,7 +311,8 @@ test("4d. preparation with a loss of its own", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 5. Quantity of a line (5a to 5d come with the purchase lines, R13)
+// 5. Quantity of a line (5a to 5c: tests/purchases-rules.test.mjs; 5d comes
+// with the count lines, R23)
 // ---------------------------------------------------------------------------
 
 test("5e. status kept on the line", () => {
@@ -538,9 +539,12 @@ test("every case of docs/unit-cases.md has a test here", () => {
   const cases = [
     ...read("../docs/unit-cases.md").matchAll(/^\| (\d[a-z])\. /gm),
   ];
-  const tests = read("./items-rules.test.mjs");
+  const tests =
+    read("./items-rules.test.mjs") +
+    read("./purchases-rules.test.mjs") +
+    read("./purchases-checks.test.mjs");
   const without = cases
     .map(([, id]) => id)
     .filter((id) => !tests.includes(`test("${id}. `));
-  assert.deepEqual(without, ["5a", "5b", "5c", "5d"]);
+  assert.deepEqual(without, ["5d"]);
 });

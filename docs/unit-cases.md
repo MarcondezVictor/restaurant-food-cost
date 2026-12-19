@@ -1,6 +1,6 @@
 # Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs), except 5a to 5d, which come with the purchase lines (R13). Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), and 5d comes with the count lines (R23). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -91,3 +91,22 @@ The last price is the weighted average of the purchases on the last date. The av
 | 6l. Only free goods                | 60 eggs, free, and no other purchase                                                   | —                                                           | last price: no value, `missing`; average R$ 0.00, `real`   |
 
 In 6k only the loss of the counted item is ignored (rule 6). The loss of the mushroom inside it stays.
+
+## 7. Purchase invoices
+
+The price is always net: value of the line minus its discount. Freight, charges and a discount on the whole invoice count in the sum and not in the price. An invoice adds up when lines + freight + charges − discount is the total, to the cent.
+
+Eggs come in a box of 360 un, last paid R$ 288.00 a box. The usual quantity is the median of the last 8 invoices.
+
+| Case                              | Input                                                                | Calculation                      | Expected                                                                           |
+| --------------------------------- | -------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| 7a. Net price                     | 2 boxes, R$ 576.00, line discount of R$ 14.40                        | 561.60 ÷ 720                     | R$ 0.78 each; `real`                                                               |
+| 7b. Discount on the whole invoice | 2 boxes, R$ 576.00, and R$ 57.60 off the invoice                     | 576.00 ÷ 720                     | R$ 0.80 each, not R$ 0.72; the invoice adds up to R$ 518.40                        |
+| 7c. Freight and charges           | 2 boxes, R$ 576.00, freight R$ 20.00, charges R$ 12.00               | 576.00 + 20.00 + 12.00           | adds up to R$ 608.00; still R$ 0.80 each                                           |
+| 7d. Invoice not checked           | 7a, saved "para conferir"                                            | 561.60 ÷ 720                     | R$ 0.78 each; `informed`                                                           |
+| 7e. One cent off                  | lines R$ 576.00, total R$ 576.01                                     | 576.00 − 576.01                  | R$ 0.01 missing; not checked                                                       |
+| 7f. Price jump                    | a box at R$ 331.20, and one at R$ 331.21                             | 331.20 ÷ 288.00 = 1.15           | the first is fine, the second is asked about; the same for R$ 244.80 and R$ 244.79 |
+| 7g. Price from another supplier   | eggs last paid R$ 0.80 each in a tray, now a box of 360 at R$ 360.00 | 360.00 ÷ 360 = 1.00; 1.00 ÷ 0.80 | 25% more per unit                                                                  |
+| 7h. Free goods                    | 1 box free, next to 2 paid                                           | —                                | no price question; counts in the quantity                                          |
+| 7i. Usual quantity                | earlier invoices of 2, 2, 3 and 2 boxes                              | median 2                         | 6 is fine, 7 is asked about; with 3 earlier invoices nothing is asked              |
+| 7j. Little came                   | usual 6 boxes                                                        | 6 ÷ 3 = 2                        | 2 is fine, 1 is asked about                                                        |
