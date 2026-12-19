@@ -28,6 +28,7 @@ import {
   isNumberTaken,
   lastTime,
   lineSummary,
+  pointedPhrase,
   pricePhrase,
   pricePhrases,
   quantityLabel,
@@ -369,6 +370,12 @@ test("the questions say both numbers", () => {
   assert.equal(
     said(price, null),
     "O preço de “Ovo” subiu 25%. Era R$ 288,00 cada caixa em 08/12, agora é R$ 360,00.",
+  );
+  const pointed = { lineId: id(11), why: "far", expected: null, price };
+  const eggs = typed(11, EGG, "1", "360.00");
+  assert.equal(
+    plain(pointedPhrase(pointed, eggs, BOX, history(null), TODAY)),
+    "O preço de “Ovo” subiu 25%. Era R$ 288,00 cada caixa em 08/12, agora é R$ 360,00. Confira essa linha.",
   );
   const perUnit = {
     ...price,

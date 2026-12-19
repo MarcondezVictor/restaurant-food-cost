@@ -55,13 +55,13 @@ Rules that later code must know:
 
 `reviewInvoice()` in `checks.ts` is pure and knows nothing about where the invoice came from, so the XML (R44) uses it too. It returns what it found, without sentences. The phone runs it to show; the server runs it again to decide `state` and `in_doubt`. Limits and examples: section 7 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
 
-| Check       | Asks when                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| Sum         | Any difference. Points to a line that is extra, has the decimal point or two digits wrong, or a far price |
-| Price       | More than 15% from the last purchase of the product, or of the item from anyone when the product has none |
-| Quantity    | More than 3 times or less than a third of the median of the last 8 invoices, from 4 invoices on           |
-| Same number | The supplier already has it. It cannot be saved                                                           |
-| Maybe same  | Same supplier, date and total, and one of the two has no number                                           |
+| Check       | Asks when                                                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sum         | Any difference. Points to a line that is extra, has the decimal point or two digits wrong, or a price that moved to the side of the difference: up when money is left over, down when it is missing. With no line to point to and money missing, it asks about a forgotten product or the freight |
+| Price       | More than 15% from the last purchase of the product, or of the item from anyone when the product has none                                                                                                                                                                                         |
+| Quantity    | More than 3 times or less than a third of the median of the last 8 invoices, from 4 invoices on                                                                                                                                                                                                   |
+| Same number | The supplier already has it. It cannot be saved                                                                                                                                                                                                                                                   |
+| Maybe same  | Same supplier, date and total, and one of the two has no number                                                                                                                                                                                                                                   |
 
 "Today" is the day in `America/Sao_Paulo`, one for every company for now.
 

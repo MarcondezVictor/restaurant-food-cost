@@ -288,13 +288,17 @@ export function pointedPhrase(
   pointed: Pointed,
   line: DraftLine,
   product: InvoiceProduct | undefined,
+  history: History,
+  today: string,
 ): string {
   const name = lineTitle(line, product);
+  if (pointed.price && product) {
+    const price = pricePhrases(pointed.price, product, history, today);
+    return `${price.title} ${price.line} Confira essa linha.`;
+  }
   switch (pointed.why) {
     case "extra":
       return `É o mesmo valor de “${name}”. Veio mesmo?`;
-    case "far":
-      return `O preço de “${name}” está bem diferente da última vez. Confira essa linha.`;
     default:
       return `“${name}” está com ${formatMoney(line.value)}. Não seria ${formatMoney(pointed.expected!)}?`;
   }

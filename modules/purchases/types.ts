@@ -78,9 +78,11 @@ export type History = {
 export type Pointed = {
   readonly lineId: string;
   // extra: worth exactly what is left over. decimal, swapped: typed wrong, and
-  // `expected` is the value that makes it match. far: far from the last price.
+  // `expected` is the value that makes it match. far: `price` moved to the
+  // side of the difference.
   readonly why: "extra" | "decimal" | "swapped" | "far";
   readonly expected: string | null;
+  readonly price: PriceQuestion | null;
 };
 
 export type PriceQuestion = {

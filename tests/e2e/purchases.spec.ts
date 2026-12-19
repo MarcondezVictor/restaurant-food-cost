@@ -293,6 +293,21 @@ test("N-05. The server decides: a repeated number, the id of a line, and a date 
     where company_id = '${N}' and number = '558'`);
 });
 
+test("N-05b. Money is missing and a price went up: the question is about what was forgotten", async () => {
+  await paper(ATACADO, "500");
+  await came("Ovo, caixa", "1", "400");
+  await check();
+  await expectMessage(page, "Faltam R$ 100,00.");
+  await expectMessage(page, "Ficou algum produto de fora? Ou o frete?");
+  await expect(button("Ver essa linha")).toHaveCount(0);
+  await expectMessage(page, "O preço de “Ovo” subiu 39%.");
+  await has("Era R$ 288,00 cada caixa em");
+  await expect(button("Está certo Ovo, caixa")).toBeVisible();
+  await page.goto(ATACADO);
+  await button("Começar de novo").click();
+  await asks("O que está escrito na nota?");
+});
+
 test("N-06. A price that jumped: asked, asked again after a change, and kept for checking", async () => {
   await paper(ATACADO, "126", "600");
   await came("Farinha, saco", "3", "126");
@@ -308,6 +323,8 @@ test("N-06. A price that jumped: asked, asked again after a change, and kept for
   await field("Valor da linha").fill("130");
   await button("Pronto").click();
   await expectMessage(page, "Sobraram R$ 4,00.");
+  await has("O preço de “Farinha” subiu 44%. Era R$ 30,00 cada saco em");
+  await has("agora é R$ 43,33. Confira essa linha.");
   await line();
   await field("Valor da linha").fill("126");
   await button("Pronto").click();

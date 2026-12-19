@@ -113,7 +113,13 @@ export function Check({
           {review.pointed.map((one) => (
             <div key={one.lineId} className="w-full">
               <p className="break-words">
-                {pointedPhrase(one, lineOf(one.lineId), productOf(one.lineId))}
+                {pointedPhrase(
+                  one,
+                  lineOf(one.lineId),
+                  productOf(one.lineId),
+                  history,
+                  today,
+                )}
               </p>
               <Button
                 variant="link"
