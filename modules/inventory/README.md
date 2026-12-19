@@ -1,6 +1,6 @@
 # Stock counts
 
-Owner: repository owner. Tables, rules and tests only; the screens come in the second PR of #67.
+Owner: repository owner. Route: `/empresa/[companyId]/estoque`. Registry id: `inventory.counts`.
 
 ## 1. Goal
 
@@ -55,7 +55,22 @@ Rules that later code must know:
 
 **Locks.** It takes the lock per item of R7 for every item, in order and before any row, and then a share of the count. Closing holds the count: an answer is either in before the empty lines are written, or it finds them.
 
-## 6. In and out of this stage
+## 6. Screens
+
+| Address              | What it is                                                             |
+| -------------------- | ---------------------------------------------------------------------- |
+| `estoque`            | The open count, the closed ones, and "Contar estoque"                  |
+| `estoque/contar`     | Which day the stock is from. With a count open, it goes straight to it |
+| `estoque/[countId]`  | The whole count, open or closed. Each question is a step (`?passo=`)   |
+| `estoque/canceladas` | Cancelled counts, to bring one back                                    |
+
+- **The whole count is one page** (`CountScreen`), with every place already loaded: walking between places and counting need no internet. Opening the page, creating a place and closing do.
+- **The draft** (`storage.ts`) is on the phone, one per person, company and count, written at every answer. It is sent when a place is done, on the way back to the places and before closing. An answer leaves the phone only when the server says that it was saved.
+- **What a place shows** comes from `groupsOf()` in `counting.ts`: what is saved, with the draft over it. It is the same list that closing writes down.
+- **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
+- **Conflicts** are asked one at a time, and never over the answer being typed.
+
+## 7. In and out of this stage
 
 In: places, counts by hand, closing, correcting, cancelling.
-Out: value of the stock (R24), food cost (R25), old counts (R26), halves of a package by eye.
+Out: unit costs stored at closing, and adjustments in place of corrections (#70), value of the stock (R24), food cost (R25), old counts (R26), halves of a package by eye.

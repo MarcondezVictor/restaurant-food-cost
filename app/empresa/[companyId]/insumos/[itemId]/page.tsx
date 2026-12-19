@@ -4,6 +4,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
 import { isUuid } from "@/modules/core/rules";
+import { isCounted } from "@/modules/inventory/queries";
 import { ItemScreen } from "@/modules/items/components/ItemScreen";
 import { getItem } from "@/modules/items/queries";
 import { LastPriceCard } from "@/modules/purchases/components/LastPriceCard";
@@ -23,12 +24,13 @@ export default async function ItemPage({
   if (!access.allowed) return <WrongRolePage companyId={companyId} />;
 
   const item = isUuid(itemId) ? await getItem(companyId, itemId) : null;
-  const [{ sellers, inCatalog }, last] = item
+  const [{ sellers, inCatalog }, last, counted] = item
     ? await Promise.all([
         getSellers(companyId, item.id),
         getLastPrice(companyId, item.id),
+        isCounted(companyId, item.id),
       ])
-    : [{ sellers: [], inCatalog: false }, null];
+    : [{ sellers: [], inCatalog: false }, null, false];
   const list = `/empresa/${companyId}/insumos`;
 
   // One ToastProvider around both: archiving the item turns one into the
@@ -39,7 +41,10 @@ export default async function ItemPage({
         <ItemScreen
           companyId={companyId}
           userId={access.user.id}
-          item={{ ...item, unitLocked: item.unitLocked || inCatalog }}
+          item={{
+            ...item,
+            unitLocked: item.unitLocked || inCatalog || counted,
+          }}
           packageNotes={soldInNotes(sellers)}
         >
           {item.kind === "purchased" && (

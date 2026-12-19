@@ -1,0 +1,552 @@
+"use server";
+
+// Server actions of the inventory module, in the AGENTS.md section 8 order:
+// validate input, check session and role, write and confirm, revalidate,
+// return a message in Portuguese. Arguments are unknown and validated from
+// scratch.
+import { revalidatePath } from "next/cache";
+import { checkModule } from "@/lib/modules/guard";
+import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/modules/core/rules";
+import { getLinkedItems } from "@/modules/items/queries";
+import { isSameName } from "@/modules/items/text";
+import { dayBefore, dayOf } from "@/modules/purchases/rules";
+import { formatDay } from "@/modules/purchases/text";
+import { readDraftAnswers } from "./counting.ts";
+import {
+  countNotCounted,
+  getCount,
+  getCountOfDay,
+  getLines,
+  getOpenCount,
+  getPlaces,
+} from "./queries.ts";
+import { outdatedPackages } from "./rules.ts";
+import { checkPlaceName, finishedMessage } from "./text.ts";
+import type {
+  CountAnswer,
+  CountConflict,
+  InventoryResult,
+  SaveCountResult,
+  StartResult,
+} from "./types.ts";
+
+const MODULE = "inventory.counts";
+const COMPANY_NOT_FOUND =
+  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
+const COUNT_NOT_FOUND = "Contagem não encontrada. Volte para a lista.";
+const PLACE_NOT_FOUND =
+  "Esse lugar não está mais na lista. Atualize a tela e confira.";
+const CANCELLED =
+  "Esta contagem foi cancelada. O que você contou continua neste celular.";
+const UNREADABLE =
+  "Não deu para ler o que você contou. Atualize a tela e tente de novo.";
+const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+
+const failed = (message: string) => ({ status: "error", message }) as const;
+const done = (message: string) => ({ status: "ok", message }) as const;
+
+// The whole company: an open count shows up on the home too.
+const revalidate = (companyId: string) =>
+  revalidatePath(`/empresa/${companyId}`, "layout");
+
+function readObject(input: unknown): Record<string, unknown> {
+  return typeof input === "object" && input !== null
+    ? (input as Record<string, unknown>)
+    : {};
+}
+
+const today = () => dayOf(new Date());
+const dayTaken = (date: string) =>
+  `Já existe uma contagem do fim de ${formatDay(date, today())}.`;
+const breaks = (
+  error: { message: string; code?: string } | null,
+  rule: string,
+) => Boolean(error?.message.includes(rule));
+
+// ---------------------------------------------------------------------------
+// The count
+// ---------------------------------------------------------------------------
+
+// Opens a count, or enters the one that is open already. Input: { companyId,
+// id, date }: the id comes from the phone, so sending it twice opens one.
+export async function startCount(input: unknown): Promise<StartResult> {
+  const { companyId, id, date } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(id)) return failed(UNREADABLE);
+  const day = today();
+  if (typeof date !== "string" || (date !== day && date !== dayBefore(day)))
+    return failed("O dia mudou. Atualize a tela e escolha de novo.");
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_counts")
+    .insert({ id, company_id: companyId, count_date: date })
+    .select("id");
+  if (error?.code === "23505") {
+    const open = await getOpenCount(companyId);
+    if (open)
+      return {
+        status: "ok",
+        id: open.id,
+        message:
+          open.id === id
+            ? null
+            : `Já tinha uma contagem aberta, do fim de ${formatDay(open.date, day)}. Você entrou nela.`,
+      };
+    const other = await getCountOfDay(companyId, date);
+    if (other) return { ...failed(dayTaken(date)), id: other };
+  }
+  if (error || data?.length !== 1) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return { status: "ok", id, message: null };
+}
+
+type Reply = {
+  result: "saved" | "cancelled" | "taken";
+  finished: boolean;
+  conflicts: {
+    item_id: string;
+    why: CountConflict["why"];
+    stored: Record<string, number> | null;
+    places?: { place_id: string; answer: Record<string, number> | null }[];
+  }[];
+};
+
+const toAnswer = (stored: Record<string, number> | null): CountAnswer | null =>
+  stored &&
+  Object.fromEntries(
+    Object.entries(stored).map(([key, value]) => [key, String(value)]),
+  );
+
+// Saves what was counted, one place at a time, and returns the whole count.
+// Input: { companyId, countId, answers }, with the answers in the order they
+// were given. Nothing to save only brings what the others counted.
+export async function saveCount(input: unknown): Promise<SaveCountResult> {
+  const { companyId, countId, answers: sent } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  const answers = readDraftAnswers(sent);
+  if (!answers) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const conflicts: CountConflict[] = [];
+  for (const placeId of new Set(answers.map((one) => one.placeId))) {
+    const { data: reply, error } = await supabase.rpc("save_count_lines", {
+      company_id: companyId,
+      count_id: countId,
+      place_id: placeId,
+      answers: answers
+        .filter((one) => one.placeId === placeId)
+        .map(({ itemId, unit, answer, seen }) => ({
+          item_id: itemId,
+          unit,
+          answer,
+          seen,
+        })),
+    });
+    const data = reply as Reply | null;
+    // What was saved before stays, and sending it again changes nothing.
+    if (error || !data) return failed(TRY_AGAIN);
+    if (data.result === "taken") return failed(COUNT_NOT_FOUND);
+    if (data.result === "cancelled") {
+      revalidate(companyId);
+      return failed(CANCELLED);
+    }
+    for (const one of data.conflicts)
+      conflicts.push({
+        itemId: one.item_id,
+        placeId,
+        why: one.why,
+        stored: toAnswer(one.stored),
+        places: (one.places ?? []).map((place) => ({
+          placeId: place.place_id,
+          answer: toAnswer(place.answer),
+        })),
+      });
+  }
+
+  const [count, lines] = await Promise.all([
+    getCount(companyId, countId),
+    getLines(companyId, countId),
+  ]);
+  if (!count) return failed(COUNT_NOT_FOUND);
+  revalidate(companyId);
+  if (count.cancelled) return failed(CANCELLED);
+  return { status: "ok", finished: count.finished, conflicts, lines };
+}
+
+// Input: { companyId, countId }. Closing one that is closed changes nothing.
+export async function finishCount(input: unknown): Promise<InventoryResult> {
+  const { companyId, countId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_counts")
+    .update({ finished_at: new Date().toISOString() })
+    .eq("id", countId)
+    .eq("company_id", companyId)
+    .is("cancelled_at", null)
+    .select("id");
+  if (breaks(error, "a count needs at least one answer"))
+    return failed("Conte pelo menos um insumo antes de terminar.");
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) {
+    const count = await getCount(companyId, countId);
+    return failed(count ? CANCELLED : COUNT_NOT_FOUND);
+  }
+
+  revalidate(companyId);
+  return done(finishedMessage(await countNotCounted(companyId, countId)));
+}
+
+// Input of both: { companyId, countId }. Each one is the undo of the other.
+export async function cancelCount(input: unknown): Promise<InventoryResult> {
+  return setCancelled(input, new Date().toISOString());
+}
+
+export async function restoreCount(input: unknown): Promise<InventoryResult> {
+  return setCancelled(input, null);
+}
+
+async function setCancelled(
+  input: unknown,
+  cancelledAt: string | null,
+): Promise<InventoryResult> {
+  const { companyId, countId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_counts")
+    .update({ cancelled_at: cancelledAt })
+    .eq("id", countId)
+    .eq("company_id", companyId)
+    .select("id");
+  if (breaks(error, "stock_counts_one_open_key"))
+    return failed("Termine a contagem aberta antes de trazer esta de volta.");
+  if (breaks(error, "stock_counts_one_per_day_key"))
+    return failed(
+      "Já existe outra contagem desse dia. Cancele a outra antes de trazer esta de volta.",
+    );
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) return failed(COUNT_NOT_FOUND);
+
+  revalidate(companyId);
+  return done(cancelledAt ? "Contagem cancelada." : "A contagem voltou.");
+}
+
+// Input: { companyId, countId, date, seen }. `seen`: the day on the screen.
+export async function changeDay(input: unknown): Promise<InventoryResult> {
+  const { companyId, countId, date, seen } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  if (!isDay(date)) return failed("Escolha um dia.");
+  if (date > today())
+    return failed("Esse dia ainda não chegou. Escolha hoje ou um dia antes.");
+  if (!isDay(seen)) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_counts")
+    .update({ count_date: date })
+    .eq("id", countId)
+    .eq("company_id", companyId)
+    .eq("count_date", seen)
+    .is("cancelled_at", null)
+    .select("id");
+  if (error?.code === "23505") return failed(dayTaken(date));
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) {
+    revalidate(companyId);
+    return failed("Alguém mudou esta contagem antes de você. Veja como ficou.");
+  }
+
+  revalidate(companyId);
+  return done(`Agora é do fim de ${formatDay(date, today())}.`);
+}
+
+// A day that exists, in the range of stock_counts.count_date.
+function isDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(+day) && day.toISOString().startsWith(value);
+}
+
+// Calculates one amount again, with the package of now. Input: { companyId,
+// countId, itemId, placeId, packageId, now }. `now` is the size that was on
+// the screen.
+export async function recalculateAmount(
+  input: unknown,
+): Promise<InventoryResult> {
+  const { companyId, countId, itemId, placeId, packageId, now } =
+    readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (
+    !isUuid(countId) ||
+    !isUuid(itemId) ||
+    !isUuid(packageId) ||
+    !(placeId === null || isUuid(placeId))
+  )
+    return failed(COUNT_NOT_FOUND);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const [count, lines, [item]] = await Promise.all([
+    getCount(companyId, countId),
+    getLines(companyId, countId),
+    getLinkedItems(companyId, itemId),
+  ]);
+  if (!count || count.cancelled || !item) return failed(COUNT_NOT_FOUND);
+  const line = lines.find(
+    (one) => one.itemId === itemId && one.placeId === placeId,
+  );
+  const amount = line?.amounts.find((one) => one.packageId === packageId);
+  const outdated = outdatedPackages(amount ? [amount] : [], item.packages).at(
+    0,
+  );
+  if (!amount || outdated?.now !== now) {
+    revalidate(companyId);
+    return failed(
+      "A embalagem mudou de novo, ou isso já foi atualizado. Veja como ficou.",
+    );
+  }
+
+  const supabase = await createClient();
+  let query = supabase
+    .from("stock_count_lines")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("count_id", countId)
+    .eq("item_id", itemId)
+    .is("removed_at", null);
+  query =
+    placeId === null
+      ? query.is("place_id", null)
+      : query.eq("place_id", placeId);
+  const { data: rows } = await query.returns<{ id: string }[]>();
+  // Writing the quantity, even the same one, makes the database calculate it.
+  const { data, error } = await supabase
+    .from("stock_count_amounts")
+    .update({ quantity: amount.quantity })
+    .eq("company_id", companyId)
+    .eq("line_id", rows?.[0]?.id ?? countId)
+    .eq("package_id", packageId)
+    .eq("quantity", amount.quantity)
+    .select("id");
+  if (error || data?.length !== 1) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return done("Contagem atualizada com a embalagem de hoje.");
+}
+
+// ---------------------------------------------------------------------------
+// Places
+// ---------------------------------------------------------------------------
+
+// A new place, at the end. One with the name of a place that was taken out
+// brings that one back, with what was in it. Input: { companyId, id, name }.
+export async function createPlace(input: unknown): Promise<StartResult> {
+  const { companyId, id, name: typed } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(id) || typeof typed !== "string") return failed(UNREADABLE);
+  const name = checkPlaceName(typed);
+  if (!name.ok) return failed(name.message);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const places = await getPlaces(companyId);
+  const same = places.filter((one) => isSameName(one.name, name.value));
+  const active = same.find((one) => !one.archived);
+  // This very one, with the answer lost on the way.
+  if (active?.id === id) return { status: "ok", id, message: null };
+  if (active) return failed(`Você já tem “${active.name}”.`);
+
+  const supabase = await createClient();
+  const old = same.at(0);
+  const { data, error } = old
+    ? await supabase
+        .from("stock_places")
+        .update({ archived_at: null })
+        .eq("id", old.id)
+        .eq("company_id", companyId)
+        .select("id")
+    : await supabase
+        .from("stock_places")
+        .insert({
+          id,
+          company_id: companyId,
+          name: name.value,
+          position: places.length + 1,
+        })
+        .select("id");
+  if (error?.code === "23505") return failed(`Você já tem “${name.value}”.`);
+  if (error || data?.length !== 1) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return {
+    status: "ok",
+    id: old?.id ?? id,
+    message: old ? `${old.name} voltou, com os insumos que tinha.` : null,
+  };
+}
+
+// Input: { companyId, placeId, name, seen }.
+export async function renamePlace(input: unknown): Promise<InventoryResult> {
+  const { companyId, placeId, name: typed, seen } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(placeId)) return failed(PLACE_NOT_FOUND);
+  if (typeof typed !== "string" || typeof seen !== "string")
+    return failed(UNREADABLE);
+  const name = checkPlaceName(typed);
+  if (!name.ok) return failed(name.message);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_places")
+    .update({ name: name.value })
+    .eq("id", placeId)
+    .eq("company_id", companyId)
+    .eq("name", seen)
+    .is("archived_at", null)
+    .select("id");
+  if (error?.code === "23505") return failed(`Você já tem “${name.value}”.`);
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) return failed(PLACE_NOT_FOUND);
+
+  revalidate(companyId);
+  return done(`Agora o nome é “${name.value}”.`);
+}
+
+// Input: { companyId, order }: every active place, in the new order.
+export async function orderPlaces(input: unknown): Promise<InventoryResult> {
+  const { companyId, order } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!Array.isArray(order) || order.length > 200 || !order.every(isUuid))
+    return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const active = (await getPlaces(companyId)).filter((one) => !one.archived);
+  if (
+    active.length !== order.length ||
+    !active.every((one) => order.includes(one.id))
+  ) {
+    revalidate(companyId);
+    return failed("Os lugares mudaram. Veja como ficou e tente de novo.");
+  }
+  const supabase = await createClient();
+  for (const [at, placeId] of order.entries()) {
+    const { data, error } = await supabase
+      .from("stock_places")
+      .update({ position: at + 1 })
+      .eq("id", placeId)
+      .eq("company_id", companyId)
+      .select("id");
+    // Half of it written is still an order, and the next one fixes it.
+    if (error || data?.length !== 1) return failed(TRY_AGAIN);
+  }
+
+  revalidate(companyId);
+  return done("Ordem nova salva.");
+}
+
+// Input of both: { companyId, placeId }. Each one is the undo of the other.
+export async function archivePlace(input: unknown): Promise<InventoryResult> {
+  return setArchived(input, new Date().toISOString());
+}
+
+export async function restorePlace(input: unknown): Promise<InventoryResult> {
+  return setArchived(input, null);
+}
+
+async function setArchived(
+  input: unknown,
+  archivedAt: string | null,
+): Promise<InventoryResult> {
+  const { companyId, placeId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(placeId)) return failed(PLACE_NOT_FOUND);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_places")
+    .update({ archived_at: archivedAt })
+    .eq("id", placeId)
+    .eq("company_id", companyId)
+    .select("name")
+    .returns<{ name: string }[]>();
+  if (error?.code === "23505")
+    return failed("Já existe outro lugar com esse nome.");
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) return failed(PLACE_NOT_FOUND);
+
+  revalidate(companyId);
+  return done(
+    archivedAt ? `${data[0].name} saiu da lista.` : `${data[0].name} voltou.`,
+  );
+}
+
+// An item that is not kept in a place any more, or the undo. In an open count
+// its answer there goes and comes back along. Input: { companyId, placeId,
+// itemId, isHere }.
+export async function keepInPlace(input: unknown): Promise<InventoryResult> {
+  const { companyId, placeId, itemId, isHere } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(placeId)) return failed(PLACE_NOT_FOUND);
+  if (!isUuid(itemId) || typeof isHere !== "boolean") return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_place_items")
+    .update({ removed_at: isHere ? null : new Date().toISOString() })
+    .eq("company_id", companyId)
+    .eq("place_id", placeId)
+    .eq("item_id", itemId)
+    .select(
+      "place:stock_places!stock_place_items_place_fkey(name), item:items!stock_place_items_item_fkey(name)",
+    )
+    .returns<{ place: { name: string }; item: { name: string } }[]>();
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) return failed(PLACE_NOT_FOUND);
+
+  revalidate(companyId);
+  const [{ place, item }] = data;
+  return done(
+    isHere
+      ? `${item.name} voltou para ${place.name}.`
+      : `${item.name} não fica mais em ${place.name}.`,
+  );
+}

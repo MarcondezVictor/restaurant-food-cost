@@ -93,6 +93,8 @@ export type LinkedItem = {
   // How the size of one unit was given; null when it is not known.
   readonly unitSizeUnit: "g" | "ml" | null;
   readonly unitSize: Item["unitSize"];
+  // The package it is counted in; null: in the base unit.
+  readonly countPackageId: string | null;
   readonly packages: readonly (ItemPackage & {
     readonly name: string;
     readonly archived: boolean;

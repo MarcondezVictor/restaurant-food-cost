@@ -4,10 +4,14 @@
 import type { MemberRole } from "../../modules/core/types.ts";
 
 export type ModuleId =
-  "core.invites" | "items.list" | "purchases.list" | "suppliers.list";
+  | "core.invites"
+  | "inventory.counts"
+  | "items.list"
+  | "purchases.list"
+  | "suppliers.list";
 
 // Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
-export type TabIcon = "home" | "purchases" | "items" | "team";
+export type TabIcon = "home" | "purchases" | "stock" | "items" | "team";
 
 export type ModuleEntry = {
   id: ModuleId;
@@ -36,6 +40,13 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "compras/fornecedores",
     roles: ["owner", "admin"],
     tab: null,
+  },
+  {
+    id: "inventory.counts",
+    name: "Estoque",
+    path: "estoque",
+    roles: ["owner", "admin"],
+    tab: { label: "Estoque", icon: "stock" },
   },
   {
     id: "items.list",
