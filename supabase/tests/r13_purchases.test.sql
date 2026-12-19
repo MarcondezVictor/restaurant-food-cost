@@ -326,6 +326,41 @@ select throws_ok(
   '23514', null, 'invoice number refused: ' || bad)
 from unnest(array['', '0123', '12-A', '1234567890', '00000000000000']) as bad;
 
+-- Money: up to 9,999,999.99, and NaN is not a number that can be saved. The
+-- message says that it was the limit of that column.
+select throws_ok(
+  format(
+    $$insert into public.purchases (company_id, supplier_id, invoice_date, total, %s) values (pg_temp.id('00aa', 1), pg_temp.id('03aa', 1), '2026-01-06', 10, %L)$$,
+    col, bad),
+  '23514', format('new row for relation "purchases" violates check constraint "purchases_%s_check"', col),
+  format('%s of an invoice: %s refused', col, bad))
+from unnest(array['freight', 'charges', 'discount']) as col, unnest(array['NaN', '10000000']) as bad;
+select throws_ok(
+  format($$insert into public.purchases (company_id, supplier_id, invoice_date, total) values (pg_temp.id('00aa', 1), pg_temp.id('03aa', 1), '2026-01-06', %L)$$, bad),
+  '23514', 'new row for relation "purchases" violates check constraint "purchases_total_check"',
+  format('total of an invoice: %s refused', bad))
+from unnest(array['NaN', '10000000']) as bad;
+select throws_ok(
+  format($$insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, description, value, discount) values (pg_temp.id('00aa', 1), pg_temp.id('05aa', 1), pg_temp.id('03aa', 1), 2, 'Outro', %L, %L)$$, value, discount),
+  '23514', format('new row for relation "purchase_lines" violates check constraint "purchase_lines_%s_check"', col),
+  format('%s of a line: %s refused', col, bad))
+from (values
+  ('value', 'NaN', 'NaN', '0'), ('value', '10000000', '10000000', '0'),
+  ('discount', 'NaN', '10', 'NaN'), ('discount', '10000000', '10', '10000000')
+) as t (col, bad, value, discount);
+select throws_ok(
+  $$update public.purchases set total = 'NaN' where id = pg_temp.id('05aa', 1)$$,
+  '23514', null, 'nor in a correction of an invoice');
+select throws_ok(
+  $$update public.purchase_lines set value = 'NaN' where id = pg_temp.id('06aa', 1)$$,
+  '23514', null, 'nor of a line');
+select throws_ok(
+  $$select pg_temp.save(19, null, 'NaN', jsonb_build_array(pg_temp.line(19, null, null, 'NaN')))$$,
+  '23514', null, 'nor through save_purchase, where NaN = NaN would add up');
+select lives_ok(
+  $$insert into public.purchases (company_id, supplier_id, invoice_date, total) values (pg_temp.id('00aa', 1), pg_temp.id('03aa', 1), '2026-01-06', 9999999.99)$$,
+  'the limit itself is accepted');
+
 -- ---------------------------------------------------------------------------
 -- Calculated by the database, never accepted
 -- ---------------------------------------------------------------------------
@@ -495,8 +530,22 @@ select throws_ok(
   $$select pg_temp.save(40, 4, 612, jsonb_build_array(pg_temp.line(40, 2, 2, 576), pg_temp.line(41, null, null, 36)))$$,
   '23514', null, 'the product of a line does not change');
 select throws_ok(
-  $$select pg_temp.save(40, 4, 612, '[]', jsonb_build_object('supplier_id', pg_temp.id('03aa', 2)))$$,
-  '23514', null, 'nor the supplier of an invoice');
+  $$select pg_temp.save(40, 4, 612, jsonb_build_array(pg_temp.line(41, null, null, 612)), jsonb_build_object('supplier_id', pg_temp.id('03aa', 2)))$$,
+  '23514', 'the supplier and the product of a line cannot change', 'nor the supplier of an invoice');
+
+-- No lines at all: cancelling is what takes everything out.
+select throws_ok(
+  format($$select pg_temp.save(46, null, 20, %s, '{"freight": "20"}')$$, none),
+  '23514', 'an invoice has at least one line', 'a new invoice, lines ' || none || ': refused')
+from unnest(array['null', $$'null'$$, $$'[]'$$]) as none;
+select is((select count(*) from public.purchases where id = pg_temp.id('05aa', 46)), 0::bigint, 'and nothing was saved');
+select throws_ok(
+  format($$select pg_temp.save(40, 4, 612, %s, '{"number": "4040", "state": "to_check"}')$$, none),
+  '23514', 'an invoice has at least one line', 'a correction, lines ' || none || ': refused')
+from unnest(array['null', $$'null'$$, $$'[]'$$]) as none;
+select is(
+  (select string_agg(position || ':' || value, ' ' order by position) from public.purchase_lines where purchase_id = pg_temp.id('05aa', 40) and removed_at is null),
+  '1:576.00 2:36.00', 'and its lines are still there');
 update public.item_packages set quantity = 12 where id = pg_temp.id('02aa', 2);
 
 -- ---------------------------------------------------------------------------

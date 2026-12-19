@@ -10,16 +10,18 @@
 
 create type public.purchase_state as enum ('checked', 'to_check');
 
+-- Money has the limit of readMoney() in modules/purchases/rules.ts. The upper
+-- limit also refuses NaN, which Postgres puts above every number, as in R7.
 create table public.purchases (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies (id),
   supplier_id uuid not null,
   invoice_date date not null check (invoice_date >= '2000-01-01'),
   number text check (number ~ '^[1-9][0-9]{0,8}$'),
-  total numeric(12, 2) not null check (total > 0),
-  freight numeric(12, 2) not null default 0 check (freight >= 0),
-  charges numeric(12, 2) not null default 0 check (charges >= 0),
-  discount numeric(12, 2) not null default 0 check (discount >= 0),
+  total numeric(12, 2) not null check (total > 0 and total <= 9999999.99),
+  freight numeric(12, 2) not null default 0 check (freight between 0 and 9999999.99),
+  charges numeric(12, 2) not null default 0 check (charges between 0 and 9999999.99),
+  discount numeric(12, 2) not null default 0 check (discount between 0 and 9999999.99),
   state public.purchase_state not null default 'to_check',
   repeat_confirmed boolean not null default false,
   version integer not null default 1,
@@ -65,8 +67,8 @@ create table public.purchase_lines (
     check (char_length(btrim(description)) >= 1 and char_length(description) <= 120),
   quantity numeric
     check (quantity > 0 and quantity <= 10000000 and quantity = round(quantity, 6)),
-  value numeric(12, 2) not null check (value >= 0),
-  discount numeric(12, 2) not null default 0 check (discount >= 0),
+  value numeric(12, 2) not null check (value between 0 and 9999999.99),
+  discount numeric(12, 2) not null default 0 check (discount between 0 and 9999999.99),
   net_total numeric(12, 2) not null generated always as (value - discount) stored,
   base_quantity numeric check (base_quantity > 0),
   base_quantity_status public.data_status,
@@ -413,7 +415,8 @@ with check (access.has_role(company_id, 'owner', 'admin'));
 -- seen_version: null for a new invoice; for a correction, the version that was
 -- on the screen.
 -- purchase: the columns of purchases. lines: all of them, in order, each with
--- its own id. What the database calculates is ignored if it is sent.
+-- its own id, and at least one: cancelling is what takes everything out. What
+-- the database calculates is ignored if it is sent.
 --
 -- Returns what happened:
 --   created    saved now
@@ -441,6 +444,9 @@ declare
   stored public.purchases%rowtype;
   bought uuid;
 begin
+  if lines is null or lines in ('null', '[]') then
+    raise exception using errcode = 'check_violation', message = 'an invoice has at least one line';
+  end if;
   if pg_catalog.jsonb_array_length(lines) > 200 then
     raise exception using errcode = 'check_violation', message = 'too many lines';
   end if;

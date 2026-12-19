@@ -31,6 +31,7 @@ Rules that later code must know:
 - **`checked` is proved by the database**: the sum matches to the cent and no line is in doubt. The taps on "Está certo" are the word of the person.
 - **A line `in_doubt` does not count as a price**, nor in the history that the checks use: a line the sum points to, or one with a price or quantity question with no answer. The previous price stays. Stock and food cost have to decide what they do with it (R24, R25).
 - **The other lines of an invoice "para conferir" count**, as `informed`. In a checked one they are `real`.
+- **An invoice is saved with at least one line.** Cancelling is what takes everything out.
 - **The number is unique per supplier** among invoices that are not cancelled.
 - **The supplier of an invoice and the product of a line never change.** The wrong supplier: cancel it and enter it again.
 
