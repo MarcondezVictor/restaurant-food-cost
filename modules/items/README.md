@@ -41,6 +41,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 - **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. From a supplier, the wizard keeps another one, per supplier (`origin` in `ItemWizard.tsx`). The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
 - **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
+- **"Vendo do jeito que chega"** (soda, beer, water; only for what is bought) is one answer that fills in three: by the unit, nothing thrown away, and the weight of one left unknown, so neither the weight nor the loss is asked. It lives in the draft (`resale`). The item is stored like any other one in `un`, and its screen says "Por unidade".
 - **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
 
 ### Changing a saved item

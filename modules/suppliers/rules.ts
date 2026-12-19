@@ -4,6 +4,7 @@ import type { StoredItem } from "../items/stored.ts";
 import { quantityAnswer } from "../items/summary.ts";
 import { cleanName, lowerFirst, oneOf } from "../items/text.ts";
 import type { BaseUnit, LinkedItem } from "../items/types.ts";
+import type { Answers } from "../items/wizard.ts";
 import type { Product, SupplierItemRow, Way } from "./types.ts";
 
 type Checked<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -63,6 +64,21 @@ export function looseUnits(item: Sized): BaseUnit[] {
 
 export const isSameWay = (a: Way, b: Way) =>
   a.packageId === b.packageId && a.looseUnit === b.looseUnit;
+
+// How a new item arrives, from the answers of the wizard: the outer package, or
+// loose. null: only the person knows. Something used by the unit may be sold by
+// the unit or by weight; what is sold as it arrives is not weighed.
+export function wayOfNew(
+  answers: Pick<Answers, "baseUnit" | "resale">,
+  item: Pick<StoredItem, "packages">,
+): Way | null {
+  // From the outside in (stored.ts).
+  const outer = item.packages.at(0);
+  if (outer) return { packageId: outer.id, looseUnit: null };
+  const { baseUnit, resale } = answers;
+  if (baseUnit === null || (baseUnit === "un" && !resale)) return null;
+  return { packageId: null, looseUnit: baseUnit };
+}
 
 // What is missing to turn what is bought into what the recipe uses.
 export function missingSize(

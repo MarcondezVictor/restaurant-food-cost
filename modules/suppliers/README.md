@@ -18,7 +18,8 @@ The owner and the admin say once who sells what, and how it arrives. The invoice
 
 "Colocar produto", the ingredient, how it arrives: 3 taps and nothing typed (`tests/e2e/suppliers.spec.ts` counts them). The name on the invoice comes later and is optional.
 
-- **A new ingredient or package on the way** uses the questions of `modules/items`, under the address of the supplier, and comes back with it picked. The wizard keeps one draft per supplier on the phone, apart from the one of the "Insumos" tab.
+- **A new ingredient on the way** uses the wizard of `modules/items`, under the address of the supplier. "Está certo" saves it and puts it in the list, in the outer package that was just described (`saveNewProduct`). "Como ele chega?" is asked only when nobody but the person knows: loose and used by the unit, it may be sold by the unit or by the kilo. It is also where a product that failed lands, with the reason. "Desfazer" takes it out of the list and keeps the ingredient.
+- **A new package on the way** uses the same questions as the item screen, and "Desfazer" takes out both. The wizard keeps one draft per supplier on the phone, apart from the one of the "Insumos" tab.
 - **One `ToastProvider`** in `compras/layout.tsx`: adding or taking out ends on another screen, and "Desfazer" goes along.
 
 ## 4. Data

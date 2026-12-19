@@ -184,6 +184,7 @@ function WhichItem({
       back={{ label: "Voltar", href: supplierPath }}
       screen="insumo"
     >
+      <p className="text-muted">Toque no insumo que esse fornecedor vende.</p>
       {items.length > 0 && <SearchField value={search} onChange={setSearch} />}
       {unknown && (
         <p role="status" className="text-muted">

@@ -11,6 +11,7 @@ import {
   productLine,
   productsLine,
   toProduct,
+  wayOfNew,
   waysOf,
 } from "../modules/suppliers/rules.ts";
 
@@ -136,6 +137,24 @@ test("an archived package is not offered, even while the item still counts in it
     waysOf(item, []).map((one) => one.label),
     ["Solto, por unidade", "Solto, por quilo"],
   );
+});
+
+test("a new item arrives in its outer package, and only a real doubt is asked", () => {
+  const boxed = eggs([
+    pack("tray", "Bandeja", 30),
+    pack("box", "Caixa", 12, "tray"),
+  ]);
+  assert.deepEqual(wayOfNew({ baseUnit: "un", resale: false }, boxed), {
+    packageId: "box",
+    looseUnit: null,
+  });
+  const loose = (baseUnit, resale = false) =>
+    wayOfNew({ baseUnit, resale }, eggs([]));
+  assert.deepEqual(loose("g"), { packageId: null, looseUnit: "g" });
+  assert.deepEqual(loose("ml"), { packageId: null, looseUnit: "ml" });
+  // Bananas: by the unit or by the kilo? A can: by the unit.
+  assert.equal(loose("un"), null);
+  assert.deepEqual(loose("un", true), { packageId: null, looseUnit: "un" });
 });
 
 const linked = {

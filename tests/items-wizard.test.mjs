@@ -23,6 +23,7 @@ import {
   answerLoss,
   answerPackage,
   answerQuantity,
+  answerResale,
   checkItemName,
   checkPackageName,
   checkPercent,
@@ -194,7 +195,7 @@ test("the questions of an egg box, in order", () => {
   ask(answerLoss(a, "none"));
   assert.deepEqual(asked, [
     [1, "Que insumo é esse?"],
-    [2, "Como ele vai na receita?"],
+    [2, "Como você usa?"],
     [2, "Quanto pesa uma unidade?"],
     [3, "Como ele chega?"],
     [3, "O que vem dentro de 1 caixa?"],
@@ -308,6 +309,89 @@ test("bought or made in house: only the loss is asked again", () => {
   const made = answerKind(a, "prepared");
   assert.equal(nextStep(made), "perda");
   assert.deepEqual({ ...made, kind: a.kind, loss: a.loss }, a);
+});
+
+// A pack of 12 cans, sold as it arrives.
+function soda(change = {}) {
+  let a = answerResale({ ...emptyAnswers(ID), name: "Refrigerante" });
+  a = answerPackage(a, "Fardo");
+  a = answerInside(a, 0, null);
+  a = answerQuantity(a, 0, typed("12"));
+  return { ...a, count: "base", ...change };
+}
+
+test("sold as it arrives: no weight, no loss, and both filled in", () => {
+  const a = answerResale({ ...emptyAnswers(ID), name: "Refrigerante" });
+  assert.equal(nextStep(a), "chegada");
+  assert.equal(previousStep(a, "chegada"), "receita");
+  assert.equal(nextStep(soda()), "conferir");
+  assert.equal(previousStep(soda(), "conferir"), "contagem");
+  for (const step of ["peso", "perda"])
+    assert.equal(openStep(soda(), step), "conferir");
+
+  const built = item(soda());
+  assert.equal(built.baseUnit, "un");
+  assert.deepEqual(built.unitSize, {
+    value: null,
+    status: "missing",
+    unit: null,
+  });
+  assert.deepEqual(built.loss, { value: "0", status: "informed" });
+  assert.ok(!itemSentences(built).join().includes("pesa"));
+  assert.deepEqual(
+    answerLines(soda()).map((line) => line.step),
+    ["nome", "receita", "chegada", "dentro-0", "quanto-0", "contagem"],
+  );
+  assert.equal(answerLines(soda())[1].answer, "Vendo do jeito que chega");
+});
+
+test("changing the answer leaves nothing of the one before", () => {
+  // By the unit again: the weight and the loss are asked, the pack stays.
+  const byUnit = answerBaseUnit(soda(), "un");
+  assert.deepEqual(
+    [byUnit.resale, byUnit.unitSize, byUnit.loss],
+    [false, null, null],
+  );
+  assert.equal(nextStep(byUnit), "peso");
+  assert.equal(byUnit.levels[0].quantity.text, "12");
+
+  // By weight: the 12 was said in units.
+  const byWeight = answerBaseUnit(soda(), "g");
+  assert.deepEqual(
+    [byWeight.resale, byWeight.unitSize, byWeight.loss],
+    [false, null, null],
+  );
+  assert.equal(nextStep(byWeight), "quanto-0");
+
+  // The other way round: the weight of one egg and its loss go away.
+  const a = answerResale(eggs({ loss: { how: "unknown" } }));
+  assert.deepEqual(a.unitSize, { known: false });
+  assert.deepEqual(a.loss, { how: "none" });
+  assert.equal(nextStep(a), "conferir");
+  assert.deepEqual(answerResale(a), a);
+
+  // Made in house is never sold as it arrives.
+  const house = answerKind(soda(), "prepared");
+  assert.deepEqual(
+    [house.resale, house.baseUnit, house.unitSize, house.loss],
+    [false, null, null, null],
+  );
+  assert.equal(nextStep(house), "receita");
+});
+
+test("a draft from before the resale answer still opens, and a mixed one does not", () => {
+  const old = eggs();
+  delete old.resale;
+  assert.deepEqual(readAnswers(old), eggs());
+  assert.deepEqual(readAnswers(soda()), soda());
+  for (const change of [
+    { kind: "prepared" },
+    { baseUnit: "g" },
+    { unitSize: typed("50", "g") },
+    { unitSize: null },
+    { loss: { how: "unknown" } },
+  ])
+    assert.equal(readAnswers(soda(change)), null);
 });
 
 test("two weights with a dot: one decimal makes the other a decimal", () => {

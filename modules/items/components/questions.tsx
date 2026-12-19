@@ -57,7 +57,11 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
         >
           {option.label}
           {option.line && (
-            <span className="text-caption text-muted">{option.line}</span>
+            <span
+              className={`text-caption ${option.picked ? "font-normal" : "text-muted"}`}
+            >
+              {option.line}
+            </span>
           )}
         </button>
       ))}

@@ -138,7 +138,7 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
   // The question has the whole screen.
   await expect(tabBar(page)).toBeHidden();
   await type(page, "Nome", "  Ovo   branco ");
-  await asks(page, "Como ele vai na receita?");
+  await asks(page, "Como você usa?");
   await pick(page, "Por unidade");
   await asks(page, "Quanto pesa uma unidade?");
   await pick(page, "Não sei");
@@ -482,4 +482,62 @@ test("I-12. Weighing: the first weight survives closing the page, and dots are r
   await asks(page, "Depois de pronto, vai alguma parte para o lixo?");
   await pick(page, "Não, usa tudo");
   await asks(page, "Confira: Carne");
+});
+
+test("I-13. Sold as it arrives: no weight and no loss asked, and changing it leaves nothing behind", async () => {
+  const { page } = phones.dono;
+  const RESALE = "Vendo do jeito que chega lata, garrafa";
+  await page.goto(NEW);
+  await pick(page, "Começar de novo");
+  // What is made in the house is not resold.
+  await page.getByLabel("Nome", { exact: true }).fill("Refrigerante");
+  await page.getByRole("radio", { name: "Feito na casa" }).check();
+  await pick(page, "Continuar");
+  await asks(page, "Como você usa?");
+  await expect(option(page, "Por unidade")).toBeVisible();
+  await expect(option(page, RESALE)).toHaveCount(0);
+  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await page.getByRole("radio", { name: "Comprado" }).check();
+  await pick(page, "Continuar");
+
+  // By the unit with a weight, then back and changed.
+  await pick(page, "Por unidade");
+  await type(page, "Peso ou volume de 1 unidade", "350");
+  await asks(page, "Como ele chega?");
+  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await asks(page, "Quanto pesa uma unidade?");
+  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await pick(page, RESALE);
+  await asks(page, "Como ele chega?");
+  await pick(page, "Fardo");
+  await pick(page, "O produto direto");
+  await type(page, "Quantidade", "12");
+  await pick(page, "Unidade");
+  await asks(page, "Confira: Refrigerante");
+  await expect(page.getByText("1 fardo = 12 unidades.")).toBeVisible();
+
+  // "Corrigir" has no weight and no loss.
+  await pick(page, "Corrigir");
+  const answers = page.getByRole("list", { name: "Respostas" });
+  await expect(answers).toContainText("Vendo do jeito que chega");
+  await expect(answers).not.toContainText("Quanto pesa uma unidade?");
+  await expect(answers).not.toContainText("lixo");
+  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await pick(page, "Está certo");
+  await expectMessage(page, "“Refrigerante” cadastrado.");
+  expect(stored("Refrigerante")).toEqual(["active|un|0|informed|1|-"]);
+  expect(
+    query(
+      `select coalesce(unit_size::text, '-'), unit_size_status from public.items where company_id = '${V}' and name = 'Refrigerante'`,
+    ),
+  ).toEqual(["-|missing"]);
+
+  await page.getByRole("link", { name: "Ver a lista" }).click();
+  await expect(inList(page, "Refrigerante").getByText("Falta")).toHaveCount(0);
+  await inList(page, "Refrigerante").getByRole("link").click();
+  await asks(page, "Refrigerante");
+  await expect(
+    option(page, "Peso de 1 unidade Só precisa se você compra por quilo"),
+  ).toBeVisible();
+  await expectNoSideScroll(page, "resale item");
 });
