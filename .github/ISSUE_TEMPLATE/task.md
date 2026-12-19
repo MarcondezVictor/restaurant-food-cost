@@ -1,6 +1,6 @@
 ---
 name: Task
-about: One issue = one PR
+about: A screen, a feature or a risky change (small changes need no issue)
 title: "[<module>] <short action>"
 labels: ""
 ---
@@ -11,11 +11,5 @@ The story, in short sentences.
 
 ## Done when
 
-- [ ] Verifiable criterion 1
-- [ ] Who cannot, cannot
-- [ ] Tests cover both cases
-- [ ] `npm run verify` and `npx supabase test db` pass
-
-## Module
-
-mod:<id> · Plan: #<plan PR> · Depends on: #<issue>
+- [ ] Verifiable criterion
+- [ ] Who cannot, cannot (if it touches access)

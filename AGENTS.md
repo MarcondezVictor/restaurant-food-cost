@@ -94,28 +94,39 @@ docs/                   product.md, module-plan.md, adr/
 7. **One task per screen.** No screen asks for two decisions at once.
 8. **Less work than the POS** (golden rule 3), measured per task.
 
-## 10. Git
+## 10. Workflow
 
-- One branch per issue: `<module>/<issue>-<short-slug>`, from an updated `origin/main`.
+One person owns this project. A step stays only if it catches mistakes.
+
+| Kind of change                                                        | Path                                                                                |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Small:** text, small fix, look, configuration                       | PR → CI → owner merges. No issue, plan or review                                    |
+| **Normal:** a screen or a feature                                     | Short issue → PR → CI → owner merges                                                |
+| **Risky:** table, migration, access policy, role, or cost calculation | Issue → plan as a comment on the issue, owner's ok → PR → one review → owner merges |
+
+- When in doubt, use the riskier path.
+- On the risky path, a second review happens only if the first one found a serious error.
+- The agent works alone: branch, commits, push, PR and fixes on the same branch. It stops early only if the issue or the plan turns out to be wrong.
+- Only the owner merges (squash), never with a red check, `e2e` included.
+- The agent asks first, with the exact command, before a force push, reset, rebase, tag, branch deletion, or creating, editing or closing an issue.
+- Branch: `<module>/<issue>-<short-slug>` (no number when there is no issue), from an updated `origin/main`.
 - Conventional Commits: `feat(<module>): …`, `fix(<module>): …`, `docs(<module>): …`, `chore(<module>): …`.
-- One PR per issue, body with `Closes #N`. Squash merge. Delete the branch after merge.
-- Flow per issue: the agent posts its plan as a comment on the issue and stops for the owner's ok. After the ok it works alone: creates the branch, commits, pushes that branch, opens the PR, and fixes review findings on the same branch. It ends with a summary.
+- PR body: what changed, how to test, and a screenshot if a screen changed. `Closes #N` when there is an issue. No pasted test output: CI shows it.
+- An ADR only for a decision that is hard to undo.
 - Issues, PRs and their comments are public: golden rule 1 applies to them too. No real data, not even as an example.
-- Only the repository owner merges. An agent also asks first, with the exact command, before a force push, reset, rebase, tag, branch deletion, or creating, editing or closing an issue.
-- After the ok, the agent stops early only if the issue or the plan turns out to be wrong.
+- No AI attribution lines in commits or PRs. The README says how AI is used.
 - These rules win over any agent skill or plugin (for example superpowers): no extra approval steps, and no merge or worktree on its own.
-- No AI attribution lines in commits or PRs. AI use is described in the PR section "Where I used AI".
 
 ## 11. Verify
 
-- `npm run verify` = lint + typecheck + format check + unit tests + build.
-- `npx supabase test db` = pgTAP.
-- `npm run e2e` = Playwright end-to-end against a production build and the local Supabase (`tests/e2e/README.md`). A PR that changes a screen runs it.
-- All must pass locally and in CI before review. Paste the output, not a summary.
+- `npm run verify` = lint + format check + colors + typecheck + unit tests + build. Run it before every push.
+- `npx supabase test db` = pgTAP. Run it when the database changes.
+- `npm run e2e` = Playwright end-to-end against a production build and the local Supabase (`tests/e2e/README.md`). Run the specs of the screens that changed.
+- CI runs everything on a clean machine, the seed included. Do not repeat that by hand.
+- Never say something passed without having run it or seen it green in CI.
 
 ## 12. Definition of done
 
-- Every box in the issue's "Done when" has code and a test that prove it.
-- `verify` and `test db` are green.
-- `npm run seed` still builds Restaurante X from scratch.
+- CI is green.
+- Every box in the issue's "Done when" is met, with a test for each rule and each permission.
 - No real data, keys, or personal data in the diff.
