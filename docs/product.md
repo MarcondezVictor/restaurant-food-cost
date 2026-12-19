@@ -19,17 +19,17 @@ Companies and RLS, auth and roles, module guard, data status, change log, dark d
 
 ## Modules
 
-| Stage | Id          | Name                                                        | Depends on                      |
-| ----- | ----------- | ----------------------------------------------------------- | ------------------------------- |
-| E0    | `core`      | Companies, auth, roles, guard, design system, seed          | —                               |
-| E1    | `items`     | Ingredients, packages, units, setup wizard                  | `core`                          |
-| E1    | `import`    | Import from the private spreadsheet (private instance only) | `items`                         |
-| E2    | `suppliers` | Suppliers and per-supplier catalog                          | `items`                         |
-| E2    | `purchases` | Invoice review, XML upload, manual entry, checks            | `suppliers`                     |
-| E3    | `recipes`   | House preparations and recipe cards                         | `items`, `purchases`            |
-| E3    | `sales`     | Sales import from the POS export                            | `core`                          |
-| E3–E4 | `cmv`       | Theoretical and actual food cost                            | `recipes`, `sales`, `inventory` |
-| E4    | `inventory` | Stock counts on the phone, stock value                      | `items`                         |
+| Stage | Id          | Name                                                              | Depends on                      |
+| ----- | ----------- | ----------------------------------------------------------------- | ------------------------------- |
+| E0    | `core`      | Companies, auth, roles, guard, design system, seed                | —                               |
+| E1    | `items`     | Ingredients, packages, units, setup wizard                        | `core`                          |
+| E1    | `import`    | Import from the private spreadsheet (private instance only)       | `items`                         |
+| E2    | `suppliers` | Suppliers and per-supplier catalog                                | `items`                         |
+| E2    | `purchases` | Invoice review, XML upload, manual entry, checks                  | `suppliers`                     |
+| E3–E4 | `recipes`   | House preparations (E4, before stock value) and recipe cards (E3) | `items`, `purchases`            |
+| E3    | `sales`     | Sales import from the POS export                                  | `core`                          |
+| E3–E4 | `cmv`       | Theoretical and actual food cost                                  | `recipes`, `sales`, `inventory` |
+| E4    | `inventory` | Stock counts on the phone, stock value                            | `items`, `recipes`              |
 
 **MVP gate (end of E4):** close one real month of actual food cost without opening the spreadsheet.
 
