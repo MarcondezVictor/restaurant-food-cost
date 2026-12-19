@@ -155,15 +155,26 @@ export const PACKAGE_OPTIONS = {
   prepared: ["Pote", "Balde", "Bandeja", "Saco"],
 } as const;
 
-// null for a name the person typed: the app does not know its plural or
-// gender, so the sentences around it stay neutral.
+// Also for "Caixa de 20": a known package and which one it is. null for any
+// other name the person typed: the app does not know its plural or gender, so
+// the sentences around it stay neutral.
 export function nounOf(name: string): Noun | null {
-  return NOUNS.find((noun) => isSameName(noun.name, name)) ?? null;
+  const [, first, which] = /^(\S+)( de .+)?$/.exec(cleanName(name)) ?? [];
+  const noun = first && NOUNS.find((one) => isSameName(one.name, first));
+  if (!noun) return null;
+  return which
+    ? { ...noun, name: noun.name + which, plural: noun.plural + which }
+    : noun;
 }
 
-// "caixa", or the typed name in quotes.
+// "caixa", "caixa de 20", or the typed name in quotes.
 export function oneOf(name: string): string {
-  return nounOf(name)?.name.toLowerCase() ?? `“${name}”`;
+  const noun = nounOf(name);
+  return noun ? lowerFirst(noun.name) : `“${name}”`;
+}
+
+export function lowerFirst(text: string): string {
+  return text[0].toLowerCase() + text.slice(1);
 }
 
 // "bandejas", or the typed name in quotes.
@@ -175,7 +186,6 @@ export function manyOf(name: string): string {
 export function countOf(value: Fraction, name: string): string {
   const noun = nounOf(name);
   if (!noun) return `${formatNumber(value)} × “${name}”`;
-  const word =
-    compare(value, ONE) === 0 ? noun.name.toLowerCase() : noun.plural;
+  const word = compare(value, ONE) === 0 ? lowerFirst(noun.name) : noun.plural;
   return `${formatNumber(value)} ${word}`;
 }

@@ -15,6 +15,7 @@ import {
   quantityHint,
   RECIPE_LABELS,
 } from "../summary.ts";
+import { otherSize, otherSizes } from "../changes.ts";
 import { isSameName, PACKAGE_OPTIONS, understoodPair } from "../text.ts";
 import type { BaseUnit, ItemKind } from "../types.ts";
 import {
@@ -246,7 +247,8 @@ function PackageQuestion({ step, answers, go }: QuestionProps) {
   );
 }
 
-// The packages the app knows, and "Outra…" to type another name.
+// The packages the app knows, and "Outra…" to type another name. The ones in
+// use are left out, or offered as another size when `onOtherSize` is there.
 export function PackagePicker({
   kind,
   used,
@@ -254,6 +256,7 @@ export function PackagePicker({
   first,
   full = false,
   onPick,
+  onOtherSize,
 }: {
   kind: ItemKind;
   used: readonly string[];
@@ -263,10 +266,12 @@ export function PackagePicker({
   // No room for one more package inside: only `first` is left.
   full?: boolean;
   onPick: (name: string) => void;
+  onOtherSize?: (base: string) => void;
 }) {
   const [typing, setTyping] = useState(false);
+  const sizes = onOtherSize ? otherSizes(used) : [];
   const listed = PACKAGE_OPTIONS[kind].filter(
-    (name) => !used.some((one) => isSameName(one, name)),
+    (name) => ![...used, ...sizes].some((one) => isSameName(one, name)),
   );
   const custom =
     current !== null && !listed.some((name) => isSameName(name, current))
@@ -285,6 +290,13 @@ export function PackagePicker({
 
   const options: Option[] = first ? [first] : [];
   if (!full) {
+    for (const base of sizes) {
+      options.push({
+        label: otherSize(base),
+        picked: false,
+        pick: () => onOtherSize?.(base),
+      });
+    }
     for (const name of listed) {
       options.push({
         label: name,

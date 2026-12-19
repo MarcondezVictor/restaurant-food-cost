@@ -88,7 +88,7 @@ test("two packages are two sentences, not one chain", () => {
       pack("box", "Caixa", "tray", 12),
       tray,
     ]),
-    ["1 caixa = 12 bandejas = 360 unidades.", "1 “Caixa de 20” = 20 unidades."],
+    ["1 caixa = 12 bandejas = 360 unidades.", "1 caixa de 20 = 20 unidades."],
   );
   // Two that hold the same one.
   assert.deepEqual(

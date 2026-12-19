@@ -49,6 +49,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 - **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
 - **The recipe unit** changes only while the item never had a package.
 - **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
+- **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken. Correcting the number later does not change the name.
 - **Not here:** changing which package is inside which, changing "Comprado" to "Feito na casa", and taking out a package after its "Desfazer" is gone. The way is to archive the item and register it again.
 
 ## 4. Data

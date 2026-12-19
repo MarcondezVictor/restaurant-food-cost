@@ -195,27 +195,32 @@ export function NumberQuestion({
   );
 }
 
-// "Outra…": the name of a package that is not in the list.
+// The name of a package: one that is not in the list ("Outra…"), or one that
+// the app could not name (`hint` says why).
 export function PackageNameQuestion({
-  before,
+  before = "",
+  hint,
   check,
   onAnswer,
 }: {
-  before: string;
+  before?: string;
+  hint?: string;
   check: (text: string) => Checked<string>;
-  onAnswer: (name: string) => void;
+  // May return a promise: taps are ignored until it settles.
+  onAnswer: (name: string) => unknown;
 }) {
   const [text, setText] = useState(before);
   const [error, setError] = useState<string>();
 
   function answer() {
     const checked = check(text);
-    if (checked.ok) onAnswer(checked.value);
-    else setError(checked.message);
+    if (checked.ok) return onAnswer(checked.value);
+    setError(checked.message);
   }
 
   return (
     <TypedQuestion onAnswer={answer}>
+      {hint && <p className="text-muted">{hint}</p>}
       <Field
         label="Nome da embalagem"
         name="package"

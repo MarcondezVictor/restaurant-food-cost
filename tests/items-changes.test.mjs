@@ -6,16 +6,19 @@ import {
   currentColumns,
   isSamePackage,
   missingOf,
+  otherSizes,
   questionFor,
   readColumns,
   readTarget,
   rowOf,
   sameColumns,
+  sizedName,
   targetsOf,
   toColumns,
 } from "../modules/items/changes.ts";
+import { toFraction } from "../modules/items/fraction.ts";
 import { fromRow } from "../modules/items/stored.ts";
-import { namesLine } from "../modules/items/text.ts";
+import { countOf, namesLine, oneOf } from "../modules/items/text.ts";
 
 const BOX = "7e570000-0000-4000-8000-000000000001";
 const TRAY = "7e570000-0000-4000-8000-000000000002";
@@ -279,4 +282,61 @@ test("the names on the home: all of two, then how many more", () => {
   assert.equal(namesLine(["Pão"]), "Pão");
   assert.equal(namesLine(["Pão", "Alface"]), "Pão e Alface");
   assert.equal(namesLine(["Pão", "Alface", "Ovo"]), "Pão, Alface e mais 1");
+});
+
+test("the packages in use are offered in another size, once each", () => {
+  assert.deepEqual(otherSizes(["Caixa", "Bandeja", "Caixa de 20"]), [
+    "Caixa",
+    "Bandeja",
+  ]);
+  assert.deepEqual(otherSizes(["Caixa de 20"]), ["Caixa"]);
+  assert.deepEqual(otherSizes(["Engradado", "Cesta de vime"]), [
+    "Engradado",
+    "Cesta de vime",
+  ]);
+});
+
+test("another size gets its name from the quantity", () => {
+  const name = (value, inner, unit, base = "Caixa", used = ["Caixa"]) =>
+    sizedName(base, { value, status: "real" }, inner, unit, used);
+  assert.deepEqual(name("20.000000", null, "un"), { name: "Caixa de 20" });
+  assert.deepEqual(name("5000.000000", null, "g"), { name: "Caixa de 5 kg" });
+  assert.deepEqual(name("500", null, "ml"), { name: "Caixa de 500 ml" });
+  assert.deepEqual(name("12", "Bandeja", "un"), {
+    name: "Caixa de 12 bandejas",
+  });
+  assert.deepEqual(name("2", "Engradado", "un", "Fardo"), {
+    name: "Fardo de 2 Engradado",
+  });
+});
+
+test("a name is asked only when the quantity is not enough, and it says why", () => {
+  const unknown = sizedName(
+    "Caixa",
+    { value: null, status: "missing" },
+    null,
+    "un",
+    ["Caixa"],
+  );
+  assert.match(unknown.why, /já tem caixa\. Sem a quantidade/);
+  const twenty = { value: "20", status: "real" };
+  const repeated = sizedName("Caixa", twenty, null, "un", [
+    "Caixa",
+    "CAIXA de 20",
+  ]);
+  assert.match(repeated.why, /já tem caixa de 20\./);
+  const long = sizedName(
+    "Engradado muito comprido",
+    twenty,
+    "Pote com um nome bem comprido da marca",
+    "un",
+    [],
+  );
+  assert.match(long.why, /comprido/);
+});
+
+test("a package with its size is said like the one it is a size of", () => {
+  assert.equal(oneOf("Caixa de 5 L"), "caixa de 5 L");
+  assert.equal(countOf(toFraction("3"), "Caixa de 20"), "3 caixas de 20");
+  assert.equal(oneOf("Caixa menor"), "“Caixa menor”");
 });

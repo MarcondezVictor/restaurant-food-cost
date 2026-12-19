@@ -6,6 +6,7 @@ import {
   countOf,
   formatAmount,
   formatNumber,
+  lowerFirst,
   manyOf,
   nounOf,
   oneOf,
@@ -140,10 +141,6 @@ export function questionOf(a: Answers, step: Step): string {
 // ---------------------------------------------------------------------------
 // The check and the list
 // ---------------------------------------------------------------------------
-
-function lowerFirst(text: string): string {
-  return text[0].toLowerCase() + text.slice(1);
-}
 
 // "1 caixa = 12 bandejas = 360 unidades.", one sentence for each package
 // that is not inside another. An unknown number breaks the chain, and what

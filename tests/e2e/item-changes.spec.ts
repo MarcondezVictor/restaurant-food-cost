@@ -330,38 +330,73 @@ test("J-04. The recipe unit: locked with a package, free without one", async () 
   );
 });
 
-test("J-05. One more package reads as its own sentence, and can be undone", async () => {
+test("J-05. One more package reads as its own sentence, named by its quantity", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${EGGS}`);
   await pick(page, "Outra embalagem");
   await asks(page, "Em que outra embalagem ele chega?");
-  // The ones it has are not offered again.
+  // The ones it has are offered in another size, and named by the quantity.
   await expect(
     page.getByRole("button", { name: "Caixa", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByText("Outra…", { exact: true })).toHaveCount(1);
   await expectNoSideScroll(page, "item-another-package");
-  await pick(page, "Outra…");
-  await type(page, "Nome da embalagem", "caixa");
-  await expect(
-    page.getByText("Você já usou caixa neste insumo."),
-  ).toBeVisible();
-  await type(page, "Nome da embalagem", "Caixa de 20");
-  await asks(page, "O que vem dentro de 1 “Caixa de 20”?");
+  await pick(page, "Caixa de outro tamanho");
+  await asks(page, "O que vem dentro de 1 caixa de outro tamanho?");
   await pick(page, "O produto direto");
-  await asks(page, "Quantas unidades vêm em 1 “Caixa de 20”?");
+  await asks(page, "Quantas unidades vêm em 1 caixa de outro tamanho?");
   await type(page, "Quantidade", "20");
   await expectMessage(page, "“Caixa de 20” entrou neste insumo.");
   await expectMessage(page, "1 caixa = 12 bandejas = 288 unidades.");
-  await expectMessage(page, "1 “Caixa de 20” = 20 unidades.");
+  await expectMessage(page, "1 caixa de 20 = 20 unidades.");
   expect(packageRows(EGGS)).toEqual([
     "Bandeja|24|real|-",
     "Caixa|12|real|Bandeja",
     "Caixa de 20|20|real|-",
   ]);
+});
+
+const NAME_IT = "Que nome você dá para essa embalagem?";
+const OTHER_BOX = async (page: Page) => {
+  await pick(page, "Outra embalagem");
+  await pick(page, "Caixa de outro tamanho");
+  await pick(page, "O produto direto");
+};
+
+test("J-05b. A name is asked only for “Não sei” or a repeated one, and says why", async () => {
+  const { page } = phones.dono;
+  // The same size again: the app has no other name to give.
+  await OTHER_BOX(page);
+  await type(page, "Quantidade", "20");
+  await asks(page, NAME_IT);
+  await expectMessage(
+    page,
+    "Este insumo já tem caixa de 20. Escreva outro nome para esta, por exemplo com a marca ou o fornecedor.",
+  );
+  await type(page, "Nome da embalagem", "caixa");
+  await expect(
+    page.getByText("Você já usou caixa neste insumo."),
+  ).toBeVisible();
+  await type(page, "Nome da embalagem", "Caixa da feira");
+  await expectMessage(page, "“Caixa da feira” entrou neste insumo.");
+  expect(packageRows(EGGS)).toContain("Caixa da feira|20|real|-");
   await pick(page, "Desfazer");
-  await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
-  await expect(page.getByText("1 “Caixa de 20” = 20 unidades.")).toHaveCount(0);
-  expect(packageRows(EGGS)).toHaveLength(2);
+  await expectMessage(page, "“Caixa da feira” saiu deste insumo.");
+
+  await OTHER_BOX(page);
+  await pick(page, "Não sei");
+  await asks(page, NAME_IT);
+  await expectMessage(
+    page,
+    "Este insumo já tem caixa. Sem a quantidade, o app não sabe que nome dar. Escreva um, como “Caixa menor”.",
+  );
+  await expectNoSideScroll(page, "item-package-name");
+  await type(page, "Nome da embalagem", "Caixa menor");
+  await expectMessage(page, "“Caixa menor” entrou neste insumo.");
+  expect(packageRows(EGGS)).toContain("Caixa menor|-|missing|-");
+  await pick(page, "Desfazer");
+  await expectMessage(page, "“Caixa menor” saiu deste insumo.");
+  expect(packageRows(EGGS)).toHaveLength(3);
 });
 
 test("J-06. A new package is refused when the recipe unit is no longer the one on the screen", async () => {
