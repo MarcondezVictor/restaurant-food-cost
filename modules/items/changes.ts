@@ -339,9 +339,12 @@ export function rowOf(
     case "nome":
       return row("Nome");
     case "receita":
-      return row("Vai na receita");
+      return row("Como você usa");
     case "peso":
-      return row("Peso de 1 unidade");
+      // Not a pending answer: most items never need it.
+      return item.kind === "purchased" && item.unitSize?.value === null
+        ? row("Peso de 1 unidade", "Só precisa se você compra por quilo")
+        : row("Peso de 1 unidade");
     case "contagem":
       return row("Conta em");
     case "perda": {

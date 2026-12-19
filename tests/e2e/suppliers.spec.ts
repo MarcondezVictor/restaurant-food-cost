@@ -314,6 +314,7 @@ test("F-07. A new ingredient from the supplier, closing the page halfway", async
   await page
     .getByRole("searchbox", { name: "Procurar pelo nome" })
     .fill("Muçarela");
+  await expectMessage(page, "Toque no insumo que esse fornecedor vende.");
   await expectMessage(page, "Nenhum insumo com esse nome.");
   await link("Cadastrar “Muçarela”").click();
   await asks("Que insumo é esse?");
@@ -348,16 +349,137 @@ test("F-07. A new ingredient from the supplier, closing the page halfway", async
   await button("Não, usa tudo").click();
   await button("Está certo").click();
 
-  // Straight to the next question, with the ingredient picked.
-  await expect(page).toHaveURL(/\/colocar\?insumo=/);
-  await asks("Como ele chega?");
-  await expect(header(page)).toContainText("Muçarela");
-  await button(/^Saco/).click();
+  // In the list already, in the package that was just described.
   await expectMessage(
     page,
     "“Muçarela” entrou na lista de “Laticínios Exemplo”.",
   );
   expect(productRows("Laticínios Exemplo")).toEqual(["Muçarela|Saco|-|t"]);
+});
+
+// From a supplier with the new-item wizard open, up to "Como você usa?".
+async function startItem(supplier: string, name: string) {
+  await open(supplier);
+  await link("Colocar produto").click();
+  await link("Cadastrar insumo novo").click();
+  await page.getByLabel("Nome", { exact: true }).fill(name);
+  await button("Continuar").click();
+  await asks("Como você usa?");
+}
+
+const RESALE = "Vendo do jeito que chega lata, garrafa";
+
+test("F-07b. A pack of soda goes in by its outer package, and the undo leaves the ingredient", async () => {
+  await startItem("Laticínios Exemplo", "Refrigerante");
+  await button(RESALE).click();
+  await button("Fardo").click();
+  await button("O produto direto").click();
+  await page.getByLabel("Quantidade", { exact: true }).fill("12");
+  await button("Continuar").click();
+  await button("Unidade").click();
+  await button("Está certo").click();
+  await expectMessage(
+    page,
+    "“Refrigerante” entrou na lista de “Laticínios Exemplo”.",
+  );
+  await asks("Laticínios Exemplo");
+  await expect(products()).toContainText("RefrigeranteFardo");
+  await undo();
+  await expectMessage(page, "“Refrigerante” saiu da lista.");
+  await expect(products()).not.toContainText("Refrigerante");
+  expect(productRows("Laticínios Exemplo")).toContain("Refrigerante|Fardo|-|f");
+  await link("Colocar produto").click();
+  await expect(button("Refrigerante")).toBeVisible();
+});
+
+test("F-07c. Loose: by weight and resold go straight in, and by the unit is asked", async () => {
+  const added = (name: string) =>
+    expectMessage(page, `“${name}” entrou na lista de “Laticínios Exemplo”.`);
+
+  await startItem("Laticínios Exemplo", "Queijo curado");
+  await button("Por peso (g ou kg)").click();
+  await button("Solto, sem embalagem").click();
+  await button("Não, usa tudo").click();
+  await button("Está certo").click();
+  await added("Queijo curado");
+
+  await startItem("Laticínios Exemplo", "Água");
+  await button(RESALE).click();
+  await button("Solto, sem embalagem").click();
+  await button("Está certo").click();
+  await added("Água");
+
+  await startItem("Laticínios Exemplo", "Manga");
+  await button("Por unidade").click();
+  await button("Não sei").click();
+  await button("Solto, sem embalagem").click();
+  await button("Não, usa tudo").click();
+  await button("Está certo").click();
+  await expect(page).toHaveURL(/\/colocar\?insumo=/);
+  await asks("Como ele chega?");
+  await expect(header(page)).toContainText("Manga");
+  await button("Solto, por quilo").click();
+  await added("Manga");
+  const rows = productRows("Laticínios Exemplo");
+  for (const row of ["Queijo curado|g|-|t", "Água|un|-|t", "Manga|g|-|t"])
+    expect(rows).toContain(row);
+});
+
+test("F-07d. The ingredient is saved and the product fails: the question, with the reason", async () => {
+  await startItem("Laticínios Exemplo", "Iogurte");
+  await button("Por volume (ml ou L)").click();
+  await button("Solto, sem embalagem").click();
+  await button("Não, usa tudo").click();
+  await asks("Confira: Iogurte");
+  // The database refuses any product of this company for a moment.
+  const block = "alter table public.supplier_items";
+  query(
+    `${block} add constraint e2e_block check (company_id <> '${F}') not valid`,
+  );
+  try {
+    await button("Está certo").click();
+    await asks("Como ele chega?");
+    await expectMessage(
+      page,
+      "O insumo foi salvo, mas não entrou na lista. Não deu para salvar agora. Tente de novo.",
+    );
+  } finally {
+    query(`${block} drop constraint if exists e2e_block`);
+  }
+  await button("Solto, por litro").click();
+  await expectMessage(
+    page,
+    "“Iogurte” entrou na lista de “Laticínios Exemplo”.",
+  );
+  expect(
+    query(
+      `select count(*) from public.items where company_id = '${F}' and name = 'Iogurte'`,
+    ),
+  ).toEqual(["1"]);
+});
+
+test("F-07e. The answer is lost on the way: a second try makes one ingredient and one product", async () => {
+  await startItem("Laticínios Exemplo", "Coalhada");
+  await button("Por peso (g ou kg)").click();
+  await button("Solto, sem embalagem").click();
+  await button("Não, usa tudo").click();
+  await asks("Confira: Coalhada");
+  await page.route("**/insumo-novo*", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fetch();
+    await route.abort();
+  });
+  await button("Está certo").click();
+  await expect(page.getByText(/^Sem internet\./)).toBeVisible();
+  await page.unroute("**/insumo-novo*");
+  await button("Está certo").click();
+  await expectMessage(page, "“Coalhada” entrou na lista.");
+  await asks("Laticínios Exemplo");
+  expect(
+    productRows("Laticínios Exemplo").filter((row) =>
+      row.startsWith("Coalhada"),
+    ),
+  ).toEqual(["Coalhada|g|-|t"]);
 });
 
 test("F-08. Another package from the supplier, and one undo for both", async () => {
@@ -436,8 +558,11 @@ test("F-10. A supplier gets another name, and an archived one keeps its list", a
   );
   await button(/^Trazer de volta Laticínios/).click();
   await expectMessage(page, "“Laticínios Exemplo” voltou.");
+  const kept = productRows("Laticínios Exemplo").filter((row) =>
+    row.endsWith("|t"),
+  );
   await open("Laticínios Exemplo");
-  await expect(products().getByRole("listitem")).toHaveCount(2);
+  await expect(products().getByRole("listitem")).toHaveCount(kept.length);
 });
 
 test("F-11. With no internet nothing typed is lost, and the page says what to do", async () => {

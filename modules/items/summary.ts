@@ -31,6 +31,12 @@ export const RECIPE_LABELS: Record<BaseUnit, string> = {
   un: "Por unidade",
 };
 
+// How it is used, when it does not go in a recipe.
+export const RESALE = {
+  label: "Vendo do jeito que chega",
+  line: "lata, garrafa",
+};
+
 // The answer "no package" to how it arrives, or how it is kept.
 export const LOOSE_LABELS: Record<ItemKind, string> = {
   purchased: "Solto, sem embalagem",
@@ -116,7 +122,7 @@ export function questionOf(a: Answers, step: Step): string {
     case "nome":
       return "Que insumo é esse?";
     case "receita":
-      return "Como ele vai na receita?";
+      return "Como você usa?";
     case "peso":
       return "Quanto pesa uma unidade?";
     case "chegada":
@@ -284,14 +290,14 @@ export function answerLines(a: Answers): AnswerLine[] {
     lines.push({ step, question: questionOf(a, step), answer });
 
   push("nome", `${item.name} · ${KIND_LABELS[item.kind]}`);
-  push("receita", RECIPE_LABELS[item.baseUnit]);
-  if (item.unitSize) push("peso", sizeAnswer(item.unitSize));
+  push("receita", a.resale ? RESALE.label : RECIPE_LABELS[item.baseUnit]);
+  if (item.unitSize && !a.resale) push("peso", sizeAnswer(item.unitSize));
   push("chegada", item.packages.at(0)?.name ?? LOOSE_LABELS[item.kind]);
   item.packages.forEach((one, i) => {
     push(`dentro-${i}`, one.inner ?? PRODUCT_ITSELF);
     push(`quanto-${i}`, quantityAnswer(one, item.baseUnit));
   });
   if (a.packaged) push("contagem", countAnswer(item));
-  push("perda", lossAnswer(item.loss, a.loss?.how === "none"));
+  if (!a.resale) push("perda", lossAnswer(item.loss, a.loss?.how === "none"));
   return lines;
 }

@@ -75,7 +75,7 @@ test("each answer has its line, its question and what is stored", () => {
     ]),
     [
       ["Que insumo é esse?", "Ovo"],
-      ["Como ele vai na receita?", "Por unidade"],
+      ["Como você usa?", "Por unidade"],
       ["Quanto pesa uma unidade?", "50 g"],
       ["Quantas bandejas vêm em 1 caixa?", "12 bandejas"],
       ["Quantas unidades vêm em 1 bandeja?", "30 unidades"],
@@ -265,7 +265,7 @@ test("the rows of the item screen: a short label and the answer", () => {
     });
   assert.deepEqual(rows(eggs()), [
     "Nome: Ovo",
-    "Vai na receita: Por unidade",
+    "Como você usa: Por unidade",
     "Peso de 1 unidade: 50 g",
     "1 caixa tem: 12 bandejas",
     "1 bandeja tem: 30 unidades",
@@ -276,6 +276,19 @@ test("the rows of the item screen: a short label and the answer", () => {
     rowOf(eggs({ loss_percent, loss_status }), "perda").answer;
   assert.equal(loss(0, "informed"), "Nada, usa tudo");
   assert.equal(loss(null, "missing"), "Não sei");
+  // Nobody has to weigh a can of soda.
+  const size = (kind) =>
+    rowOf(
+      eggs({
+        kind,
+        unit_size: null,
+        unit_size_unit: null,
+        unit_size_status: "missing",
+      }),
+      "peso",
+    ).answer;
+  assert.equal(size("purchased"), "Só precisa se você compra por quilo");
+  assert.equal(size("prepared"), "Não sei");
 });
 
 test("the names on the home: all of two, then how many more", () => {

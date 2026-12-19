@@ -82,7 +82,7 @@ async function type(page: Page, label: string, text: string) {
 // The row of an answer on the item screen, which opens its question.
 const ROWS: Record<string, string> = {
   "Que insumo é esse?": "Nome",
-  "Como ele vai na receita?": "Vai na receita",
+  "Como você usa?": "Como você usa",
   "Quanto pesa uma unidade?": "Peso de 1 unidade",
   "Quantas bandejas vêm em 1 caixa?": "1 caixa tem",
   "Quantas unidades vêm em 1 bandeja?": "1 bandeja tem",
@@ -229,7 +229,7 @@ test("J-02. Each answer changes on its own, and each change is undone", async ()
       await page.getByRole("checkbox", { name: "É um chute" }).check();
       await pick(page, "Continuar");
     },
-    "Não sei",
+    "Só precisa se você compra por quilo",
     "50 g (chute)",
     stored,
   );
@@ -310,7 +310,7 @@ test("J-03. Two people on the same answer: the second one sees the new answer an
 test("J-04. The recipe unit: locked with a package, free without one", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${EGGS}`);
-  await line(page, "Como ele vai na receita?").click();
+  await line(page, "Como você usa?").click();
   await expectMessage(
     page,
     "Esse insumo já tem ou já teve embalagem ou fornecedor, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
@@ -322,7 +322,7 @@ test("J-04. The recipe unit: locked with a package, free without one", async () 
   await page.goto(`${LIST}/${RICE}`);
   await changeAndUndo(
     page,
-    "Como ele vai na receita?",
+    "Como você usa?",
     () => pick(page, "Por unidade"),
     "Por peso (g ou kg)",
     "Por unidade",
@@ -412,7 +412,7 @@ test("J-06. A new package is refused when the recipe unit is no longer the one o
     page,
     "A medida deste insumo mudou para “Por volume (ml ou L)” enquanto você respondia. A embalagem não entrou. Cadastre de novo na medida nova.",
   );
-  await expect(line(page, "Como ele vai na receita?")).toContainText(
+  await expect(line(page, "Como você usa?")).toContainText(
     "Por volume (ml ou L)",
   );
   expect(packageRows(RICE)).toEqual([]);

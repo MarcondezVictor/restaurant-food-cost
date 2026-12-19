@@ -70,6 +70,9 @@ export type Answers = {
   readonly name: string;
   readonly kind: ItemKind;
   readonly baseUnit: BaseUnit | null;
+  // Bought and sold as it arrives, like a can of soda. It answers more than
+  // one question at once: by the unit, weight not known, nothing thrown away.
+  readonly resale: boolean;
   readonly unitSize: NumberAnswer | null;
   readonly packaged: boolean | null;
   // From the outside in. Each one holds the next.
@@ -87,6 +90,7 @@ export function emptyAnswers(id: string): Answers {
     name: "",
     kind: "purchased",
     baseUnit: null,
+    resale: false,
     unitSize: null,
     packaged: null,
     levels: [],
@@ -184,12 +188,24 @@ export function readAnswers(value: unknown): Answers | null {
   const isLevel =
     typeof count === "number" && Number.isInteger(count) && levels[count];
   if (count !== null && count !== "base" && !isLevel) return null;
+  // A draft from before this answer existed has no `resale`. With it, the
+  // answers it gives must be the ones that are there.
+  const resale = value.resale === true;
+  if (
+    resale &&
+    (kind !== "purchased" ||
+      baseUnit !== "un" ||
+      unitSize?.known !== false ||
+      loss?.how !== "none")
+  )
+    return null;
 
   return {
     id: id.toLowerCase(),
     name: cleanName(name),
     kind,
     baseUnit,
+    resale,
     unitSize,
     packaged,
     levels,
@@ -225,7 +241,7 @@ function questions(a: Answers): Question[] {
     { step: "nome", answered: a.name !== "" },
     { step: "receita", answered: a.baseUnit !== null },
   ];
-  if (a.baseUnit === "un")
+  if (a.baseUnit === "un" && !a.resale)
     list.push({ step: "peso", answered: a.unitSize !== null });
   list.push({ step: "chegada", answered: a.packaged !== null });
   a.levels.forEach((level, i) => {
@@ -235,6 +251,7 @@ function questions(a: Answers): Question[] {
       list.push({ step: `quanto-${i}`, answered: level.quantity !== null });
   });
   if (a.packaged) list.push({ step: "contagem", answered: a.count !== null });
+  if (a.resale) return list;
   list.push({ step: "perda", answered: a.loss !== null });
   if (a.loss?.how === "percent")
     list.push({ step: "perda-porcentagem", answered: a.loss.text !== null });
@@ -282,6 +299,8 @@ export function stepNumber(step: Step): number {
 // ---------------------------------------------------------------------------
 
 export function answerBaseUnit(a: Answers, baseUnit: BaseUnit): Answers {
+  // What the resale answer filled in goes away with it.
+  if (a.resale) return answerBaseUnit(notResale(a), baseUnit);
   if (a.baseUnit === baseUnit) return a;
   // How much of the product fits was said in the old unit.
   const last = a.closed ? a.levels.length - 1 : -1;
@@ -294,6 +313,23 @@ export function answerBaseUnit(a: Answers, baseUnit: BaseUnit): Answers {
     ),
   };
 }
+
+// "Vendo do jeito que chega": see `resale` above.
+export function answerResale(a: Answers): Answers {
+  return {
+    ...answerBaseUnit(a, "un"),
+    resale: true,
+    unitSize: { known: false },
+    loss: { how: "none" },
+  };
+}
+
+const notResale = (a: Answers): Answers => ({
+  ...a,
+  resale: false,
+  unitSize: null,
+  loss: null,
+});
 
 // null: loose, with no package. Another name for the outer package keeps
 // what is inside it.
@@ -352,9 +388,13 @@ export function answerQuantity(
   };
 }
 
-// The two kinds get different questions about loss.
+// The two kinds get different questions about loss, and only what is bought
+// is sold as it arrives.
 export function answerKind(a: Answers, kind: ItemKind): Answers {
-  return a.kind === kind ? a : { ...a, kind, loss: null };
+  if (a.kind === kind) return a;
+  return a.resale
+    ? { ...notResale(a), kind, baseUnit: null }
+    : { ...a, kind, loss: null };
 }
 
 // Picking the same way again keeps the number already typed.

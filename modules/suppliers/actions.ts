@@ -5,22 +5,27 @@
 // return a message in Portuguese. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { checkModule } from "@/lib/modules/guard";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/modules/core/rules";
+import { saveItem } from "@/modules/items/actions";
 import { getItem } from "@/modules/items/queries";
 import { isSameName } from "@/modules/items/text";
+import { readAnswers } from "@/modules/items/wizard";
 import { getProducts, getSupplier, getSuppliers } from "./queries.ts";
 import {
   alreadyThere,
   checkInvoiceName,
   checkSupplierName,
   isSameWay,
+  wayOfNew,
   waysOf,
 } from "./rules.ts";
 import type {
   AddProductResult,
   NameResult,
+  NewProductResult,
   SupplierResult,
   Way,
 } from "./types.ts";
@@ -324,6 +329,67 @@ export async function addProduct(input: unknown): Promise<AddProductResult> {
     message: `“${item.name}” entrou na lista de “${supplier.name}”.`,
     productId,
   };
+}
+
+// Saves a new item and puts it in the list of the supplier, in the package the
+// person has just described. Input: { companyId, supplierId, answers }.
+//
+// Both steps find what an earlier try did, so sending it again after a lost
+// answer makes one item and one product.
+export async function saveNewProduct(
+  input: unknown,
+): Promise<NewProductResult> {
+  const { companyId, supplierId, answers: sent } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(supplierId)) return failed(SUPPLIER_NOT_FOUND);
+
+  // Checks the answers, the session and the role.
+  const saved = await saveItem({ companyId, answers: sent });
+  if (saved.status !== "ok") return saved;
+
+  // The item is in. Whatever goes wrong from here on is a question to answer,
+  // not an item to register again.
+  const { message } = saved;
+  const ask = (why?: string): NewProductResult => ({
+    status: "ask",
+    message,
+    reason: why && `O insumo foi salvo, mas não entrou na lista. ${why}`,
+  });
+  try {
+    const answers = readAnswers(sent)!;
+    const [item, products] = await Promise.all([
+      getItem(companyId, answers.id),
+      getProducts(companyId, supplierId),
+    ]);
+    const way = item && wayOfNew(answers, item);
+    if (!item) return ask(TRY_AGAIN);
+    if (!way) return ask();
+
+    const there = products.find(
+      (one) =>
+        one.itemId === item.id && !one.archived && isSameWay(one.way, way),
+    );
+    if (there)
+      return {
+        status: "added",
+        message: `“${item.name}” entrou na lista.`,
+        productId: there.id,
+      };
+
+    const added = await addProduct({
+      companyId,
+      supplierId,
+      itemId: item.id,
+      ...way,
+      baseUnit: answers.baseUnit,
+    });
+    return added.status === "ok"
+      ? { ...added, status: "added" }
+      : ask(added.message);
+  } catch (error) {
+    unstable_rethrow(error);
+    return ask(TRY_AGAIN);
+  }
 }
 
 // Input of both: { companyId, supplierId, productId }.

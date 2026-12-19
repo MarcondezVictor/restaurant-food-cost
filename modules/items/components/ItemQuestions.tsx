@@ -14,6 +14,7 @@ import {
   PRODUCT_ITSELF,
   quantityHint,
   RECIPE_LABELS,
+  RESALE,
 } from "../summary.ts";
 import { otherSize, otherSizes } from "../changes.ts";
 import { isSameName, PACKAGE_OPTIONS, understoodPair } from "../text.ts";
@@ -25,6 +26,7 @@ import {
   answerLoss,
   answerPackage,
   answerQuantity,
+  answerResale,
   checkItemName,
   checkPackageName,
   checkPercent,
@@ -57,9 +59,14 @@ export type QuestionProps = {
   keepTyping: (answers: Answers) => void;
 };
 
-// `nameOnly`: a saved item keeps its kind.
+// `nameOnly`: the kind is not asked. `resale`: "Vendo do jeito que chega" is
+// offered; it answers the loss too, so it is only for a new item.
 export function Question(
-  props: QuestionProps & { taken: string[]; nameOnly?: boolean },
+  props: QuestionProps & {
+    taken: string[];
+    nameOnly?: boolean;
+    resale?: boolean;
+  },
 ) {
   const { step, answers, go } = props;
   const bought = answers.kind === "purchased";
@@ -69,11 +76,22 @@ export function Question(
   if (step === "receita") {
     return (
       <OptionButtons
-        options={(Object.keys(RECIPE_LABELS) as BaseUnit[]).map((unit) => ({
-          label: RECIPE_LABELS[unit],
-          picked: answers.baseUnit === unit,
-          pick: () => go(answerBaseUnit(answers, unit)),
-        }))}
+        options={[
+          ...(Object.keys(RECIPE_LABELS) as BaseUnit[]).map((unit) => ({
+            label: RECIPE_LABELS[unit],
+            picked: answers.baseUnit === unit && !answers.resale,
+            pick: () => go(answerBaseUnit(answers, unit)),
+          })),
+          ...(props.resale && bought
+            ? [
+                {
+                  ...RESALE,
+                  picked: answers.resale,
+                  pick: () => go(answerResale(answers)),
+                },
+              ]
+            : []),
+        ]}
       />
     );
   }
@@ -101,7 +119,7 @@ export function Question(
   if (step === "chegada" || step.startsWith("dentro-"))
     return (
       <>
-        {step === "chegada" && bought && (
+        {step === "chegada" && bought && !answers.resale && (
           <p className="text-muted">
             O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha
             Solto.

@@ -1,9 +1,9 @@
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
 import { isUuid } from "@/modules/core/rules";
-import { ItemWizard } from "@/modules/items/components/ItemWizard";
 import { getActiveNames } from "@/modules/items/queries";
 import { SupplierGone } from "@/modules/suppliers/components/Gone";
+import { NewProduct } from "@/modules/suppliers/components/NewProduct";
 import { getSupplier } from "@/modules/suppliers/queries";
 
 export default async function NewItemOfSupplierPage({
@@ -23,19 +23,14 @@ export default async function NewItemOfSupplierPage({
     return <SupplierGone listPath={list} supplier={supplier} />;
 
   const names = await getActiveNames(companyId);
-  const add = `${list}/${supplierId}/colocar`;
 
   return (
-    <ItemWizard
+    <NewProduct
       companyId={companyId}
       userId={access.user.id}
       names={names}
-      origin={{
-        label: supplier.name,
-        href: add,
-        next: `${add}?insumo=`,
-        draft: supplierId,
-      }}
+      supplier={supplier}
+      supplierPath={`${list}/${supplierId}`}
     />
   );
 }
