@@ -118,7 +118,11 @@ export function packageSize(
   return size;
 }
 
-const MEASURES: Record<MeasureUnit, { base: BaseUnit; factor: Fraction }> = {
+// What a person may type, in base units.
+export const MEASURES: Record<
+  MeasureUnit,
+  { base: BaseUnit; factor: Fraction }
+> = {
   g: { base: "g", factor: ONE },
   kg: { base: "g", factor: THOUSAND },
   ml: { base: "ml", factor: ONE },

@@ -68,3 +68,27 @@ export type CostData = {
 
 // last: the last purchase, for recipes. average: the weighted average, for stock.
 export type CostBasis = "last" | "average";
+
+// ---------------------------------------------------------------------------
+// Screens
+// ---------------------------------------------------------------------------
+
+// An item in the list, with its sentences ready to show.
+export type ListedItem = {
+  readonly id: string;
+  readonly name: string;
+  // "Comprado · conta em bandeja"
+  readonly line: string;
+  // "a perda", or "" when nothing is missing.
+  readonly missing: string;
+};
+
+export type ItemActionResult =
+  { status: "ok"; message: string } | { status: "error"; message: string };
+
+export type SaveItemResult =
+  | ItemActionResult
+  // This draft was saved before, with other answers: `saved` says which.
+  | { status: "already-saved"; message: string; saved: string[] }
+  // The draft cannot be saved at all: the person has to start again.
+  | { status: "unusable"; message: string };

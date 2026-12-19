@@ -99,6 +99,7 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
     if (seesInvites) {
       await expect(tabBar(page).getByRole("link")).toHaveText([
         "Início",
+        "Insumos",
         "Equipe",
       ]);
     } else {

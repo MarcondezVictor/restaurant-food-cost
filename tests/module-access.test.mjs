@@ -14,6 +14,12 @@ import { MEMBER_ROLES } from "../modules/core/types.ts";
 // Who may open what. Written out by hand on purpose, so a change in the
 // registry has to be reflected here too.
 const EXPECTED = {
+  "items.list": {
+    owner: "allow",
+    admin: "allow",
+    manager: "wrong-role",
+    chef: "wrong-role",
+  },
   "core.invites": {
     owner: "allow",
     admin: "allow",
@@ -51,11 +57,11 @@ test("an unknown module is refused, never allowed", () => {
 test("the home per role lists only the modules that role may open", () => {
   assert.deepEqual(
     modulesFor("owner").map((entry) => entry.id),
-    ["core.invites"],
+    ["items.list", "core.invites"],
   );
   assert.deepEqual(
     modulesFor("admin").map((entry) => entry.id),
-    ["core.invites"],
+    ["items.list", "core.invites"],
   );
   assert.deepEqual(modulesFor("manager"), []);
   assert.deepEqual(modulesFor("chef"), []);
@@ -88,6 +94,7 @@ const COMPANY = "aaaaaaaa-0000-0000-0000-000000000001";
 test("the tab bar: Início plus the modules of the role, only with 2 tabs or more", () => {
   const ownerTabs = [
     { label: "Início", icon: "home", href: `/empresa/${COMPANY}` },
+    { label: "Insumos", icon: "items", href: `/empresa/${COMPANY}/insumos` },
     { label: "Equipe", icon: "team", href: `/empresa/${COMPANY}/convites` },
   ];
   assert.deepEqual(tabsFor("owner", COMPANY), ownerTabs);
@@ -100,7 +107,7 @@ test("the tab bar: Início plus the modules of the role, only with 2 tabs or mor
 test("every module has a tab with a short label and a known icon", () => {
   for (const entry of MODULES) {
     assert.ok(entry.tab.label.length > 0 && entry.tab.label.length <= 12);
-    assert.ok(["home", "team"].includes(entry.tab.icon));
+    assert.ok(["home", "items", "team"].includes(entry.tab.icon));
   }
 });
 
