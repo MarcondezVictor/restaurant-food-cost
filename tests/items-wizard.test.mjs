@@ -16,10 +16,12 @@ import {
   parseTyped,
   searchKey,
   understood,
+  understoodPair,
 } from "../modules/items/text.ts";
 import {
   answerBaseUnit,
   answerInside,
+  answerKind,
   answerLoss,
   answerPackage,
   answerQuantity,
@@ -302,6 +304,51 @@ test("a correction asks again only what lost its meaning", () => {
   assert.equal(nextStep(answerLoss(eggs(), "weigh")), "perda-pesar");
 });
 
+test("bought or made in house: only the loss is asked again", () => {
+  const a = eggs();
+  assert.equal(answerKind(a, "purchased"), a);
+  const made = answerKind(a, "prepared");
+  assert.equal(nextStep(made), "perda");
+  assert.deepEqual({ ...made, kind: a.kind, loss: a.loss }, a);
+});
+
+test("two weights with a dot: one decimal makes the other a decimal", () => {
+  for (const [before, after, loss] of [
+    ["1.500", "0.900", "40.000000"],
+    ["10.500", "9.75", "7.142857"],
+    ["1.5", "1.200", "20.000000"],
+    // Grams: nothing here can only be a decimal.
+    ["1.500", "900", "40.000000"],
+    ["1.500", "1.200", "20.000000"],
+    // With a comma in use, the dot is for thousands.
+    ["1.500", "982,5", "34.500000"],
+  ])
+    assert.equal(
+      toDecimal(checkWeighing(before, after).value, 6),
+      loss,
+      `${before} and ${after}`,
+    );
+  assert.deepEqual(understoodPair("1.500", ""), ["Entendi: 1.500", ""]);
+  assert.deepEqual(understoodPair("1.500", "0.900"), [
+    "Entendi: 1,5",
+    "Entendi: 0,9",
+  ]);
+});
+
+test("a weight is kept while typed, and is an answer only after Continuar", () => {
+  const typing = eggs({
+    loss: { how: "weigh", before: "2", after: "1", done: false },
+  });
+  const draft = readAnswers(JSON.parse(JSON.stringify(typing)));
+  assert.deepEqual(draft, typing);
+  assert.equal(nextStep(draft), "perda-pesar");
+  assert.equal(toNewItem(draft).ok, false);
+  assert.equal(
+    item({ ...draft, loss: { ...draft.loss, done: true } }).loss.value,
+    "50.000000",
+  );
+});
+
 test("every answer has a line to correct, in order", () => {
   const a = eggs({
     unitSize: UNKNOWN,
@@ -359,10 +406,13 @@ test("looked at, weighed or counted is real; said is informed; a guess is simula
     loss({ how: "percent", text: "5", guess: false }).status,
     "informed",
   );
-  assert.deepEqual(loss({ how: "weigh", before: "1", after: "0,8" }), {
-    value: "20.000000",
-    status: "real",
-  });
+  assert.deepEqual(
+    loss({ how: "weigh", before: "1", after: "0,8", done: true }),
+    {
+      value: "20.000000",
+      status: "real",
+    },
+  );
 });
 
 test("“Não sei” is empty and missing, and the check says what is missing", () => {

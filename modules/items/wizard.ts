@@ -19,6 +19,7 @@ import {
   MAX_PACKAGE_NAME,
   nounOf,
   oneOf,
+  parsePair,
   parseTyped,
 } from "./text.ts";
 import type { BaseUnit, ItemKind, MeasureUnit } from "./types.ts";
@@ -54,6 +55,8 @@ export type LossAnswer =
       readonly how: "weigh";
       readonly before: string | null;
       readonly after: string | null;
+      // Kept while the person types; an answer only after "Continuar".
+      readonly done: boolean;
     };
 
 export type Level = {
@@ -135,12 +138,12 @@ function readNumber(value: unknown): NumberAnswer | null | undefined {
 function readLoss(value: unknown): LossAnswer | null | undefined {
   if (value === null) return null;
   if (!isObject(value)) return undefined;
-  const { how, text, guess, before, after } = value;
+  const { how, text, guess, before, after, done } = value;
   if (how === "none" || how === "unknown") return { how };
   if (how === "percent" && isTyped(text) && typeof guess === "boolean")
     return { how, text, guess };
   if (how === "weigh" && isTyped(before) && isTyped(after))
-    return { how, before, after };
+    return { how, before, after, done: done === true };
   return undefined;
 }
 
@@ -236,7 +239,7 @@ function questions(a: Answers): Question[] {
   if (a.loss?.how === "percent")
     list.push({ step: "perda-porcentagem", answered: a.loss.text !== null });
   if (a.loss?.how === "weigh")
-    list.push({ step: "perda-pesar", answered: a.loss.after !== null });
+    list.push({ step: "perda-pesar", answered: a.loss.done });
   return list;
 }
 
@@ -349,13 +352,18 @@ export function answerQuantity(
   };
 }
 
+// The two kinds get different questions about loss.
+export function answerKind(a: Answers, kind: ItemKind): Answers {
+  return a.kind === kind ? a : { ...a, kind, loss: null };
+}
+
 // Picking the same way again keeps the number already typed.
 export function answerLoss(a: Answers, how: LossAnswer["how"]): Answers {
   if (a.loss?.how === how) return a;
   if (how === "percent")
     return { ...a, loss: { how, text: null, guess: false } };
   if (how === "weigh")
-    return { ...a, loss: { how, before: null, after: null } };
+    return { ...a, loss: { how, before: null, after: null, done: false } };
   return { ...a, loss: { how } };
 }
 
@@ -389,9 +397,12 @@ const LIMIT: Record<BaseUnit, string> = {
   un: "1.000.000",
 };
 
-function readTyped(text: string, empty = NUMBER_EMPTY): Checked<Fraction> {
+function readTyped(
+  text: string,
+  empty = NUMBER_EMPTY,
+  decimal = parseTyped(text),
+): Checked<Fraction> {
   if (text.trim() === "") return fail(empty);
-  const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   return value ? { ok: true, value } : fail(NUMBER_UNREADABLE);
 }
@@ -417,7 +428,7 @@ export function checkQuantity(
 export function checkPercent(text: string): Checked<Fraction> {
   const typed = readTyped(
     text,
-    "Digite o número. Se não souber, volte e toque em “Não sei”.",
+    "Digite o número. Se não souber, volte e toque em “Sim, mas não sei quanto”.",
   );
   if (!typed.ok) return typed;
   return compare(typed.value, MAX_LOSS) <= 0 ? typed : fail(LOSS_RANGE);
@@ -430,12 +441,13 @@ export function checkWeighing(
   after: string,
 ): { ok: true; value: Fraction } | (Failed & { field: "before" | "after" }) {
   const empty =
-    "Digite os dois pesos. Se não pesou, volte e toque em “Não sei”.";
-  const whole = readTyped(before, empty);
+    "Digite os dois pesos. Se não pesou, volte e toque em “Sim, mas não sei quanto”.";
+  const [first, second] = parsePair(before, after);
+  const whole = readTyped(before, empty, first);
   if (!whole.ok) return { ...whole, field: "before" };
   if (compare(whole.value, ZERO) === 0)
     return { ...fail(NUMBER_ZERO), field: "before" };
-  const clean = readTyped(after, empty);
+  const clean = readTyped(after, empty, second);
   if (!clean.ok) return { ...clean, field: "after" };
   if (compare(clean.value, whole.value) > 0)
     return {

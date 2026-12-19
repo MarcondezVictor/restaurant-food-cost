@@ -184,9 +184,13 @@ test("I-03. Não sei: saved empty, as missing, and marked in the list", async ()
   await type(page, "Nome da embalagem", "Engradado");
   await pick(page, "O produto direto");
   await asks(page, "Quanto vem em 1 “Engradado”?");
+  await expectMessage(
+    page,
+    "Olhe na embalagem. Se muda toda vez, volte e escolha Solto.",
+  );
   await pick(page, "Não sei");
   await pick(page, "Engradado");
-  await pick(page, "Não sei");
+  await pick(page, "Sim, mas não sei quanto");
   await asks(page, "Confira: Alface");
   await pick(page, "Está certo");
   await expectMessage(page, "“Alface” cadastrado.");
@@ -405,4 +409,65 @@ test("I-10. Manager and chef cannot open the screens or write through the action
     await replay(one.api, restore, []);
     expect(stored("Tomate")[0], one.who).toMatch(/^archived/);
   }
+});
+
+test("I-11. The second tap of a double tap does not answer the next question", async () => {
+  const { page } = phones.dono;
+  await page.goto(NEW);
+  await type(page, "Nome", "Suco");
+  await pick(page, "Por volume (ml ou L)");
+  await expectMessage(
+    page,
+    "O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha Solto.",
+  );
+  await pick(page, "Caixa");
+  // The delay counts twice between the two clicks: 60, 120 and 200 ms.
+  for (const delay of [30, 60, 100]) {
+    await asks(page, "O que vem dentro de 1 caixa?");
+    const tapped = (await option(page, "Garrafa").boundingBox())!;
+    await option(page, "Garrafa").click({ clickCount: 2, delay });
+    // Enabled again: the wait is over and the second tap changed nothing.
+    await expect(option(page, "Não sei")).toBeEnabled();
+    await asks(page, "Quantas garrafas vêm em 1 caixa?");
+    // The test means something only while the tap lands on "Não sei".
+    const unknown = (await option(page, "Não sei").boundingBox())!;
+    const y = tapped.y + tapped.height / 2;
+    expect(y).toBeGreaterThan(unknown.y);
+    expect(y).toBeLessThan(unknown.y + unknown.height);
+    await pick(page, "Voltar");
+  }
+  await page.goto(NEW);
+  await pick(page, "Começar de novo");
+  await asks(page, "Que insumo é esse?");
+});
+
+test("I-12. Weighing: the first weight survives closing the page, and dots are read together", async () => {
+  const { page } = phones.dono;
+  await answerLoose(page, "Carne");
+  await pick(page, "Corrigir");
+  await page
+    .getByRole("button", { name: "Antes de usar, vai alguma parte" })
+    .click();
+  await pick(page, "Vou pesar antes e depois");
+  await page.getByLabel("Peso inteiro", { exact: true }).fill("1.500");
+  await page.goto(NEW);
+  await asks(page, "Pese antes e depois de limpar.");
+  await expect(page.getByLabel("Peso inteiro", { exact: true })).toHaveValue(
+    "1.500",
+  );
+  await page.getByLabel("Peso limpo", { exact: true }).fill("0.900");
+  await expectMessage(page, "Entendi: 1,5");
+  await expectMessage(page, "Entendi: 0,9");
+  await expectNoSideScroll(page, "items-weigh");
+  await pick(page, "Continuar");
+  await expectMessage(page, "40% vai para o lixo.");
+
+  // Made in house is another question about loss: only that one is asked.
+  await pick(page, "Corrigir");
+  await page.getByRole("button", { name: "Que insumo é esse?" }).click();
+  await page.getByRole("radio", { name: "Feito na casa" }).check();
+  await pick(page, "Continuar");
+  await asks(page, "Depois de pronto, vai alguma parte para o lixo?");
+  await pick(page, "Não, usa tudo");
+  await asks(page, "Confira: Carne");
 });

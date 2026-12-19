@@ -82,6 +82,31 @@ export function formatAmount(value: Fraction, unit: BaseUnit): string {
     : `${formatNumber(divide(value, THOUSAND))} ${LARGE[unit]}`;
 }
 
+// Two weights from the same scale. When one can only be a decimal with a dot
+// ("0.900"), the dot of the other is a decimal too: "1.500" is 1.5 there.
+export function parsePair(
+  one: string,
+  other: string,
+): [string | null, string | null] {
+  const isDotDecimal = (text: string) =>
+    /^\d*\.\d+$/.test(text.trim()) && parseTyped(text)!.includes(".");
+  const read = (text: string, pair: string) =>
+    isDotDecimal(pair) && /^\d+\.\d+$/.test(text.trim())
+      ? text.trim()
+      : parseTyped(text);
+  return [read(one, other), read(other, one)];
+}
+
+// "Entendi" for each weight. They have no unit: any one, the same in both.
+export function understoodPair(one: string, other: string): [string, string] {
+  const show = (decimal: string | null) => {
+    const value = decimal === null ? null : toFraction(decimal);
+    return value ? `Entendi: ${formatNumber(value)}` : "";
+  };
+  const [first, second] = parsePair(one, other);
+  return [show(first), show(second)];
+}
+
 // What the app understood, shown under the field while the person types.
 // Weight and volume are shown in both sizes, because "1.500 kg" typed by
 // mistake looks right until the grams appear next to it.

@@ -22,16 +22,18 @@ import {
   itemSentences,
   KIND_LABELS,
   levelOf,
+  LOSS_UNKNOWN,
   LOOSE_LABELS,
   PRODUCT_ITSELF,
   questionOf,
   RECIPE_LABELS,
 } from "../summary.ts";
-import { isSameName, PACKAGE_OPTIONS } from "../text.ts";
+import { isSameName, PACKAGE_OPTIONS, understoodPair } from "../text.ts";
 import type { BaseUnit, ItemKind, SaveItemResult } from "../types.ts";
 import {
   answerBaseUnit,
   answerInside,
+  answerKind,
   answerLoss,
   answerPackage,
   answerQuantity,
@@ -55,6 +57,7 @@ import {
   NumberQuestion,
   OptionButtons,
   PackageNameQuestion,
+  Understood,
   useArmed,
   type Option,
 } from "./questions.tsx";
@@ -117,9 +120,14 @@ function Wizard({ companyId, userId, names }: Props) {
     window.history.pushState(null, "", `?passo=${to}`);
   }
 
-  function keep(next: Answers) {
+  // Half an answer: kept, with nothing else on the screen changing.
+  function keepTyping(next: Answers) {
     setAnswers(next);
     saveDraft(userId, companyId, next);
+  }
+
+  function keep(next: Answers) {
+    keepTyping(next);
     setResult(null);
     setResumed(false);
   }
@@ -219,7 +227,13 @@ function Wizard({ companyId, userId, names }: Props) {
           onStartOver={startOver}
         />
       ) : (
-        <Question step={step} answers={answers} taken={taken} go={go} />
+        <Question
+          step={step}
+          answers={answers}
+          taken={taken}
+          go={go}
+          keepTyping={keepTyping}
+        />
       )}
     </Frame>
   );
@@ -352,7 +366,12 @@ function Corrections({
 // 1 to 5. The questions
 // ---------------------------------------------------------------------------
 
-type QuestionProps = { step: Step; answers: Answers; go: Go };
+type QuestionProps = {
+  step: Step;
+  answers: Answers;
+  go: Go;
+  keepTyping: (answers: Answers) => void;
+};
 
 function Question(props: QuestionProps & { taken: string[] }) {
   const { step, answers, go } = props;
@@ -393,7 +412,17 @@ function Question(props: QuestionProps & { taken: string[] }) {
   }
 
   if (step === "chegada" || step.startsWith("dentro-"))
-    return <PackageQuestion {...props} />;
+    return (
+      <>
+        {step === "chegada" && bought && (
+          <p className="text-muted">
+            O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha
+            Solto.
+          </p>
+        )}
+        <PackageQuestion {...props} />
+      </>
+    );
 
   if (step.startsWith("quanto-")) {
     const at = levelOf(step);
@@ -402,9 +431,11 @@ function Question(props: QuestionProps & { taken: string[] }) {
       <NumberQuestion
         label="Quantidade"
         hint={
-          bought || units[0] === "un"
+          units[0] === "un"
             ? "Olhe na embalagem ou conte."
-            : "Pese ou meça um cheio."
+            : bought
+              ? "Olhe na embalagem. Se muda toda vez, volte e escolha Solto."
+              : "Pese ou meça um cheio."
         }
         units={units}
         before={answers.levels[at].quantity}
@@ -468,7 +499,7 @@ function NameQuestion({
 
   function answer() {
     const checked = checkItemName(name, taken);
-    if (checked.ok) go({ ...answers, name: checked.value, kind });
+    if (checked.ok) go({ ...answerKind(answers, kind), name: checked.value });
     else setError(checked.message);
   }
 
@@ -596,7 +627,7 @@ function LossQuestion({ answers, go }: QuestionProps) {
             pick: () => go(answerLoss(answers, "weigh"), "perda-pesar"),
           },
           {
-            label: "Não sei",
+            label: LOSS_UNKNOWN,
             picked: how === "unknown",
             pick: () => go(answerLoss(answers, "unknown")),
           },
@@ -606,10 +637,13 @@ function LossQuestion({ answers, go }: QuestionProps) {
   );
 }
 
-function WeighQuestion({ answers, go }: QuestionProps) {
+// Between the two weights the person cleans the product, maybe with the phone
+// put away: each one is kept in the draft as it is typed.
+function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
   const weighed = answers.loss?.how === "weigh" ? answers.loss : null;
-  const [before, setBefore] = useState(weighed?.before ?? "");
-  const [after, setAfter] = useState(weighed?.after ?? "");
+  const before = weighed?.before ?? "";
+  const after = weighed?.after ?? "";
+  const understood = understoodPair(before, after);
   const [error, setError] = useState<{ field: string; message: string }>();
 
   function answer() {
@@ -617,10 +651,21 @@ function WeighQuestion({ answers, go }: QuestionProps) {
     if (checked.ok)
       go({
         ...answers,
-        loss: { how: "weigh", before: before.trim(), after: after.trim() },
+        loss: {
+          how: "weigh",
+          before: before.trim(),
+          after: after.trim(),
+          done: true,
+        },
       });
     else setError(checked);
   }
+
+  const type = (typed: { before?: string; after?: string }) =>
+    keepTyping({
+      ...answers,
+      loss: { how: "weigh", before, after, ...typed, done: false },
+    });
 
   const fields = [
     {
@@ -628,9 +673,14 @@ function WeighQuestion({ answers, go }: QuestionProps) {
       label: "Peso inteiro",
       hint: "Use a mesma medida nos dois: g ou kg.",
       value: before,
-      set: setBefore,
+      set: (text: string) => type({ before: text }),
     },
-    { name: "after", label: "Peso limpo", value: after, set: setAfter },
+    {
+      name: "after",
+      label: "Peso limpo",
+      value: after,
+      set: (text: string) => type({ after: text }),
+    },
   ];
 
   return (
@@ -643,22 +693,24 @@ function WeighQuestion({ answers, go }: QuestionProps) {
       className="flex flex-col gap-4"
     >
       {fields.map((field, i) => (
-        <Field
-          key={field.name}
-          label={field.label}
-          hint={field.hint}
-          name={field.name}
-          inputMode="decimal"
-          autoComplete="off"
-          autoFocus={i === 0}
-          maxLength={MAX_TYPED}
-          value={field.value}
-          onChange={(value) => {
-            field.set(value);
-            setError(undefined);
-          }}
-          error={error?.field === field.name ? error.message : undefined}
-        />
+        <div key={field.name} className="flex flex-col gap-2">
+          <Field
+            label={field.label}
+            hint={field.hint}
+            name={field.name}
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus={i === 0}
+            maxLength={MAX_TYPED}
+            value={field.value}
+            onChange={(value) => {
+              field.set(value);
+              setError(undefined);
+            }}
+            error={error?.field === field.name ? error.message : undefined}
+          />
+          <Understood text={understood[i]} />
+        </div>
       ))}
       <Button onClick={answer}>Continuar</Button>
     </form>

@@ -81,6 +81,8 @@ export function Understood({ text }: { text: string }) {
 
 export type TypedNumber = { text: string; unit: MeasureUnit; guess: boolean };
 
+// Everything but the field waits for useArmed(): a second tap here could save
+// "Não sei", mark a guess or change the unit without the person noticing.
 export function NumberQuestion({
   label,
   hint,
@@ -103,6 +105,7 @@ export function NumberQuestion({
   // Without it there is no "Não sei" here.
   onUnknown?: () => void;
 }) {
+  const armed = useArmed();
   const known = before?.known ? before : null;
   const [text, setText] = useState(known?.text ?? "");
   const [unit, setUnit] = useState(
@@ -142,22 +145,24 @@ export function NumberQuestion({
         error={error}
       />
       <Understood text={understood(text, percent ? "%" : unit)} />
-      {units.length > 1 && (
-        <ChoiceList
-          label="Medida"
-          name="unit"
-          options={units.map((one) => ({ value: one, label: one }))}
-          value={unit}
-          onChange={(value) => setUnit(value as MeasureUnit)}
-        />
-      )}
-      <GuessSwitch on={guess} onChange={setGuess} />
-      <Button onClick={answer}>Continuar</Button>
-      {onUnknown && (
-        <Button variant="secondary" onClick={onUnknown}>
-          Não sei
-        </Button>
-      )}
+      <fieldset disabled={!armed} className="flex min-w-0 flex-col gap-4">
+        {units.length > 1 && (
+          <ChoiceList
+            label="Medida"
+            name="unit"
+            options={units.map((one) => ({ value: one, label: one }))}
+            value={unit}
+            onChange={(value) => setUnit(value as MeasureUnit)}
+          />
+        )}
+        <GuessSwitch on={guess} onChange={setGuess} />
+        <Button onClick={answer}>Continuar</Button>
+        {onUnknown && (
+          <Button variant="secondary" onClick={onUnknown}>
+            Não sei
+          </Button>
+        )}
+      </fieldset>
     </form>
   );
 }

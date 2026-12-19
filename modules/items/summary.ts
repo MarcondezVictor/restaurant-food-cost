@@ -222,6 +222,9 @@ export function itemLine(
 // "Corrigir": every answer in a line
 // ---------------------------------------------------------------------------
 
+// The option, and how "Corrigir" shows it.
+export const LOSS_UNKNOWN = "Sim, mas não sei quanto";
+
 export type AnswerLine = { step: Step; question: string; answer: string };
 
 export function answerLines(a: Answers): AnswerLine[] {
@@ -266,7 +269,7 @@ export function answerLines(a: Answers): AnswerLine[] {
   push(
     "perda",
     item.loss.value === null
-      ? "Não sei"
+      ? LOSS_UNKNOWN
       : a.loss?.how === "none"
         ? "Não, usa tudo"
         : `${formatNumber(toFraction(item.loss.value)!)}%`,

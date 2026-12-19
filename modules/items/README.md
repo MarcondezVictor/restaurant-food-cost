@@ -29,10 +29,10 @@ An egg box with two levels takes 12 taps and 3 typed answers from the list; `tes
 ### The wizard
 
 - `wizard.ts` has the questions, their order, and what each answer changes. The next question is the first one still open, so the order is never stored. The server runs the same functions again on what it receives.
-- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. Only saving needs the connection.
+- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
-- **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei", empty and `missing`.
-- **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field.
+- **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
+- **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
 
 ## 4. Data
 
