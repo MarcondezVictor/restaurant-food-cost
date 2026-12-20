@@ -31,7 +31,7 @@ Companies and RLS, auth and roles, module guard, data status, change log, dark d
 | E3–E4 | `cmv`       | Theoretical and actual food cost                                  | `recipes`, `sales`, `inventory` |
 | E4    | `inventory` | Stock counts on the phone, stock value                            | `items`, `recipes`              |
 
-Build order: E0, E1, E2, E4, E3. Actual food cost (E4) needs counts and house preparations, not dish recipes, so it comes before E3.
+Build order: E0, E1, E2, E4, D1, E3. Actual food cost (E4) needs counts and house preparations, not dish recipes, so it comes before E3. Right after the MVP gate, D1 settles the design system and brand ([design.md](design.md)).
 
 **MVP gate (end of E4):** close one real month of actual food cost without opening the spreadsheet.
 
