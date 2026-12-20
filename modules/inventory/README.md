@@ -4,7 +4,7 @@ Owner: repository owner. Route: `/empresa/[companyId]/estoque`. Registry id: `in
 
 ## 1. Goal
 
-The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). No value in money here (R24).
+The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). What a closed count is worth is calculated by the database (section 5), with no screen yet.
 
 ## 2. Who uses it and what they do
 
@@ -44,7 +44,25 @@ Rules that later code must know:
 - **A counted item keeps its recipe unit** (`items_base_unit_locked_by_counts`).
 - **A count left open** since before yesterday mixes two days. `isLeftOpen()` finds it, and the screen asks before going on.
 
-## 5. Saving
+## 5. Value
+
+ADR 0012, rules 5, 6 and 9. Migration: `supabase/migrations/20261227000000_r24_stock_value.sql`. Cases: section 10 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
+
+| Function                   | One row for                                                        |
+| -------------------------- | ------------------------------------------------------------------ |
+| `stock_count_costs`        | Each item of the count and what goes in its recipes: the unit cost |
+| `stock_count_values`       | Each item of the count: quantity × unit cost, to the cent          |
+| `stock_count_value_totals` | Each group, and the total (`is_total`)                             |
+
+- **Only of a closed count.** An open or cancelled one gives no rows.
+- **Calculated when it is read.** Until #70, a corrected invoice or recipe changes the value of old counts.
+- **Why, and who has the answer.** `reason` is there when a value is `simulated` or `missing`, and `reason_item_id` is the item to open: for a sauce, it may be the milk two recipes below. With several reasons, it is the first one of `stock_value_reason` among the weakest; the next one shows up when it is answered.
+- **Read the total from `stock_count_value_totals`,** never by adding up a list: the API cuts it at 1,000 rows.
+- **`value` is empty when something in it has no value.** `known_value` is the sum of the rest, and is shown only in a sentence that says what is out of it.
+- **An item with no group** that is worth something, or has no value, makes food and beverage at most `simulated`. The total of the stock has every group in it, so it does not change.
+- **The rule is only here.** `modules/items/rules.ts` calculates recipes at the last purchase, and no average.
+
+## 6. Saving
 
 `save_count_lines` runs with the rights of the person (`security invoker`). It takes the answers of one place, each with the base unit it was typed in (`unit`) and the answer that was on the screen before (`seen`).
 
@@ -55,7 +73,7 @@ Rules that later code must know:
 
 **Locks.** It takes the lock per item of R7 for every item, in order and before any row, and then a share of the count. Closing holds the count: an answer is either in before the empty lines are written, or it finds them.
 
-## 6. Screens
+## 7. Screens
 
 | Address              | What it is                                                             |
 | -------------------- | ---------------------------------------------------------------------- |
@@ -70,7 +88,7 @@ Rules that later code must know:
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
 
-## 7. In and out of this stage
+## 8. In and out of this stage
 
-In: places, counts by hand, closing, correcting, cancelling.
-Out: unit costs stored at closing, and adjustments in place of corrections (#70), value of the stock (R24), food cost (R25), old counts (R26), halves of a package by eye.
+In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24).
+Out: unit costs stored at closing, and adjustments in place of corrections (#70), food cost (R25), old counts (R26), halves of a package by eye.

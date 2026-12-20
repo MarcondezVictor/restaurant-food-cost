@@ -99,7 +99,7 @@ A new package, a change of what is inside a package, and a change of the base un
 - **A result has a value and a status, or no value and `missing`.** Impossible values (loss of 100%, yield of 0) count as unknown.
 - **A purchase is its net line total and its quantity in base units**, not a price per package. The purchase lines (R13) should store both.
 - **A loop throws `CycleError`** with the ids in it, in recipes and in packages. The database refuses a loop before it is saved, and `modules/recipes/actions.ts` says where it is.
-- **The average uses the purchases it receives.** Which period, and the stock at its start, are decided in R24.
+- **Only the last purchase is here.** The weighted average, for what is in the stock, is calculated by the database (`modules/inventory/README.md`, section 5).
 
 ## 5. In and out of this stage
 
