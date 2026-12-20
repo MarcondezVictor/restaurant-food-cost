@@ -87,6 +87,7 @@ export async function getLinkedItems(
             unit: row.unit_size_unit,
             status: row.unit_size_status,
           },
+    countPackageId: row.count_package_id,
     packages: row.packages.map((one) => ({
       id: one.id,
       name: one.name,

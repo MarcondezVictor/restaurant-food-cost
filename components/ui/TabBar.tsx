@@ -17,6 +17,10 @@ const ICONS: Record<TabIcon, React.ReactNode> = {
       <circle cx="17.5" cy="17.5" r="2" />
     </>
   ),
+  // A list being ticked.
+  stock: (
+    <path d="M9 5H6v15.5h12V5h-3M9 3.5h6v3H9zM8.75 12.5l1.5 1.5 2.5-3M8.75 17h6.5M15 12.5h.25" />
+  ),
   items: <path d="M12 3.5 4 7.5v9l8 4 8-4v-9zM4 7.5l8 4 8-4M12 11.5v9" />,
   team: (
     <>

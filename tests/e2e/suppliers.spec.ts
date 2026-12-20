@@ -241,7 +241,7 @@ test("F-05. The recipe unit of what a supplier sells cannot change", async () =>
   await page.goto(`${ITEMS}/${MUSHROOM}?passo=receita`);
   await expectMessage(
     page,
-    "Esse insumo já tem ou já teve embalagem ou fornecedor, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
+    "Esse insumo já tem ou já teve embalagem, fornecedor ou contagem, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.",
   );
 
   // It changed while the person was answering: nothing goes in. The second

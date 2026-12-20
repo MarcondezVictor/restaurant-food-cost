@@ -26,6 +26,12 @@ const EXPECTED = {
     manager: "wrong-role",
     chef: "wrong-role",
   },
+  "inventory.counts": {
+    owner: "allow",
+    admin: "allow",
+    manager: "wrong-role",
+    chef: "wrong-role",
+  },
   "items.list": {
     owner: "allow",
     admin: "allow",
@@ -69,11 +75,23 @@ test("an unknown module is refused, never allowed", () => {
 test("the home per role lists only the modules that role may open", () => {
   assert.deepEqual(
     modulesFor("owner").map((entry) => entry.id),
-    ["purchases.list", "suppliers.list", "items.list", "core.invites"],
+    [
+      "purchases.list",
+      "suppliers.list",
+      "inventory.counts",
+      "items.list",
+      "core.invites",
+    ],
   );
   assert.deepEqual(
     modulesFor("admin").map((entry) => entry.id),
-    ["purchases.list", "suppliers.list", "items.list", "core.invites"],
+    [
+      "purchases.list",
+      "suppliers.list",
+      "inventory.counts",
+      "items.list",
+      "core.invites",
+    ],
   );
   assert.deepEqual(modulesFor("manager"), []);
   assert.deepEqual(modulesFor("chef"), []);
@@ -111,6 +129,7 @@ test("the tab bar: Início plus the modules of the role, only with 2 tabs or mor
       icon: "purchases",
       href: `/empresa/${COMPANY}/compras`,
     },
+    { label: "Estoque", icon: "stock", href: `/empresa/${COMPANY}/estoque` },
     { label: "Insumos", icon: "items", href: `/empresa/${COMPANY}/insumos` },
     { label: "Equipe", icon: "team", href: `/empresa/${COMPANY}/convites` },
   ];
@@ -124,7 +143,9 @@ test("the tab bar: Início plus the modules of the role, only with 2 tabs or mor
 test("every tab has a short label and a known icon", () => {
   for (const entry of MODULES.filter((one) => one.tab)) {
     assert.ok(entry.tab.label.length > 0 && entry.tab.label.length <= 12);
-    assert.ok(["home", "purchases", "items", "team"].includes(entry.tab.icon));
+    assert.ok(
+      ["home", "purchases", "stock", "items", "team"].includes(entry.tab.icon),
+    );
   }
 });
 

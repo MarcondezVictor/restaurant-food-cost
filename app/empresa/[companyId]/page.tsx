@@ -5,10 +5,13 @@ import { requireMember } from "@/lib/modules/guard";
 import { SignOutButton } from "@/modules/core/components/SignOutButton";
 import { getMyMemberships } from "@/modules/core/queries";
 import { youAre } from "@/modules/core/rules";
+import { OpenCount } from "@/modules/inventory/components/OpenCount";
+import { getOpenCount } from "@/modules/inventory/queries";
 import { ItemsToDo } from "@/modules/items/components/ItemsToDo";
 import { getItems } from "@/modules/items/queries";
 import { PurchasesToDo } from "@/modules/purchases/components/PurchasesToDo";
 import { countToCheck } from "@/modules/purchases/queries";
+import { dayOf } from "@/modules/purchases/rules";
 
 // Home of a company: what to do now. The modules are in the tab bar
 // (layout.tsx), so the home does not repeat them.
@@ -24,14 +27,24 @@ export default async function CompanyHome({
   const hasItems = decideAccess(membership.role, "items.list") === "allow";
   const hasPurchases =
     decideAccess(membership.role, "purchases.list") === "allow";
-  const [memberships, items, toCheck] = await Promise.all([
+  const hasStock =
+    decideAccess(membership.role, "inventory.counts") === "allow";
+  const [memberships, items, toCheck, openCount] = await Promise.all([
     getMyMemberships(user.id),
     hasItems ? getItems(companyId) : null,
     hasPurchases ? countToCheck(companyId) : null,
+    hasStock ? getOpenCount(companyId) : null,
   ]);
 
   return (
     <Screen title={hasModules ? "O que fazer agora" : "Início"}>
+      {openCount && (
+        <OpenCount
+          companyId={companyId}
+          count={openCount}
+          today={dayOf(new Date())}
+        />
+      )}
       {toCheck !== null && (
         <PurchasesToDo companyId={companyId} toCheck={toCheck} />
       )}

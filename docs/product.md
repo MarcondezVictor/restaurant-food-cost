@@ -45,7 +45,7 @@ The bar has at most five. A tab appears only with its first screen.
 | ------- | ----------------------------------- | --------------------------------- | ---------------------- |
 | Início  | What to do now                      | The same, plus the food cost      | The same               |
 | Compras | Invoices, with the suppliers inside | The same                          | The same               |
-| Estoque | –                                   | Counts and stock value            | The same               |
+| Estoque | Stock counts                        | Counts and stock value            | The same               |
 | Insumos | Ingredients                         | The same, plus house preparations | The same               |
 | Equipe  | Invites                             | The same                          | A link on the home     |
 | Pratos  | –                                   | –                                 | Recipe cards           |
