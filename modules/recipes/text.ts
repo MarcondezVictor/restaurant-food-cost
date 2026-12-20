@@ -239,8 +239,8 @@ export function recipeCard(input: CardInput): RecipeCard | null {
   };
   // Before the loss of the preparation itself: what is thrown away once it is
   // ready belongs to the recipe that uses it.
-  const cost = unitCost(item.id, data, "last");
-  const whole = batchCost(item.id, data, "last");
+  const cost = unitCost(item.id, data);
+  const whole = batchCost(item.id, data);
   const makes = yieldPhrase(recipe, item);
   const cut = cuttingOf(recipe, input);
 
@@ -274,7 +274,7 @@ const lineCost = (line: RecipeLine, data: CostData) =>
   multiplyAmounts(
     line.quantity,
     line.beforeCleaning
-      ? unitCost(line.itemId, data, "last")
+      ? unitCost(line.itemId, data)
       : costInRecipe(line.itemId, data),
   );
 
@@ -313,7 +313,7 @@ function missingOf(
         `Falta dizer quanto vai de ${quoted(name)}.`,
         `${own}?passo=${lineStep(line)}${FROM_ITEM}`,
       );
-    if (unitCost(id, data, "last").value === null) {
+    if (unitCost(id, data).value === null) {
       if (kind === "prepared")
         ask(
           `${quoted(name)} ainda não tem custo. Veja o que falta nele.`,
@@ -381,8 +381,7 @@ function whyEstimated(
       guesses.push(`a quantidade de ${quoted(name)}`);
     if (!line.beforeCleaning && loss.status === "simulated")
       guesses.push(`a perda de ${quoted(name)}`);
-    if (unitCost(id, data, "last").status === "simulated")
-      costs.push(quoted(name));
+    if (unitCost(id, data).status === "simulated") costs.push(quoted(name));
   }
   const reasons = [
     guesses.length > 0 &&

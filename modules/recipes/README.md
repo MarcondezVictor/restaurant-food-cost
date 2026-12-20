@@ -47,7 +47,7 @@ Rules that later code must know:
 
 ## 5. Cost
 
-`toRecipe()` turns a stored recipe into what `modules/items/rules.ts` calculates with. Recipes use the last purchase; the weighted average in the stock is R24.
+`toRecipe()` turns a stored recipe into what `modules/items/rules.ts` calculates with. Recipes use the last purchase; the weighted average in the stock is calculated by the database (`modules/inventory/README.md`, section 5).
 
 ## 6. Screens
 
@@ -62,4 +62,4 @@ Rules that later code must know:
 ## 7. In and out of this stage
 
 In: tables, access, cost, seed, screens.
-Out: dish recipes (E3), stock value (R24), costs of a closed count (#70), yield tests (#77), taking ingredients out of the stock when something is made.
+Out: dish recipes (E3), costs of a closed count (#70), yield tests (#77), taking ingredients out of the stock when something is made.

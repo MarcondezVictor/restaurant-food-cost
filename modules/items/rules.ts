@@ -11,7 +11,6 @@ import type { Fraction } from "./fraction.ts";
 import type {
   Amount,
   BaseUnit,
-  CostBasis,
   CostData,
   Input,
   Item,
@@ -149,10 +148,9 @@ export function measureInBase(
 // Cost of a bought item, per base unit, before its loss
 // ---------------------------------------------------------------------------
 
-// Weighted by quantity. One purchase without price or quantity makes the
-// average missing: leaving it out would show a number that looks complete.
-// Free goods (a known total of 0) count and lower the average.
-export function averageCost(purchases: readonly Purchase[]): Amount {
+// Weighted by quantity. One purchase without price or quantity makes it
+// missing: leaving it out would show a number that looks complete.
+function averageCost(purchases: readonly Purchase[]): Amount {
   return divideAmounts(
     sum(purchases.map((one) => read(one.netTotal, zeroOrMore))),
     sum(purchases.map((one) => read(one.quantity, aboveZero))),
@@ -192,10 +190,13 @@ function afterLoss(cost: Amount, loss: Input): Amount {
   return divideAmounts(cost, kept);
 }
 
-// Per base unit and before the loss of the item itself. The losses of the
-// inputs of a preparation count in stock too (ADR 0012, rule 6), except the
-// ones that are already in its yield (rule 2).
-function createCosts(data: CostData, basis: CostBasis) {
+// Per base unit, at the last purchase, and before the loss of the item itself.
+// The losses of the inputs of a preparation count, except the ones that are
+// already in its yield (ADR 0012, rule 2).
+//
+// The cost in the stock, at the weighted average, is calculated by the
+// database: stock_count_costs() (modules/inventory/README.md, section 5).
+function createCosts(data: CostData) {
   const done = new Map<string, Amount>();
 
   function batch(itemId: string, path: readonly string[]): Amount {
@@ -235,8 +236,7 @@ function createCosts(data: CostData, basis: CostBasis) {
         ? divideAmounts(total, read(recipe.yield, aboveZero))
         : MISSING;
     } else {
-      const purchases = data.purchases.get(itemId) ?? [];
-      cost = basis === "last" ? lastCost(purchases) : averageCost(purchases);
+      cost = lastCost(data.purchases.get(itemId) ?? []);
     }
     done.set(itemId, cost);
     return cost;
@@ -246,12 +246,8 @@ function createCosts(data: CostData, basis: CostBasis) {
 }
 
 // Cost of the whole recipe of a preparation, before dividing by its yield.
-export function batchCost(
-  itemId: string,
-  data: CostData,
-  basis: CostBasis,
-): Amount {
-  return createCosts(data, basis).batch(itemId, []);
+export function batchCost(itemId: string, data: CostData): Amount {
+  return createCosts(data).batch(itemId, []);
 }
 
 // What one base unit costs when it goes into a recipe or a dish: last
@@ -259,20 +255,10 @@ export function batchCost(
 export function costInRecipe(itemId: string, data: CostData): Amount {
   const item = data.items.get(itemId);
   if (!item) return MISSING;
-  return afterLoss(createCosts(data, "last").unit(itemId, []), item.loss);
+  return afterLoss(createCosts(data).unit(itemId, []), item.loss);
 }
 
 // What one base unit costs, without the loss of the item itself.
-export function unitCost(
-  itemId: string,
-  data: CostData,
-  basis: CostBasis,
-): Amount {
-  return createCosts(data, basis).unit(itemId, []);
-}
-
-// What one base unit is worth on the shelf: weighted average all the way
-// down, without the loss of the item itself, which was not thrown away yet.
-export function costInStock(itemId: string, data: CostData): Amount {
-  return unitCost(itemId, data, "average");
+export function unitCost(itemId: string, data: CostData): Amount {
+  return createCosts(data).unit(itemId, []);
 }

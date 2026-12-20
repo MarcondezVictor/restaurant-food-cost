@@ -5,15 +5,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { multiply, toDecimal, toFraction } from "../modules/items/fraction.ts";
 import {
-  averageCost,
   batchCost,
   costInRecipe,
-  costInStock,
   CycleError,
   lastCost,
   measureInBase,
   multiplyAmounts,
   packageSize,
+  unitCost,
 } from "../modules/items/rules.ts";
 
 const real = (value) => ({ value, status: "real" });
@@ -128,17 +127,17 @@ const PUDDING_WITH_LOSS = { items: [prepared("pudding", "un", simulated(4))] };
 // ---------------------------------------------------------------------------
 
 test("1a. white sauce", () => {
-  is(batchCost("white sauce", kitchen(), "last"), "64.80", "real");
+  is(batchCost("white sauce", kitchen()), "64.80", "real");
   is(costInRecipe("white sauce", kitchen()), "9.00", "informed", perKg);
 });
 
 test("1b. cheese sauce", () => {
-  is(batchCost("cheese sauce", kitchen(), "last"), "54.00", "informed");
+  is(batchCost("cheese sauce", kitchen()), "54.00", "informed");
   is(costInRecipe("cheese sauce", kitchen()), "18.00", "simulated", perKg);
 });
 
 test("1c. mushroom sauce", () => {
-  is(batchCost("mushroom sauce", kitchen(), "last"), "50.00", "informed");
+  is(batchCost("mushroom sauce", kitchen()), "50.00", "informed");
   is(costInRecipe("mushroom sauce", kitchen()), "20.00", "informed", perKg);
 });
 
@@ -160,8 +159,7 @@ test("1d. a cycle is refused, of any length, and names the items", () => {
     const data = kitchen({ recipes: loopOf(...ids) });
     for (const cost of [
       () => costInRecipe("white sauce", data),
-      () => costInStock("white sauce", data),
-      () => batchCost("white sauce", data, "last"),
+      () => batchCost("white sauce", data),
     ]) {
       assert.throws(cost, (error) => {
         assert.ok(error instanceof CycleError);
@@ -196,12 +194,12 @@ test("a preparation used twice is not a cycle", () => {
     lines: lines({ "white sauce": 1_000, "cheese sauce": 1_000 }),
   };
   is(
-    batchCost("pudding", kitchen({ recipes: [["pudding", twice]] }), "last"),
+    batchCost("pudding", kitchen({ recipes: [["pudding", twice]] })),
     "18.00",
     "informed",
   );
   is(
-    batchCost("pudding", kitchen({ recipes: [["pudding", both]] }), "last"),
+    batchCost("pudding", kitchen({ recipes: [["pudding", both]] })),
     "27.00",
     "simulated",
   );
@@ -212,7 +210,7 @@ test("a preparation used twice is not a cycle", () => {
 // ---------------------------------------------------------------------------
 
 test("2a. pudding", () => {
-  is(batchCost("pudding", kitchen(), "last"), "36.00", "real");
+  is(batchCost("pudding", kitchen()), "36.00", "real");
   is(costInRecipe("pudding", kitchen()), "1.50", "informed");
 });
 
@@ -235,7 +233,7 @@ test("2d. white sauce, yield in portions", () => {
   const data = kitchen({
     recipes: [["white sauce", { ...WHITE, yield: inBase }]],
   });
-  is(batchCost("white sauce", data, "last"), "64.80", "real");
+  is(batchCost("white sauce", data), "64.80", "real");
   is(costInRecipe("white sauce", data), "9.00", "simulated", perKg);
 });
 
@@ -265,49 +263,6 @@ test("3d. portion never weighed", () => {
   const ladle = packageSize("ladle", LADLE(missing));
   isMissing(ladle);
   isMissing(multiplyAmounts(ladle, costInRecipe("cheese sauce", kitchen())));
-});
-
-// ---------------------------------------------------------------------------
-// 4. Counting a preparation
-// ---------------------------------------------------------------------------
-
-const COUNTING = { purchases: [["milk", MILK_TWICE]] };
-const stock = (quantity, id, data) =>
-  multiplyAmounts(real(quantity), costInStock(id, data));
-
-test("4a. count in two packages", () => {
-  const data = kitchen(COUNTING);
-  is(costInStock("milk", data), "4.20", "real", perKg);
-  is(batchCost("white sauce", data, "average"), "62.40", "real");
-  const tub = packageSize("tub", [
-    { id: "tub", quantity: real(4_000), ofPackageId: null },
-  ]);
-  const tubs = multiplyAmounts(real(2), tub);
-  is(tubs, "8000", "real", { decimals: 0 });
-  is(stock(8_500, "white sauce", data), "73.67", "informed");
-  // The last price would give another number.
-  is(
-    multiplyAmounts(real(8_500), costInRecipe("white sauce", data)),
-    "76.50",
-    "informed",
-  );
-});
-
-test("4b. yield unknown", () => {
-  const data = kitchen({
-    ...COUNTING,
-    recipes: [["white sauce", { ...WHITE, yield: missing }]],
-  });
-  isMissing(stock(8_500, "white sauce", data));
-});
-
-test("4c. preparation inside a preparation", () => {
-  is(stock(3_000, "cheese sauce", kitchen(COUNTING)), "53.00", "simulated");
-});
-
-test("4d. preparation with a loss of its own", () => {
-  const data = kitchen(PUDDING_WITH_LOSS);
-  is(costInStock("pudding", data), "1.5000", "informed", { decimals: 4 });
 });
 
 // ---------------------------------------------------------------------------
@@ -415,7 +370,6 @@ const NO_PRICE = (date) => ({
 
 test("6h. purchase with no price", () => {
   const purchases = [...MILK_TWICE, NO_PRICE("2026-02-20")];
-  isMissing(averageCost(purchases));
   is(lastCost(purchases), "4.50", "real", perKg);
   // On the last date, nothing takes its place.
   isMissing(lastCost([...MILK_TWICE, NO_PRICE("2026-03-10")]));
@@ -424,39 +378,30 @@ test("6h. purchase with no price", () => {
 
 test("6i. never purchased", () => {
   isMissing(lastCost([]));
-  isMissing(averageCost([]));
   const data = kitchen({ purchases: [["butter", []]] });
   isMissing(costInRecipe("butter", data));
-  isMissing(costInStock("cheese sauce", data));
+  isMissing(costInRecipe("cheese sauce", data));
 });
 
 test("6j. free goods", () => {
   const purchases = [bought(360, 288), bought(60, 0, "2026-03-12")];
-  is(averageCost(purchases), "0.69", "real");
   is(lastCost(purchases), "0.80", "real");
-});
-
-test("6k. count with a loss inside", () => {
-  const data = kitchen(COUNTING);
-  is(stock(2_500, "mushroom sauce", data), "49.33", "informed");
 });
 
 test("6l. only free goods", () => {
   isMissing(lastCost([bought(60, 0)]));
-  is(averageCost([bought(60, 0)]), "0.00", "real");
 });
 
 // ---------------------------------------------------------------------------
 // Unknown or impossible values, conversion and package loops
 // ---------------------------------------------------------------------------
 
-test("an unknown or impossible loss gives no recipe cost, but still a stock value", () => {
+test("an unknown or impossible loss gives no cost", () => {
   for (const loss of [missing, real(null), real(-1), real(90.01), real(100)]) {
     const data = kitchen({ items: [item("butter", "g", loss)] });
     isMissing(costInRecipe("butter", data));
     isMissing(costInRecipe("white sauce", data));
-    isMissing(costInStock("white sauce", data));
-    is(costInStock("butter", data), "42.00", "real", perKg);
+    is(unitCost("butter", data), "42.00", "real", perKg);
   }
 });
 
@@ -498,10 +443,8 @@ test("a recipe that is not there, is empty or has an unknown line gives no cost"
     if (recipe) data.recipes.set("pudding", recipe);
     else data.recipes.delete("pudding");
     isMissing(costInRecipe("pudding", data));
-    isMissing(costInStock("pudding", data));
   }
   isMissing(costInRecipe("nobody", kitchen()));
-  isMissing(costInStock("nobody", kitchen()));
 });
 
 test("kg and L become g and ml; there is no density", () => {
@@ -537,7 +480,7 @@ test("packages: the weakest size wins, unknown ones and loops give no size", () 
 test("every case of docs/unit-cases.md has a test here", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const cases = [
-    ...read("../docs/unit-cases.md").matchAll(/^\| (\d[a-z])\. /gm),
+    ...read("../docs/unit-cases.md").matchAll(/^\| (\d+[a-z])\. /gm),
   ];
   const tests =
     read("./items-rules.test.mjs") +
@@ -549,6 +492,11 @@ test("every case of docs/unit-cases.md has a test here", () => {
     .map(([, id]) => id)
     .filter((id) => !tests.includes(`test("${id}. `));
   // Done by the database: sharing the freight in purchase_line_costs.test.sql,
-  // adding up the places in r23_stock_counts.test.sql.
-  assert.deepEqual(without, ["7l", "7m", "7n", "8f"]);
+  // adding up the places in r23_stock_counts.test.sql, and the value of the
+  // stock in r24_stock_value.test.sql, which must have every one of its cases.
+  const inStock = read("../supabase/tests/r24_stock_value.test.sql");
+  assert.deepEqual(
+    without.filter((id) => !inStock.includes(`'${id}. `)),
+    ["7l", "7m", "7n", "8f"],
+  );
 });

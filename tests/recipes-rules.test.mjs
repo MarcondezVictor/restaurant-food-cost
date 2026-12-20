@@ -3,11 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { multiply, toDecimal, toFraction } from "../modules/items/fraction.ts";
-import {
-  costInRecipe,
-  costInStock,
-  multiplyAmounts,
-} from "../modules/items/rules.ts";
+import { costInRecipe, unitCost } from "../modules/items/rules.ts";
 import { toRecipe, yieldInBase } from "../modules/recipes/rules.ts";
 
 const real = (value) => ({ value, status: "real" });
@@ -78,9 +74,6 @@ function kitchen({
     ),
   };
 }
-const value = (quantity, id, data) =>
-  multiplyAmounts(real(quantity), costInStock(id, data));
-
 test("9a. no loss on the piece", () => {
   is(costInRecipe("portion", kitchen()), "12.50", "informed");
 });
@@ -89,7 +82,6 @@ test("9b. a loss on the piece is not counted again", () => {
   const data = kitchen({ pieceLoss: simulated(20) });
   // Nor does its status reach the cost: it was not used.
   is(costInRecipe("portion", data), "12.50", "informed");
-  is(costInStock("portion", data), "12.50", "informed");
 });
 
 test("9b. weighed after cleaning, the same loss counts", () => {
@@ -116,18 +108,10 @@ test("9d. the same piece, already clean, in another recipe", () => {
   is(costInRecipe("portion", data), "12.50", "informed");
 });
 
-test("9e. cutting the piece does not change the value of the stock", () => {
-  for (const pieceLoss of [informed(0), informed(20), missing]) {
-    const data = kitchen({ pieceLoss });
-    is(value(10_000, "piece", data), "400.00", "real");
-    is(value(32, "portion", data), "400.00", "informed");
-  }
-});
-
 test("9f. portions thrown away once they are ready", () => {
   const data = kitchen({ portionLoss: informed(5) });
   is(costInRecipe("portion", data), "13.16", "informed");
-  is(costInStock("portion", data), "12.50", "informed");
+  is(unitCost("portion", data), "12.50", "informed");
 });
 
 test("9g. a portion kept by weight", () => {
@@ -176,8 +160,6 @@ test("9i. mince that is counted leaves the piece first", () => {
   });
   is(costInRecipe("portion", data), "10.625", "informed", { decimals: 3 });
   is(costInRecipe("mince", data), "40.00", "informed", perKg);
-  is(value(32, "portion", data), "340.00", "informed");
-  is(value(1_500, "mince", data), "60.00", "informed");
 });
 
 test("an unknown yield or quantity leaves no cost, never a smaller one", () => {

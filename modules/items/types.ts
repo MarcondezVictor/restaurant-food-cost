@@ -72,9 +72,6 @@ export type CostData = {
   readonly recipes: ReadonlyMap<string, Recipe>;
 };
 
-// last: the last purchase, for recipes. average: the weighted average, for stock.
-export type CostBasis = "last" | "average";
-
 // ---------------------------------------------------------------------------
 // Screens
 // ---------------------------------------------------------------------------
