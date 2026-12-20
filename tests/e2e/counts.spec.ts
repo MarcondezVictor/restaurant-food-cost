@@ -83,7 +83,7 @@ const link = (name: string | RegExp, on = page) =>
 const field = (label: string, on = page) =>
   on.getByLabel(label, { exact: true });
 const undo = () => button("Desfazer").click();
-const has = (text: string, on = page) =>
+const has = (text: string | RegExp, on = page) =>
   expect(on.getByText(text)).toBeVisible();
 const rows = (list: string) =>
   page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
@@ -166,7 +166,8 @@ async function openAgain() {
   await asks("Onde você vai contar?");
 }
 
-// What is stored in the newest count: item, place and what was typed.
+// What is stored in the newest count: item, place and what was typed. Only
+// the end of each chain: a correction stands in for the line it corrects.
 const stored = (item: string) =>
   query(`
     select coalesce(p.name, '-'), string_agg(coalesce(k.name, 'solto') || '=' || a.quantity::float, ' ' order by k.name nulls last)
@@ -175,7 +176,10 @@ const stored = (item: string) =>
     left join public.stock_places p on p.id = l.place_id
     left join public.stock_count_amounts a on a.line_id = l.id and a.quantity is not null
     left join public.item_packages k on k.id = a.package_id
-    where l.removed_at is null and i.name = '${item}' and l.count_id = (
+    where l.removed_at is null and i.name = '${item}'
+      and not exists (select 1 from public.stock_count_lines n
+        where n.replaces_id = l.id and n.removed_at is null)
+      and l.count_id = (
       select id from public.stock_counts where company_id = '${C}'
         and cancelled_at is null order by created_at desc limit 1)
     group by l.id, p.name, p.position order by p.position nulls last`);
@@ -444,13 +448,38 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
   await button(/^Banana/).click();
   await field("Quantas unidades").fill("12");
   await button("Salvar").click();
-  await expectMessage(page, "Contagem corrigida.");
+  await expectMessage(page, "Entrou na contagem.");
   await has("Parcial, faltaram 4.");
+  await has(
+    /^Estoque seco: Não foi contado\. Entrou depois de fechar, em .+, por você\.$/,
+  );
   expect(stored("Banana")).toEqual(["Estoque seco|solto=12"]);
   await undo();
-  await expectMessage(page, "Desfeito. A resposta de antes voltou.");
+  await expectMessage(page, "Desfeito. O que tinha antes voltou.");
   await has("Parcial, faltaram 5.");
   expect(stored("Banana")).toEqual(["Estoque seco|"]);
+
+  // Over an answer, it asks why first, and keeps both.
+  await button(/^Farinha/).click();
+  await field("Sacos fechados").fill("3");
+  await button("Salvar").click();
+  await asks("Por que mudou?");
+  await has("Na contagem: 2 sacos. Agora: 3 sacos (1 saco a mais).");
+  await expectNoSideScroll(page, "reason");
+  await button("Outro motivo").click();
+  await asks("O que aconteceu?");
+  await field("O que aconteceu").fill("  Achei um saco   atrás da porta ");
+  await button("Salvar").click();
+  await expectMessage(page, "Contagem corrigida.");
+  await has("15 kg · Estoque seco: 3 sacos");
+  await has(
+    /^Estoque seco: Na contagem: 2 sacos\. Corrigido em .+, por você: 3 sacos \(1 saco a mais\)\. “Achei um saco atrás da porta”$/,
+  );
+  expect(stored("Farinha")).toEqual(["Estoque seco|Saco=3"]);
+  await undo();
+  await expectMessage(page, "Desfeito. O que tinha antes voltou.");
+  await has("10 kg · Estoque seco: 2 sacos");
+  expect(stored("Farinha")).toEqual(["Estoque seco|Saco=2"]);
 });
 
 test("C-06. Another day, cancelling and bringing back", async () => {
@@ -802,11 +831,14 @@ test("C-13. A package corrected after it was counted changes the count only when
   await page.reload();
   await expect(button(/^Leite/)).toContainText("A embalagem mudou depois.");
   await button(/^Leite/).click();
+  // Closed, it is a correction: one tap, with undo.
   await button("Usar 1 L nesta contagem").click();
-  await dialog.getByRole("button", { name: "Usar 1 L" }).click();
-  await expectMessage(page, "Contagem atualizada com a embalagem de hoje.");
+  await expectMessage(page, "Contagem corrigida com a embalagem de hoje.");
   await button("Voltar").click();
   await has("4 L · Câmara fria: 4 garrafas");
+  await has(
+    /^Câmara fria: Na contagem: 4 garrafas\. Corrigido em .+, por você, com a embalagem de hoje\.$/,
+  );
 });
 
 test("C-14. A counted ingredient keeps its recipe unit, and the screen says why", async () => {
@@ -1062,6 +1094,9 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await field("Potes fechados").fill("");
   await field("Aberto ou solto").fill("1000");
   await button("Salvar").click();
+  await asks("Por que mudou?");
+  await has("Na contagem: 2 potes.");
+  await button("Contei errado").click();
   await asks("Valor por insumo");
   await expect(worth("Manteiga")).toContainText("1 kg × R$ 42,00 por quilo");
   await expect(worth("Manteiga")).not.toContainText("Estimado");
@@ -1075,12 +1110,16 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
       values ('${row("2303")}', '${C}', '${row("2001")}', current_date - 8, 96, 'checked');
     insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
       values ('${C}', '${row("2303")}', '${row("2001")}', 1, '${row("2210")}', 48, 96);
-    update public.stock_count_amounts set quantity = 0 where line_id = '${row("2406")}';
+    insert into public.stock_count_lines (id, company_id, count_id, item_id, replaces_id, reason)
+      values ('${row("2416")}', '${C}', '${row("2000")}', '${row("1006")}', '${row("2406")}', 'counted_wrong');
+    insert into public.stock_count_amounts (company_id, line_id, item_id, package_id, quantity)
+      values ('${C}', '${row("2416")}', '${row("1006")}', null, 0);
     commit;`);
   await page.goto(address);
   await has("O custo de 2 insumos mudou depois que esta contagem fechou.");
   await button("Atualizar o valor").click();
   await expectMessage(page, "Valor atualizado. O estoque vale R$ 292,00.");
+  await has("Quando fechou, o que dava para somar era R$ 182,00.");
   // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
   // Not the one in the message.
   await expect(page.getByText("R$ 292,00", { exact: true })).toBeVisible();

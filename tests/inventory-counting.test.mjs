@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   answerFrom,
+  chainsOf,
   groupsOf,
   isSameAnswer,
   missingIn,
@@ -18,7 +19,10 @@ import {
   answerText,
   checkPlaceName,
   closedLabel,
+  correctionPhrase,
+  differencePhrase,
   finishedMessage,
+  fixQuestion,
   looseLabel,
   resultLine,
   typedAs,
@@ -278,9 +282,26 @@ test("the fields turn into one answer", () => {
 });
 
 test("what the phone kept is checked before it is used", () => {
-  const good = { ...typed(MILK, COLD, { [BOTTLE]: "3" }, "ml"), seen: null };
+  const good = {
+    ...typed(MILK, COLD, { [BOTTLE]: "3" }, "ml"),
+    seen: null,
+    fix: null,
+  };
   const read = (answers) => readDraft({ answers, goOn: null });
   assert.deepEqual(read([good]).answers, [good]);
+  // Kept before there were reasons.
+  const old = { ...good };
+  delete old.fix;
+  assert.deepEqual(read([old]).answers, [good]);
+  const fixed = (fix) => read([{ ...good, fix }])?.answers[0].fix;
+  assert.deepEqual(fixed({ reason: "typed_wrong" }), {
+    reason: "typed_wrong",
+    note: null,
+  });
+  assert.deepEqual(fixed({ reason: "other", note: "  caiu  no chão " }), {
+    reason: "other",
+    note: "caiu no chão",
+  });
   for (const wrong of [
     { ...good, itemId: "1" },
     { ...good, placeId: undefined },
@@ -290,6 +311,13 @@ test("what the phone kept is checked before it is used", () => {
     { ...good, answer: { loose: "-1" } },
     { ...good, answer: { other: "1" } },
     { ...good, seen: "3" },
+    { ...good, fix: { reason: "late" } },
+    { ...good, fix: { reason: "package" } },
+    { ...good, fix: { reason: "other" } },
+    { ...good, fix: { reason: "other", note: "   " } },
+    { ...good, fix: { reason: "other", note: "a".repeat(121) } },
+    { ...good, fix: { reason: "typed_wrong", note: "não" } },
+    { ...good, fix: "typed_wrong" },
     null,
   ])
     assert.equal(read([wrong]), null, JSON.stringify(wrong));
@@ -358,4 +386,125 @@ test("how a count ended, and the name of a place", () => {
   });
   assert.equal(checkPlaceName(" ").ok, false);
   assert.equal(checkPlaceName("a".repeat(61)).ok, false);
+});
+
+const stored = (one, change = {}) => ({
+  id: id(one),
+  itemId: EGG,
+  placeId: null,
+  replacesId: null,
+  reason: null,
+  note: null,
+  on: "2026-12-05",
+  by: null,
+  amounts: [],
+  ...change,
+});
+const amount = (packageId, quantity) => ({
+  packageId,
+  quantity,
+  base: { value: null, status: "missing" },
+});
+
+test("each chain ends in the newest line and keeps what came before", () => {
+  const first = stored("0e01", { amounts: [amount(BOX, "13")] });
+  const other = stored("0e02", { itemId: MILK });
+  const fix = stored("0e03", {
+    replacesId: first.id,
+    reason: "typed_wrong",
+    on: "2026-12-06",
+    by: "me",
+    amounts: [amount(BOX, "3")],
+  });
+  const late = stored("0e04", {
+    itemId: MILK,
+    replacesId: other.id,
+    reason: "late",
+    amounts: [amount(null, "500")],
+  });
+  const lines = chainsOf([first, other, fix, late]);
+  assert.deepEqual(
+    lines.map((one) => one.id),
+    [fix.id, late.id],
+  );
+  assert.deepEqual(lines[0].closing, { [BOX]: "13" });
+  assert.deepEqual(lines[0].corrections, [
+    {
+      reason: "typed_wrong",
+      note: null,
+      on: "2026-12-06",
+      by: "me",
+      answer: { [BOX]: "3" },
+    },
+  ]);
+  assert.equal(lines[1].closing, null);
+  const [alone] = chainsOf([first]);
+  assert.deepEqual(alone.corrections, []);
+  assert.equal(alone.id, first.id);
+});
+
+test("what changed after closing, in words", () => {
+  const who = { today: "2026-12-20", userId: "me" };
+  const fix = (reason, answer, change = {}) => ({
+    reason,
+    note: null,
+    on: "2026-12-05",
+    by: "me",
+    answer,
+    ...change,
+  });
+  const said = (closing, ...corrections) =>
+    correctionPhrase({ closing, corrections }, egg, who);
+  assert.equal(said({ [BOX]: "13" }), null);
+  assert.equal(
+    said({ [BOX]: "13" }, fix("typed_wrong", { [BOX]: "3" })),
+    "Na contagem: 13 caixas. Corrigido em 05/12, por você: 3 caixas (10 caixas a menos). Digitei errado.",
+  );
+  assert.equal(
+    said(
+      { [BOX]: "13" },
+      fix("counted_wrong", { [BOX]: "3" }),
+      fix("other", { [BOX]: "4" }, { note: "caixa escondida", by: "other" }),
+    ),
+    "Na contagem: 13 caixas. Corrigido 2 vezes, a última em 05/12, por outra pessoa: 4 caixas (1 caixa a mais). “caixa escondida”",
+  );
+  assert.equal(
+    said(null, fix("late", { loose: "6" }, { on: "2025-12-31", by: null })),
+    "Não foi contado. Entrou depois de fechar, em 31/12/2025.",
+  );
+  assert.equal(
+    said({ [BOX]: "2" }, fix("package", { [BOX]: "2" })),
+    "Na contagem: 2 caixas. Corrigido em 05/12, por você, com a embalagem de hoje.",
+  );
+  assert.equal(
+    said(null, fix("late", { loose: "6" }), fix("typed_wrong", { loose: "8" })),
+    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 05/12, por você: 8 unidades (2 unidades a mais). Digitei errado.",
+  );
+});
+
+test("how much it changed, and the question of why", () => {
+  assert.equal(differencePhrase({ [BOX]: "13" }, { [BOX]: "13" }, egg), null);
+  assert.equal(
+    differencePhrase({ loose: "1500" }, { loose: "1000" }, cheese),
+    "500 g a menos",
+  );
+  // Two packages: it is said in the base unit.
+  assert.equal(
+    differencePhrase({ [BOX]: "1" }, { [TRAY]: "1" }, egg),
+    "330 unidades a menos",
+  );
+  // A package nobody knows the size of cannot be compared.
+  assert.equal(differencePhrase({ [BAG]: "1" }, { loose: "500" }, flour), null);
+  assert.equal(
+    fixQuestion({ [BOX]: "13" }, { [BOX]: "3" }, egg),
+    "Na contagem: 13 caixas. Agora: 3 caixas (10 caixas a menos).",
+  );
+  assert.equal(
+    fixQuestion({ [BOX]: "13" }, null, egg),
+    "Na contagem: 13 caixas. Agora: sem contar.",
+  );
+  assert.equal(
+    fixQuestion({ [BOX]: "3" }, { [BOX]: "4" }, egg, true),
+    "Já corrigido para 3 caixas. Agora: 4 caixas (1 caixa a mais).",
+  );
 });

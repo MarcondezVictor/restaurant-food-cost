@@ -12,7 +12,7 @@ import { getLinkedItems } from "@/modules/items/queries";
 import { isSameName } from "@/modules/items/text";
 import { dayBefore, dayOf } from "@/modules/purchases/rules";
 import { formatDay } from "@/modules/purchases/text";
-import { readDraftAnswers } from "./counting.ts";
+import { answerOf, isSameSpot, readDraftAnswers } from "./counting.ts";
 import {
   countNotCounted,
   getCount,
@@ -26,6 +26,7 @@ import {
 import { outdatedPackages } from "./rules.ts";
 import { checkPlaceName, finishedMessage } from "./text.ts";
 import type {
+  CorrectionResult,
   CountAnswer,
   CountConflict,
   FinishResult,
@@ -162,11 +163,13 @@ export async function saveCount(input: unknown): Promise<SaveCountResult> {
       place_id: placeId,
       answers: answers
         .filter((one) => one.placeId === placeId)
-        .map(({ itemId, unit, answer, seen }) => ({
+        .map(({ itemId, unit, answer, seen, fix }) => ({
           item_id: itemId,
           unit,
           answer,
           seen,
+          reason: fix?.reason ?? null,
+          note: fix?.note ?? null,
         })),
     });
     const data = reply as Reply | null;
@@ -321,6 +324,51 @@ export async function undoCosts(input: unknown): Promise<InventoryResult> {
 }
 
 // ---------------------------------------------------------------------------
+// Corrections of a closed count
+// ---------------------------------------------------------------------------
+
+// Takes out the newest correction of a line, and the one before is worth again.
+// Input: { companyId, countId, lineId }: lineId is what saveCount() wrote.
+export async function undoCorrection(input: unknown): Promise<InventoryResult> {
+  const { companyId, countId, lineId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  if (!isUuid(lineId)) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const count = await getCount(companyId, countId);
+  if (!count) return failed(COUNT_NOT_FOUND);
+  if (count.cancelled) return failed(COUNT_CANCELLED);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_count_lines")
+    .update({ removed_at: new Date().toISOString() })
+    .eq("id", lineId)
+    .eq("company_id", companyId)
+    .eq("count_id", countId)
+    .not("reason", "is", null)
+    .is("removed_at", null)
+    .select("id");
+  if (breaks(error, "only the newest correction can be undone")) {
+    revalidate(companyId);
+    return failed(
+      "Tem uma correção mais nova nesse insumo. Desfaça ela antes, ou corrija de novo.",
+    );
+  }
+  if (error) return failed(TRY_AGAIN);
+  if (data?.length !== 1) {
+    revalidate(companyId);
+    return failed("Essa correção já foi desfeita. Veja como ficou.");
+  }
+
+  revalidate(companyId);
+  return done("Desfeito. O que tinha antes voltou.");
+}
+
+// ---------------------------------------------------------------------------
 // Cancelling, and the day
 // ---------------------------------------------------------------------------
 
@@ -424,7 +472,7 @@ function isDay(value: unknown): value is string {
 // the screen.
 export async function recalculateAmount(
   input: unknown,
-): Promise<InventoryResult> {
+): Promise<CorrectionResult> {
   const { companyId, countId, itemId, placeId, packageId, now } =
     readObject(input);
   if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
@@ -452,39 +500,64 @@ export async function recalculateAmount(
   const outdated = outdatedPackages(amount ? [amount] : [], item.packages).at(
     0,
   );
-  if (!amount || outdated?.now !== now) {
+  const AGAIN =
+    "A embalagem mudou de novo, ou isso já foi atualizado. Veja como ficou.";
+  if (!line || !amount || outdated?.now !== now) {
     revalidate(companyId);
-    return failed(
-      "A embalagem mudou de novo, ou isso já foi atualizado. Veja como ficou.",
-    );
+    return failed(AGAIN);
   }
 
   const supabase = await createClient();
-  let query = supabase
-    .from("stock_count_lines")
-    .select("id")
-    .eq("company_id", companyId)
-    .eq("count_id", countId)
-    .eq("item_id", itemId)
-    .is("removed_at", null);
-  query =
-    placeId === null
-      ? query.is("place_id", null)
-      : query.eq("place_id", placeId);
-  const { data: rows } = await query.returns<{ id: string }[]>();
+  // Closed, it is a correction of its own, with the packages of today.
+  if (count.finished) {
+    const answer = answerOf(line);
+    const { data: reply, error } = await supabase.rpc("save_count_lines", {
+      company_id: companyId,
+      count_id: countId,
+      place_id: placeId,
+      answers: [
+        {
+          item_id: itemId,
+          unit: item.baseUnit,
+          answer,
+          seen: answer,
+          reason: "package",
+          note: null,
+        },
+      ],
+    });
+    const data = reply as Reply | null;
+    if (error || data?.result !== "saved") return failed(TRY_AGAIN);
+    const newest = (await getLines(companyId, countId)).find((one) =>
+      isSameSpot(one, { itemId, placeId }),
+    );
+    revalidate(companyId);
+    if (data.conflicts.length > 0 || !newest || newest.id === line.id)
+      return failed(AGAIN);
+    return {
+      status: "ok",
+      message: "Contagem corrigida com a embalagem de hoje.",
+      lineId: newest.id,
+    };
+  }
+
   // Writing the quantity, even the same one, makes the database calculate it.
   const { data, error } = await supabase
     .from("stock_count_amounts")
     .update({ quantity: amount.quantity })
     .eq("company_id", companyId)
-    .eq("line_id", rows?.[0]?.id ?? countId)
+    .eq("line_id", line.id)
     .eq("package_id", packageId)
     .eq("quantity", amount.quantity)
     .select("id");
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 
   revalidate(companyId);
-  return done("Contagem atualizada com a embalagem de hoje.");
+  return {
+    status: "ok",
+    message: "Contagem atualizada com a embalagem de hoje.",
+    lineId: null,
+  };
 }
 
 // ---------------------------------------------------------------------------

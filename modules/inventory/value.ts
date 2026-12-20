@@ -80,6 +80,23 @@ export const changedPhrase = (changed: number, count = "esta contagem") =>
 const sameMoney = (one: string, other: string) =>
   formatMoney(one) === formatMoney(other);
 
+// After a correction or an update: what it was worth when it closed. null: the
+// same as now.
+export function closingPhrase({
+  value,
+  known,
+  closing,
+}: Pick<StockTotal, "value" | "known" | "closing">): string | null {
+  if (!closing) return null;
+  if (closing.value !== null)
+    return value !== null && sameMoney(value, closing.value)
+      ? null
+      : `Quando fechou: ${formatMoney(closing.value)}.`;
+  return value === null && sameMoney(known, closing.known)
+    ? null
+    : `Quando fechou, o que dava para somar era ${formatMoney(closing.known)}.`;
+}
+
 // What the update does to the total. With something out of it before or after,
 // only what could be added up is compared, and it says so.
 export function updatePhrase(

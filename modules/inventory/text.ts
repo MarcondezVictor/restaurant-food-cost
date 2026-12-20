@@ -1,6 +1,13 @@
 // Labels and sentences of the count screens, in kitchen language. Pure: only
 // relative imports, so `node --test` loads it.
-import { compare, divide, toFraction } from "../items/fraction.ts";
+import {
+  add,
+  compare,
+  divide,
+  multiply,
+  toFraction,
+  type Fraction,
+} from "../items/fraction.ts";
 import { MEASURES } from "../items/rules.ts";
 import {
   cleanName,
@@ -15,7 +22,13 @@ import type { BaseUnit, LinkedItem, MeasureUnit } from "../items/types.ts";
 import { plain, ZERO } from "../purchases/rules.ts";
 import { formatDay } from "../purchases/text.ts";
 import { countedInBase, LOOSE } from "./rules.ts";
-import type { CountAnswer, ListedCount, OutdatedPackage } from "./types.ts";
+import type {
+  AdjustmentReason,
+  CountAnswer,
+  ListedCount,
+  OutdatedPackage,
+  SavedLine,
+} from "./types.ts";
 
 export const NO_PLACE = "Ainda sem lugar";
 
@@ -221,4 +234,108 @@ export function outdatedPhrase(
     then: amount(then),
     now: amount(now),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Corrections of a closed count
+// ---------------------------------------------------------------------------
+
+// The reasons a person picks, in this order.
+export const FIX_LABELS = {
+  counted_wrong: "Contei errado",
+  typed_wrong: "Digitei errado",
+  other: "Outro motivo",
+} as const satisfies Partial<Record<AdjustmentReason, string>>;
+
+const MINUS_ONE = toFraction(-1)!;
+const isSome = (quantity: string) => compare(toFraction(quantity)!, ZERO) > 0;
+
+// "10 caixas a menos", "500 g a mais". null: the same, or not comparable.
+export function differencePhrase(
+  before: CountAnswer,
+  after: CountAnswer,
+  { packages, baseUnit }: Pick<LinkedItem, "packages" | "baseUnit">,
+): string | null {
+  const keys = new Set(
+    [before, after].flatMap((answer) =>
+      Object.keys(answer).filter((key) => isSome(answer[key])),
+    ),
+  );
+  const [key] = keys;
+  const name =
+    keys.size === 1 && key !== LOOSE
+      ? packages.find((one) => one.id === key)?.name
+      : undefined;
+  let difference: Fraction | null | undefined;
+  let say = (value: Fraction) => formatAmount(value, baseUnit);
+  if (keys.size === 1 && (key === LOOSE || name)) {
+    const of = (answer: CountAnswer) => toFraction(answer[key] ?? "0")!;
+    difference = add(of(after), multiply(of(before), MINUS_ONE));
+    if (name) say = (value) => countOf(value, name);
+  } else {
+    const was = countedInBase(before, packages)?.value;
+    const is = countedInBase(after, packages)?.value;
+    difference = was && is && add(is, multiply(was, MINUS_ONE));
+  }
+  if (!difference || compare(difference, ZERO) === 0) return null;
+  const isMore = compare(difference, ZERO) > 0;
+  return `${say(isMore ? difference : multiply(difference, MINUS_ONE))} a ${isMore ? "mais" : "menos"}`;
+}
+
+// What happened to a line after its count closed. null: nothing.
+// "Na contagem: 13 caixas. Corrigido em 05/12, por você: 3 caixas (10 caixas a
+// menos). Digitei errado."
+export function correctionPhrase(
+  { closing, corrections }: Pick<SavedLine, "closing" | "corrections">,
+  item: Pick<LinkedItem, "packages" | "baseUnit">,
+  { today, userId }: { today: string; userId: string },
+): string | null {
+  const last = corrections.at(-1);
+  if (!last) return null;
+  const by =
+    last.by === null
+      ? ""
+      : last.by === userId
+        ? ", por você"
+        : ", por outra pessoa";
+  const when = `${formatDay(last.on, today)}${by}`;
+  if (last.reason === "late" && corrections.length === 1)
+    return `Não foi contado. Entrou depois de fechar, em ${when}.`;
+  const before = corrections.at(-2)?.answer ?? closing;
+  const start = closing
+    ? `Na contagem: ${answerText(closing, item)}.`
+    : "Na contagem: não foi contado.";
+  const times =
+    corrections.length > 1
+      ? `Corrigido ${corrections.length} vezes, a última em ${when}`
+      : `Corrigido em ${when}`;
+  if (last.reason === "package")
+    return `${start} ${times}, com a embalagem de hoje.`;
+  const now = last.answer ? answerText(last.answer, item) : "sem contar";
+  const difference =
+    before && last.answer && differencePhrase(before, last.answer, item);
+  const why =
+    last.reason === "other"
+      ? `“${last.note}”`
+      : last.reason === "late"
+        ? "Entrou depois de fechar."
+        : `${FIX_LABELS[last.reason]}.`;
+  return `${start} ${times}: ${now}${difference ? ` (${difference})` : ""}. ${why}`;
+}
+
+// Above the question of why it changed. `isCorrected`: what is stored is
+// already a correction, and no longer what the count closed with.
+export function fixQuestion(
+  before: CountAnswer | null,
+  after: CountAnswer | null,
+  item: Pick<LinkedItem, "packages" | "baseUnit">,
+  isCorrected = false,
+): string {
+  const was = before ? answerText(before, item) : "não foi contado";
+  const is = after ? answerText(after, item) : "sem contar";
+  const difference = before && after && differencePhrase(before, after, item);
+  const start = isCorrected
+    ? `Já corrigido para ${was}.`
+    : `Na contagem: ${was}.`;
+  return `${start} Agora: ${is}${difference ? ` (${difference})` : ""}.`;
 }

@@ -25,11 +25,11 @@ Nobody deletes.
 
 ## 4. Data
 
-Columns and limits: `supabase/migrations/20261223000000_r23_stock_counts.sql`, and `20261228000000_stored_costs.sql` for `stock_valuations`.
+Columns and limits: `supabase/migrations/20261223000000_r23_stock_counts.sql`, `20261228000000_stored_costs.sql` for `stock_valuations`, and `20261229000000_count_adjustments.sql` for adjustments.
 
 - `stock_places`, and `stock_place_items`: what is kept where.
 - `stock_counts`: the day, and whether it is closed or cancelled.
-- `stock_count_lines`: one item in one place of one count.
+- `stock_count_lines`: one item in one place of one count. An adjustment is a line too, over the one it corrects (`replaces_id`), with `reason`, `note` (only for `other`, up to 120 letters), `created_by` and `created_at`.
 - `stock_count_amounts`: what was typed for a line. One row for each kind of closed package, and one for what is open or loose.
 - `stock_valuations`: the unit costs of a closed count, one row for each moment they were stored (`kind`), with the day, the author, and when it was undone.
 
@@ -41,6 +41,8 @@ Rules that later code must know:
 - **`base_quantity` is written only by a trigger**, with the packages of that moment (ADR 0012, rule 7). `amountInBase()` in `rules.ts` is the same rule, for the screen. A package corrected later changes nothing; `outdatedPackages()` finds it, and writing the quantity again calculates it again, on purpose. A size that was missing is filled once, when someone answers it.
 - **Closing writes down what was not counted**, with empty lines, for every active item in each active place where it is kept, or with no place. Partial is a fact of that day: `not_counted` in `stock_count_summaries`, above zero. An item registered later does not change an old count.
 - **A closed count** takes corrections, also in the empty lines, and answers that were still on a phone. It does not open again and does not lose lines.
+- **A closed count is corrected with adjustments** (ADR 0012, rule 10). Each item and place has one chain: one first line (`stock_count_lines_first_key`) and one active line over each line (`stock_count_lines_next_key`). Read the end of the chain with `stock_count_line_at()`, and the totals with the views, which already do. `reason`: `counted_wrong`, `typed_wrong` and `other` are what a person says; `late` (nothing was counted) and `package` (the sizes of today) are written by `save_count_lines`.
+- **What a closed count may not become** (`stock_count_lines_guard`, `stock_count_amounts_closed`): a sealed count (closed, and with its costs stored) takes no new first line and no change to a line; an adjustment goes only over the end of its chain, `late` only over a line with nothing counted, and only the newest one is undone. Its amounts are written in the transaction that made it, and never changed after; a missing package size answered later is the only exception.
 - **An item that leaves a place** leaves the open count there too, and the undo brings back both. Closed counts stay as they were.
 - **A counted item keeps its recipe unit** (`items_base_unit_locked_by_counts`).
 - **A count that a later one started from stays** (`stock_counts_used`): no cancelling, bringing back or changing its day, and none goes to before one that is closed. The last one can always be cancelled, so a sequence is undone from the newest to the oldest.
@@ -50,12 +52,13 @@ Rules that later code must know:
 
 ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_r24_stock_value.sql` and `20261228000000_stored_costs.sql`. Cases: sections 10 and 11 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
 
-| Function                   | One row for                                                    |
-| -------------------------- | -------------------------------------------------------------- |
-| `stock_count_calculation`  | One `jsonb`: what would be stored today, with the recipes      |
-| `stock_count_cost_changes` | What is different today from what is stored, and the new total |
-| `stock_count_values`       | Each item of the count: quantity × unit cost, to the cent      |
-| `stock_count_value_totals` | Each group, and the total (`is_total`)                         |
+| Function                    | One row for                                                    |
+| --------------------------- | -------------------------------------------------------------- |
+| `stock_count_calculation`   | One `jsonb`: what would be stored today, with the recipes      |
+| `stock_count_cost_changes`  | What is different today from what is stored, and the new total |
+| `stock_count_values`        | Each item of the count: quantity × unit cost, to the cent      |
+| `stock_count_value_totals`  | Each group, and the total (`is_total`)                         |
+| `stock_count_closing_value` | The total of the lines it closed with, at the costs of closing |
 
 - **Only of a closed count.** An open or cancelled one gives no rows.
 - **Stored when it closes, and no number changes by itself.** The browser asks for an update by inserting a row with the count alone: a trigger writes the costs, and inserting with nothing to change gives no row. Nobody has a grant to write a cost.
@@ -63,6 +66,7 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 - **Closing starts from the stored costs** of the counts before, when they are certain, so it reads only the invoices since then. With two years of data (200 ingredients, 103 counts, 30,000 invoice lines) it takes 0.2 s, and 0.8 s when every cost is an estimate since the first count.
 - **An update keeps the stored recipe** of each preparation, at the new costs. With `item_id`, it takes today's recipe for that one alone.
 - **A quantity that changes after closing** stores the cost of that item again at the end of the transaction. Back to the former quantity, the former costs come back too.
+- **"Quando fechou: R$ …"** is `stock_count_closing_value`: the first lines, at the costs stored by the closing. It is shown under the value only when it is different, after a correction or an update (`closingPhrase()` in `value.ts`).
 - **One lock per company** (`stock_counts_lock`) is taken first by closing, updating, undoing, cancelling, bringing back and changing the day: they touch different rows, and each one reads what the others store.
 - **The count before:** `getPendingBefore()` says if the one this count starts from has an update to make. It is shown on the count, and asked before closing.
 - **Why, and who has the answer.** `reason` is there when a value is `simulated` or `missing`, and `reason_item_id` is the item to open: for a sauce, it may be the milk two recipes below. With several reasons, it is the first one of `stock_value_reason` among the weakest; the next one shows up when it is answered.
@@ -80,7 +84,9 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 - **Two different answers for one line:** the second one is not saved and comes back as `changed`, with what is stored. The others are saved. The conflict is about the item in that place, not about each amount.
 - **The recipe unit changed while the answer was on the phone:** it comes back as `unit`. 2,000 g never become 2,000 ml.
 - **The same answer twice** changes nothing, so a lost reply can be sent again.
-- **Counted with no place and then put in one:** the line moves, so the item does not add up twice. Sent with no place when the item already has one, or was already counted in one (archived since, or no longer its place), it comes back as `placed`, with those places and their answers.
+- **Counted with no place and then put in one:** while the count is open, the line moves, so the item does not add up twice. In a closed count, the adjustment goes over the line with no place, and nothing is moved. Sent with no place when the item already has one, or was already counted in one (archived since, or no longer its place), it comes back as `placed`, with those places and their answers.
+
+- **In a closed count,** a new answer is an adjustment. Over nothing counted it is `late`, with no reason asked. Over an answer it needs a reason (`counted_wrong`, `typed_wrong`, or `other` with a note); without one it comes back as `reason`, with what is stored. `package` writes the same answer again with the sizes of today, only when one of them changed. Nobody is put in a place by a closed count.
 
 **Locks.** It takes the lock per item of R7 for every item, in order and before any row, and then a share of the count. Closing holds the count: an answer is either in before the empty lines are written, or it finds them.
 
@@ -100,8 +106,9 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 - **What changed after it closed** (`CostNotices`) comes above the value: first the count before, and then this one, with "Atualizar o valor". `?passo=receita-…` is a preparation whose recipe is another one now. `?passo=antes` comes before closing, when the count before has an update to make.
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
+- **Correcting a closed count** asks "Por que mudou?" over an answer (`Reason`, `?passo=motivo`), never over nothing counted. "Outro motivo" asks for a few words, with no names. It is saved at once, with "Desfazer" in the message. The line then says what it was at closing, when and by whom it changed, and why (`correctionPhrase()` in `text.ts`). An older correction is undone on the screen of that item, newest first. A package size of today in a closed count is one tap, also with undo.
 
 ## 8. In and out of this stage
 
-In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing (#70).
-Out: adjustments in place of corrections (the second part of #70), food cost (R25), old counts (R26), halves of a package by eye.
+In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing and adjustments with a reason (#70).
+Out: food cost (R25), old counts (R26), halves of a package by eye.

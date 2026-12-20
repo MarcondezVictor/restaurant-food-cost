@@ -11,6 +11,7 @@ import { StatusLine } from "@/components/ui/StatusLine";
 import { formatMoney } from "@/modules/purchases/text";
 import type { StockValue } from "../types.ts";
 import {
+  closingPhrase,
   estimatedPhrase,
   groupName,
   inOrder,
@@ -57,6 +58,7 @@ function Card({ value, day, onOpen, ...costs }: Props) {
     meaning: `É quanto custou o que estava na casa no fim de ${day}.`,
   };
   const { status } = total;
+  const closing = closingPhrase(total);
   return (
     <div className="flex flex-col gap-2">
       <CostNotices now={total} changes={changes} before={before} {...costs} />
@@ -81,6 +83,7 @@ function Card({ value, day, onOpen, ...costs }: Props) {
           value={formatMoney(total.value)}
         />
       )}
+      {closing && <p className="text-muted">{closing}</p>}
       <ul
         aria-label="Valor por grupo"
         className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"

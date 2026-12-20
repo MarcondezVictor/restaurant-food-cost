@@ -3,14 +3,17 @@
 import { compare, toFraction } from "../items/fraction.ts";
 import type { BaseUnit, LinkedItem } from "../items/types.ts";
 import { ZERO } from "../purchases/rules.ts";
-import { FINISHED, LOOSE } from "./rules.ts";
+import { FINISHED, LOOSE, MAX_NOTE } from "./rules.ts";
 import type {
+  AdjustmentReason,
   CountAnswer,
   CountConflict,
   CountData,
   CountDraft,
   DraftAnswer,
+  FixReason,
   SavedLine,
+  StoredAmount,
 } from "./types.ts";
 
 export const NO_DRAFT: CountDraft = { answers: [], goOn: null };
@@ -31,7 +34,9 @@ const UNITS: readonly unknown[] = ["g", "ml", "un"] satisfies BaseUnit[];
 const isId = (value: unknown): value is string =>
   typeof value === "string" && UUID.test(value);
 
-export function answerOf(line: SavedLine | undefined): CountAnswer | null {
+export function answerOf(
+  line: Pick<SavedLine, "amounts"> | undefined,
+): CountAnswer | null {
   if (!line || line.amounts.length === 0) return null;
   return Object.fromEntries(
     line.amounts.map(({ packageId, quantity }) => [
@@ -85,6 +90,30 @@ function readAnswer(value: unknown): CountAnswer | null | undefined {
     : undefined;
 }
 
+// The reasons a person gives. "late" and "package" are written by the server.
+const FIXES: readonly unknown[] = [
+  "counted_wrong",
+  "typed_wrong",
+  "other",
+] satisfies AdjustmentReason[];
+
+// undefined: not readable. "Outro motivo" needs a few words, and only it.
+export function readFix(value: unknown): FixReason | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const { reason, note } = value as Record<string, unknown>;
+  if (!FIXES.includes(reason)) return undefined;
+  if (reason !== "other")
+    return note === null || note === undefined
+      ? { reason: reason as AdjustmentReason, note: null }
+      : undefined;
+  if (typeof note !== "string") return undefined;
+  const said = note.trim().replace(/\s+/g, " ");
+  return said.length > 0 && said.length <= MAX_NOTE
+    ? { reason: "other", note: said }
+    : undefined;
+}
+
 // What the phone sends or kept, checked from scratch. null: not readable.
 export function readDraftAnswers(value: unknown): DraftAnswer[] | null {
   if (!Array.isArray(value) || value.length > 1000) return null;
@@ -94,15 +123,24 @@ export function readDraftAnswers(value: unknown): DraftAnswer[] | null {
     const { itemId, placeId, unit, ...rest } = one as Record<string, unknown>;
     const answer = readAnswer(rest.answer);
     const seen = readAnswer(rest.seen);
+    const fix = readFix(rest.fix);
     if (
       !isId(itemId) ||
       !(placeId === null || isId(placeId)) ||
       !UNITS.includes(unit) ||
       answer === undefined ||
-      seen === undefined
+      seen === undefined ||
+      fix === undefined
     )
       return null;
-    answers.push({ itemId, placeId, unit: unit as BaseUnit, answer, seen });
+    answers.push({
+      itemId,
+      placeId,
+      unit: unit as BaseUnit,
+      answer,
+      seen,
+      fix,
+    });
   }
   return answers;
 }
@@ -114,6 +152,64 @@ export function readDraft(value: unknown): CountDraft | null {
   return (
     read && { answers: read, goOn: typeof goOn === "string" ? goOn : null }
   );
+}
+
+// ---------------------------------------------------------------------------
+// The lines of a count, with their corrections
+// ---------------------------------------------------------------------------
+
+// A row of stock_count_lines that was not taken out.
+export type StoredLine = {
+  readonly id: string;
+  readonly itemId: string;
+  readonly placeId: string | null;
+  readonly replacesId: string | null;
+  readonly reason: AdjustmentReason | null;
+  readonly note: string | null;
+  // The day it was written.
+  readonly on: string;
+  readonly by: string | null;
+  readonly amounts: readonly StoredAmount[];
+};
+
+// The end of each chain, with what came before it. Rows in the order they were
+// written: a corrected line keeps the place of the one it corrects.
+export function chainsOf(rows: readonly StoredLine[]): SavedLine[] {
+  const byId = new Map(rows.map((one) => [one.id, one]));
+  const replaced = new Set(rows.flatMap((one) => one.replacesId ?? []));
+  return rows
+    .filter((one) => !replaced.has(one.id))
+    .map((end) => {
+      const chain = [end];
+      for (
+        let at = byId.get(end.replacesId ?? "");
+        at && chain.length <= rows.length;
+        at = byId.get(at.replacesId ?? "")
+      )
+        chain.unshift(at);
+      const [first] = chain;
+      return {
+        start: rows.indexOf(first),
+        line: {
+          id: end.id,
+          itemId: end.itemId,
+          placeId: end.placeId,
+          amounts: end.amounts,
+          closing: first.reason === null ? answerOf(first) : null,
+          corrections: chain
+            .filter((one) => one.reason !== null)
+            .map((one) => ({
+              reason: one.reason!,
+              note: one.note,
+              on: one.on,
+              by: one.by,
+              answer: answerOf(one),
+            })),
+        },
+      };
+    })
+    .sort((a, b) => a.start - b.start)
+    .map((one) => one.line);
 }
 
 // ---------------------------------------------------------------------------

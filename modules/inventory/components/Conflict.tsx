@@ -16,19 +16,27 @@ import type {
   CountAnswer,
   CountConflict,
   CountData,
+  FixReason,
   StockPlace,
 } from "../types.ts";
+import { Reason } from "./Reason.tsx";
 
 export type Resolution =
   // What is stored stays, and mine is dropped.
   | { keep: "theirs" }
-  // Mine goes to this place, over `seen`.
-  | { keep: "mine"; placeId: string | null; seen: CountAnswer | null };
+  // Mine goes to this place, over `seen`. In a closed count, with why.
+  | {
+      keep: "mine";
+      placeId: string | null;
+      seen: CountAnswer | null;
+      fix?: FixReason;
+    };
 
 export function Conflict({
   conflict,
   item,
   mine,
+  isCorrected = false,
   places,
   placeItems,
   back,
@@ -37,6 +45,8 @@ export function Conflict({
   conflict: CountConflict;
   item: LinkedItem;
   mine: CountAnswer | null;
+  // What is stored is already a correction.
+  isCorrected?: boolean;
   // The archived ones that have lines here too.
   places: readonly StockPlace[];
   placeItems: CountData["placeItems"];
@@ -78,6 +88,35 @@ export function Conflict({
         </p>
         <OptionButtons options={[theirs("Entendi")]} />
       </Frame>
+    );
+
+  // It was on this phone when the count closed, over another answer.
+  if (conflict.why === "reason")
+    return (
+      <Reason
+        item={item}
+        before={conflict.stored}
+        after={mine}
+        isCorrected={isCorrected}
+        intro={
+          <p>
+            Isso ficou neste celular, e a contagem fechou com outra resposta. Se
+            a sua está certa, diga por quê.
+          </p>
+        }
+        keep={theirs(
+          `Deixar ${conflict.stored ? say(conflict.stored) : "sem contar"}`,
+        )}
+        back={back}
+        onAnswer={(fix) =>
+          onAnswer({
+            keep: "mine",
+            placeId: conflict.placeId,
+            seen: conflict.stored,
+            fix,
+          })
+        }
+      />
     );
 
   if (conflict.why === "changed")

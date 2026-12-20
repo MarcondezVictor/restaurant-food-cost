@@ -55,6 +55,9 @@ export function Amount({
   onSkip,
   onLeave,
   onRecalculate,
+  history = null,
+  onUndo,
+  isUndoable = false,
 }: {
   item: LinkedItem;
   itemPath: string;
@@ -82,6 +85,13 @@ export function Amount({
   onSkip?: () => void;
   onLeave?: () => Promise<unknown>;
   onRecalculate: (packageId: string, now: string) => Promise<unknown>;
+  // A closed count: what changed in it after closing.
+  history?: string | null;
+  // Takes out the newest correction.
+  onUndo?: () => Promise<unknown>;
+  // A closed count: the package of today is a correction, with its undo, and
+  // needs no question first.
+  isUndoable?: boolean;
 }) {
   const armed = useArmed();
   const form = useRef<HTMLFormElement>(null);
@@ -168,6 +178,21 @@ export function Amount({
       screen={`contar ${item.id}`}
     >
       <AnswerForm ref={form} label={label} onAnswer={submit}>
+        {history && (
+          <div>
+            <p className="text-muted">{history}</p>
+            {onUndo && (
+              <Button
+                variant="link"
+                disabled={!armed}
+                loadingLabel="Desfazendo…"
+                onClick={onUndo}
+              >
+                Desfazer a última correção
+              </Button>
+            )}
+          </div>
+        )}
         {unplaced && !answer && (
           <p className="text-warn">
             Já contado sem lugar: {answerText(unplaced, item)}. Se você
@@ -259,7 +284,12 @@ export function Amount({
                 <Button
                   variant="link"
                   disabled={!armed}
-                  onClick={() => setAsking(one.packageId)}
+                  loadingLabel="Corrigindo…"
+                  onClick={() =>
+                    isUndoable
+                      ? onRecalculate(one.packageId, one.now)
+                      : setAsking(one.packageId)
+                  }
                 >
                   Usar {said.now} nesta contagem
                 </Button>

@@ -13,13 +13,20 @@ import { formatDay } from "@/modules/purchases/text";
 import type { Entry, Group } from "../counting.ts";
 import { missingIn } from "../counting.ts";
 import { outdatedPackages } from "../rules.ts";
-import { answerText, resultLine, unknownIn, unknownSize } from "../text.ts";
+import {
+  answerText,
+  correctionPhrase,
+  resultLine,
+  unknownIn,
+  unknownSize,
+} from "../text.ts";
 import type { CountData } from "../types.ts";
 
 export function ClosedCount({
   data: { count, totals },
   groups,
   today,
+  userId,
   listPath,
   nameOf,
   onCount,
@@ -32,6 +39,7 @@ export function ClosedCount({
   data: CountData;
   groups: readonly Group[];
   today: string;
+  userId: string;
   listPath: string;
   nameOf: (placeId: string | null) => string;
   onCount: (entry: Entry) => void;
@@ -51,6 +59,19 @@ export function ClosedCount({
     .filter((entries) => entries.some((one) => one.answer))
     .sort((a, b) => a[0].item.name.localeCompare(b[0].item.name, "pt-BR"));
   const hasPlaces = groups.some((one) => one.placeId !== null);
+  // What changed in each place after it closed.
+  const historyOf = (entries: readonly Entry[]) =>
+    entries.flatMap((one) => {
+      const said =
+        one.line && correctionPhrase(one.line, one.item, { today, userId });
+      return said
+        ? [
+            <span key={one.placeId} className="block text-muted">
+              {hasPlaces ? `${nameOf(one.placeId)}: ${said}` : said}
+            </span>,
+          ]
+        : [];
+    });
 
   return (
     <Frame
@@ -79,7 +100,12 @@ export function ClosedCount({
             >
               <RowTitle
                 title={one.item.name}
-                line={`Não foi contado${hasPlaces ? ` · ${nameOf(one.placeId)}` : ""}`}
+                line={
+                  <>
+                    {`Não foi contado${hasPlaces ? ` · ${nameOf(one.placeId)}` : ""}`}
+                    {historyOf([one])}
+                  </>
+                }
               />
             </Row>
           ))}
@@ -128,6 +154,7 @@ export function ClosedCount({
                         ? `${formatAmount(toFraction(total.value)!, item.baseUnit)} · `
                         : ""}
                       {detail}
+                      {historyOf(entries)}
                       {unknown && (
                         <span className="block text-warn">
                           {unknownSize(unknown.name)} Toque para responder.
