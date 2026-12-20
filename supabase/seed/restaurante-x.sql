@@ -5,14 +5,15 @@
 -- Puts the demo company back to the seed state, touching ONLY rows whose
 -- company_id is the demo id (de300000-...-0001): the company itself, its
 -- memberships, its invites, its items and their packages, its suppliers, what
--- they sell, their invoices, its places and its counts. Never e2e- or pgtap- data, never another company. Prints one
--- line saying what changed; running it twice changes nothing the second time.
+-- they sell, their invoices, its places, its counts and its recipes. Never
+-- e2e- or pgtap- data, never another company. Prints one line saying what
+-- changed; running it twice changes nothing the second time.
 --
 --   Restaurante X (de300000-0000-4000-8000-000000000001)
 --     demo-dono@restaurante-x.test   owner
 --     demo-admin@restaurante-x.test  admin
---     6 items, their packages, 3 suppliers, 15 invoices, 3 places and 2 counts,
---     all invented
+--     16 items, their packages, 4 suppliers, 19 invoices, 3 places, 2 counts
+--     and 4 recipes, all invented
 
 select set_config('seed.owner_id', :'owner_id', false);
 select set_config('seed.admin_id', :'admin_id', false);
@@ -72,13 +73,24 @@ insert into seed_items values
   -- Sold as they arrive
   ('de300000-0000-4000-8000-000000000107', 'Refrigerante', 'purchased', 'beverage', 'un', null, null, 'missing', 0, 'informed', null),
   ('de300000-0000-4000-8000-000000000108', 'Cerveja', 'purchased', 'beverage', 'un', null, null, 'missing', 0, 'informed', 'de300000-0000-4000-8000-000000000208'),
-  ('de300000-0000-4000-8000-000000000109', 'Guardanapo', 'purchased', 'other', 'un', null, null, 'missing', 0, 'informed', 'de300000-0000-4000-8000-000000000209');
+  ('de300000-0000-4000-8000-000000000109', 'Guardanapo', 'purchased', 'other', 'un', null, null, 'missing', 0, 'informed', 'de300000-0000-4000-8000-000000000209'),
+  ('de300000-0000-4000-8000-000000000110', 'Manteiga', 'purchased', 'food', 'g', null, null, null, 0, 'informed', null),
+  ('de300000-0000-4000-8000-000000000111', 'Farinha', 'purchased', 'food', 'g', null, null, null, 0, 'informed', 'de300000-0000-4000-8000-000000000210'),
+  -- Bought by the kilo and cut in the house. The loss is for when it goes
+  -- clean into a recipe; the portions do not use it.
+  ('de300000-0000-4000-8000-000000000112', 'Carne em peça', 'purchased', 'food', 'g', null, null, null, 20, 'informed', null),
+  ('de300000-0000-4000-8000-000000000113', 'Porção de carne', 'prepared', 'food', 'un', 250, 'g', 'informed', 0, 'informed', null),
+  ('de300000-0000-4000-8000-000000000114', 'Carne moída', 'prepared', 'food', 'g', null, null, null, 0, 'informed', null),
+  ('de300000-0000-4000-8000-000000000115', 'Molho de cogumelo', 'prepared', 'food', 'g', null, null, null, 0, 'informed', null),
+  -- Nobody said how it is made yet
+  ('de300000-0000-4000-8000-000000000116', 'Arroz cozido', 'prepared', 'food', 'g', null, null, null, 0, 'informed', null);
 
 create temp table seed_suppliers (id uuid, name text);
 insert into seed_suppliers values
   ('de300000-0000-4000-8000-000000000301', 'Atacado Exemplo'),
   ('de300000-0000-4000-8000-000000000302', 'Hortifruti Exemplo'),
-  ('de300000-0000-4000-8000-000000000303', 'Laticínios Exemplo');
+  ('de300000-0000-4000-8000-000000000303', 'Laticínios Exemplo'),
+  ('de300000-0000-4000-8000-000000000304', 'Açougue Exemplo');
 
 create temp table seed_supplier_items (
   id uuid, supplier_id uuid, item_id uuid, package_id uuid,
@@ -96,7 +108,10 @@ insert into seed_supplier_items values
   ('de300000-0000-4000-8000-000000000405', 'de300000-0000-4000-8000-000000000302', 'de300000-0000-4000-8000-000000000106', null, 'g', null),
   -- Leite in two packages, from the same supplier
   ('de300000-0000-4000-8000-000000000406', 'de300000-0000-4000-8000-000000000303', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000204', null, 'LEITE INT 12X1L'),
-  ('de300000-0000-4000-8000-000000000407', 'de300000-0000-4000-8000-000000000303', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000203', null, null);
+  ('de300000-0000-4000-8000-000000000407', 'de300000-0000-4000-8000-000000000303', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000203', null, null),
+  ('de300000-0000-4000-8000-000000000408', 'de300000-0000-4000-8000-000000000303', 'de300000-0000-4000-8000-000000000110', null, 'g', 'MANTEIGA KG'),
+  ('de300000-0000-4000-8000-000000000409', 'de300000-0000-4000-8000-000000000301', 'de300000-0000-4000-8000-000000000111', 'de300000-0000-4000-8000-000000000210', null, null),
+  ('de300000-0000-4000-8000-000000000410', 'de300000-0000-4000-8000-000000000304', 'de300000-0000-4000-8000-000000000112', null, 'g', null);
 
 -- Invoices (R13). Fixed dates, so running it twice changes nothing.
 create temp table seed_purchases (
@@ -119,7 +134,11 @@ insert into seed_purchases values
   ('de300000-0000-4000-8000-000000000512', 'de300000-0000-4000-8000-000000000303', '2026-11-20', '880', 186.00, 0, 0, 0, 'checked', false),
   ('de300000-0000-4000-8000-000000000513', 'de300000-0000-4000-8000-000000000303', '2026-12-04', '913', 155.50, 0, 0, 0, 'checked', false),
   ('de300000-0000-4000-8000-000000000514', 'de300000-0000-4000-8000-000000000303', '2026-12-18', '947', 224.00, 10, 0, 0, 'checked', false),
-  ('de300000-0000-4000-8000-000000000515', 'de300000-0000-4000-8000-000000000301', '2026-12-14', '4290', 806.00, 0, 0, 0, 'to_check', true);
+  ('de300000-0000-4000-8000-000000000515', 'de300000-0000-4000-8000-000000000301', '2026-12-14', '4290', 806.00, 0, 0, 0, 'to_check', true),
+  ('de300000-0000-4000-8000-000000000516', 'de300000-0000-4000-8000-000000000303', '2026-12-11', '930', 84.00, 0, 0, 0, 'checked', false),
+  ('de300000-0000-4000-8000-000000000517', 'de300000-0000-4000-8000-000000000301', '2026-12-16', '4301', 60.00, 0, 0, 0, 'checked', false),
+  ('de300000-0000-4000-8000-000000000518', 'de300000-0000-4000-8000-000000000304', '2026-11-27', null, 760.00, 0, 0, 0, 'checked', false),
+  ('de300000-0000-4000-8000-000000000519', 'de300000-0000-4000-8000-000000000304', '2026-12-11', null, 800.00, 0, 0, 0, 'checked', false);
 
 -- `base` is what the database must calculate. Null: not an item, or Banana,
 -- with the weight of one still missing.
@@ -160,7 +179,11 @@ insert into seed_purchase_lines values
   ('de300000-0000-4000-8000-000000000629', 'de300000-0000-4000-8000-000000000512', 2, 'de300000-0000-4000-8000-000000000407', null, 6, 27.60, 0, false, false, 6000),
   ('de300000-0000-4000-8000-000000000630', 'de300000-0000-4000-8000-000000000513', 1, 'de300000-0000-4000-8000-000000000406', null, 3, 160.50, 5, false, false, 36000),
   ('de300000-0000-4000-8000-000000000631', 'de300000-0000-4000-8000-000000000514', 1, 'de300000-0000-4000-8000-000000000406', null, 4, 214.00, 0, false, false, 48000),
-  ('de300000-0000-4000-8000-000000000632', 'de300000-0000-4000-8000-000000000515', 1, 'de300000-0000-4000-8000-000000000401', null, 2, 696.00, 0, false, false, 720);
+  ('de300000-0000-4000-8000-000000000632', 'de300000-0000-4000-8000-000000000515', 1, 'de300000-0000-4000-8000-000000000401', null, 2, 696.00, 0, false, false, 720),
+  ('de300000-0000-4000-8000-000000000633', 'de300000-0000-4000-8000-000000000516', 1, 'de300000-0000-4000-8000-000000000408', null, 2000, 84.00, 0, false, false, 2000),
+  ('de300000-0000-4000-8000-000000000634', 'de300000-0000-4000-8000-000000000517', 1, 'de300000-0000-4000-8000-000000000409', null, 2, 60.00, 0, false, false, 10000),
+  ('de300000-0000-4000-8000-000000000635', 'de300000-0000-4000-8000-000000000518', 1, 'de300000-0000-4000-8000-000000000410', null, 20000, 760.00, 0, false, false, 20000),
+  ('de300000-0000-4000-8000-000000000636', 'de300000-0000-4000-8000-000000000519', 1, 'de300000-0000-4000-8000-000000000410', null, 20000, 800.00, 0, false, false, 20000);
 
 -- Places and counts (R23). The second count is partial: the bread, and the milk
 -- of the bar, were not counted. `base` is what the database must calculate.
@@ -219,6 +242,31 @@ insert into seed_count_amounts values
   ('de300000-0000-4000-8000-000000001118', 'de300000-0000-4000-8000-000000001015', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000204', 2, 24000),
   ('de300000-0000-4000-8000-000000001119', 'de300000-0000-4000-8000-000000001018', 'de300000-0000-4000-8000-000000000106', null, 12, 12);
 
+-- Recipes (R19). One inside another, and a piece of 10 kg: 8.5 kg became
+-- portions and 1.5 kg became mince, which is counted too.
+create temp table seed_recipes (
+  id uuid, item_id uuid, yield_quantity numeric, yield_package_id uuid, base_unit public.base_unit
+);
+insert into seed_recipes values
+  -- 120 ladles nobody weighed, so its cost is estimated
+  ('de300000-0000-4000-8000-000000000901', 'de300000-0000-4000-8000-000000000104', 120, 'de300000-0000-4000-8000-000000000206', 'g'),
+  ('de300000-0000-4000-8000-000000000902', 'de300000-0000-4000-8000-000000000115', 2500, null, 'g'),
+  ('de300000-0000-4000-8000-000000000903', 'de300000-0000-4000-8000-000000000113', 32, null, 'un'),
+  ('de300000-0000-4000-8000-000000000904', 'de300000-0000-4000-8000-000000000114', 1500, null, 'g');
+
+create temp table seed_recipe_lines (
+  id uuid, recipe_id uuid, position integer, item_id uuid,
+  base_unit public.base_unit, quantity numeric, is_piece boolean
+);
+insert into seed_recipe_lines values
+  ('de300000-0000-4000-8000-000000000951', 'de300000-0000-4000-8000-000000000901', 1, 'de300000-0000-4000-8000-000000000102', 'ml', 8000, false),
+  ('de300000-0000-4000-8000-000000000952', 'de300000-0000-4000-8000-000000000901', 2, 'de300000-0000-4000-8000-000000000110', 'g', 600, false),
+  ('de300000-0000-4000-8000-000000000953', 'de300000-0000-4000-8000-000000000901', 3, 'de300000-0000-4000-8000-000000000111', 'g', 600, false),
+  ('de300000-0000-4000-8000-000000000954', 'de300000-0000-4000-8000-000000000902', 1, 'de300000-0000-4000-8000-000000000104', 'g', 2000, false),
+  ('de300000-0000-4000-8000-000000000955', 'de300000-0000-4000-8000-000000000902', 2, 'de300000-0000-4000-8000-000000000103', 'g', 800, false),
+  ('de300000-0000-4000-8000-000000000956', 'de300000-0000-4000-8000-000000000903', 1, 'de300000-0000-4000-8000-000000000112', 'g', 8500, true),
+  ('de300000-0000-4000-8000-000000000957', 'de300000-0000-4000-8000-000000000904', 1, 'de300000-0000-4000-8000-000000000112', 'g', 1500, true);
+
 create temp table seed_packages (
   id uuid, item_id uuid, name text,
   quantity numeric, quantity_status public.data_status, of_package_id uuid
@@ -232,13 +280,26 @@ insert into seed_packages values
   ('de300000-0000-4000-8000-000000000206', 'de300000-0000-4000-8000-000000000104', 'Concha', 60, 'simulated', null),
   ('de300000-0000-4000-8000-000000000207', 'de300000-0000-4000-8000-000000000107', 'Fardo', 12, 'real', null),
   ('de300000-0000-4000-8000-000000000208', 'de300000-0000-4000-8000-000000000108', 'Caixa', 24, 'real', null),
-  ('de300000-0000-4000-8000-000000000209', 'de300000-0000-4000-8000-000000000109', 'Pacote', 100, 'real', null);
+  ('de300000-0000-4000-8000-000000000209', 'de300000-0000-4000-8000-000000000109', 'Pacote', 100, 'real', null),
+  ('de300000-0000-4000-8000-000000000210', 'de300000-0000-4000-8000-000000000111', 'Saco', 5000, 'real', null);
 
 do $$
 declare
   demo constant uuid := 'de300000-0000-4000-8000-000000000001';
   n int;
 begin
+  -- Recipes made while trying the demo. They point to items and packages, so
+  -- they go first.
+  delete from public.recipe_lines
+  where company_id = demo and (recipe_id, item_id) not in (select recipe_id, item_id from seed_recipe_lines);
+  delete from public.recipes
+  where company_id = demo and id not in (select id from seed_recipes);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('recipes deleted', n);
+  update public.recipes
+  set yield_quantity = null, yield_status = 'missing', yield_package_id = null, base_unit = null
+  where company_id = demo and yield_package_id not in (select id from seed_packages);
+
   -- Invoices made while trying the demo. They point to products.
   delete from public.purchase_lines
   where company_id = demo and id not in (select id from seed_purchase_lines);
@@ -486,6 +547,43 @@ begin
     );
   get diagnostics n = row_count;
   insert into seed_changes values ('amounts written', n);
+
+  insert into public.recipes (
+    id, company_id, item_id, yield_quantity, yield_status, yield_package_id, base_unit
+  )
+  select id, demo, item_id, yield_quantity, 'informed', yield_package_id, base_unit
+  from seed_recipes
+  on conflict on constraint recipes_item_key do update set
+    yield_quantity = excluded.yield_quantity, yield_status = excluded.yield_status,
+    yield_package_id = excluded.yield_package_id, base_unit = excluded.base_unit
+  where (
+    recipes.yield_quantity, recipes.yield_status, recipes.yield_package_id, recipes.base_unit
+  ) is distinct from (
+    excluded.yield_quantity, excluded.yield_status, excluded.yield_package_id, excluded.base_unit
+  );
+  get diagnostics n = row_count;
+  insert into seed_changes values ('recipes written', n);
+
+  insert into public.recipe_lines (
+    id, company_id, recipe_id, item_id, base_unit, position,
+    quantity, quantity_status, before_cleaning, is_piece
+  )
+  select id, demo, recipe_id, item_id, base_unit, position, quantity, 'informed', is_piece, is_piece
+  from seed_recipe_lines
+  on conflict on constraint recipe_lines_item_key do update set
+    position = excluded.position, quantity = excluded.quantity,
+    quantity_status = excluded.quantity_status,
+    before_cleaning = excluded.before_cleaning, is_piece = excluded.is_piece,
+    removed_at = null
+  where (
+    recipe_lines.position, recipe_lines.quantity, recipe_lines.quantity_status,
+    recipe_lines.before_cleaning, recipe_lines.is_piece, recipe_lines.removed_at
+  ) is distinct from (
+    excluded.position, excluded.quantity, excluded.quantity_status,
+    excluded.before_cleaning, excluded.is_piece, null::timestamptz
+  );
+  get diagnostics n = row_count;
+  insert into seed_changes values ('recipe lines written', n);
 end $$;
 
 select string_agg(what || ': ' || n, ', ' order by what) from seed_changes;

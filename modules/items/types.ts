@@ -55,10 +55,13 @@ export type Purchase = {
 export type Recipe = {
   // In base units of the preparation. From portions: multiplyAmounts().
   readonly yield: Input;
-  // Quantities in base units of each input, already clean (after its loss).
   readonly lines: readonly {
     readonly itemId: string;
+    // In base units of the input.
     readonly quantity: Input;
+    // false: already clean, so the loss of the input applies. true: what is
+    // thrown away is already in the yield, and counting it twice is a mistake.
+    readonly beforeCleaning: boolean;
   }[];
 };
 
