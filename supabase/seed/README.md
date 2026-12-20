@@ -10,7 +10,59 @@
 | `demo-dono@restaurante-x.test`  | owner                                                 |
 | `demo-admin@restaurante-x.test` | admin                                                 |
 
-Suppliers, items, invoices and counts come with E1–E4, each with its stage.
+Items (ids `…0101` to `…0116`) and packages (`…0201` to `…0210`). All are food, except where it says so:
+
+| Item                         | Shows                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| Ovo                          | Nested packages: 1 caixa = 12 bandejas, 1 bandeja = 30 un. Unit size `simulated`                |
+| Leite                        | 1 fardo = 12 caixinhas, 1 caixinha = 1.000 ml                                                   |
+| Cogumelo                     | 10% loss, `informed`, and no package                                                            |
+| Molho branco                 | Prepared in house: pote of 4.000 g, and a concha of 60 g that nobody weighed (`simulated`)      |
+| Pão de hambúrguer            | Group, unit size and loss still `missing`, and no supplier                                      |
+| Banana                       | Used by the unit and bought by the kilo, with the weight of one still `missing`                 |
+| Refrigerante, Cerveja        | Beverages, sold as they arrive: 1 fardo = 12 un, 1 caixa = 24 un. No supplier yet               |
+| Guardanapo                   | Neither food nor beverage: 1 pacote = 100 un                                                    |
+| Manteiga, Farinha            | Manteiga by the kilo, Farinha in a saco of 5.000 g. They go in Molho branco                     |
+| Carne em peça                | Bought by the kilo, with a weight that varies, and 20% of loss when it goes clean into a recipe |
+| Porção de carne, Carne moída | Prepared: cut from the same piece                                                               |
+| Molho de cogumelo            | Prepared, with Molho branco inside                                                              |
+| Arroz cozido                 | Prepared, and nobody said how it is made yet                                                    |
+
+Suppliers (`…0301` to `…0304`) and what they sell (`…0401` to `…0410`):
+
+| Supplier           | Sells                                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Atacado Exemplo    | Ovo in caixa, Leite in fardo, Farinha in saco                                |
+| Hortifruti Exemplo | Ovo in bandeja, Cogumelo and Banana loose, by the kilo                       |
+| Laticínios Exemplo | Leite in fardo and in caixinha: one item, two packages. Manteiga by the kilo |
+| Açougue Exemplo    | Carne em peça, by the kilo                                                   |
+
+Invoices (`…0501` to `…0519`) and their lines (from `…0601`), from 2026-11-09 to 2026-12-18, with fixed dates:
+
+| Supplier           | Invoices | Shows                                                                                                                                                                                                                                                                                |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Atacado Exemplo    | 7 and 1  | Weekly, with numbers. Freight, charges, a discount on the whole invoice, a line that is not an item (Detergente), a 20% jump of Ovo that was confirmed, a cancelled copy. The one of 2026-12-14 has freight, charges and a discount, shared among its lines. Farinha on the last one |
+| Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                                                                                                                                    |
+| Laticínios Exemplo | 4        | Leite in two packages, a discount on a line, and freight on the last one, which gives Leite its last price. Manteiga on its own                                                                                                                                                      |
+| Açougue Exemplo    | 2        | No numbers. Carne em peça at R$ 38,00 and then R$ 40,00 a kilo                                                                                                                                                                                                                       |
+
+The lines of Banana have no quantity in base units: the weight of one is missing.
+
+Places (`…0701` to `…0703`): Câmara fria, Estoque seco and Bar, with Leite in all three. Counts and their lines (from `…1001`) and amounts (from `…1101`):
+
+| Count   | Day        | Shows                                                                                                                                          |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `…0801` | 2026-11-22 | Complete. Ovo in caixa, bandeja and loose, and Leite in three places                                                                           |
+| `…0802` | 2026-12-13 | Partial: Pão de hambúrguer, and Leite in the Bar, were not counted. Cogumelo is "Acabou", and Molho branco has 3 conchas, so it is `simulated` |
+
+Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
+
+| Recipe            | Shows                                                                         |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Molho branco      | Yields 120 conchas, and nobody weighed the concha, so its cost is `simulated` |
+| Molho de cogumelo | A preparation inside another, and an ingredient with a loss                   |
+| Porção de carne   | 8.5 kg of the piece, weighed before cleaning, yield 32 portions               |
+| Carne moída       | The other 1.5 kg of the same 10 kg, because mince is counted                  |
 
 ## How it works
 
@@ -21,11 +73,11 @@ Suppliers, items, invoices and counts come with E1–E4, each with its stage.
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company and any membership in it other than the two above. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product, invoice, place, count or recipe other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 
-`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The first ones come with R7.
+`generate.ts` gives deterministic numbers (same seed, same sequence): `between(min, max, decimals)` and `pick(list)`. Ranges are written in the seed code, invented and round. The items and the invoices use fixed values: an invoice has to add up.
 
 ## Prefixes
 

@@ -1,0 +1,238 @@
+// Where things go on a screen (#57), on a common and on a small phone: the
+// main button in sight without scrolling, also with the keyboard open, and
+// nothing left behind a fixed bar, the toast with "Desfazer" included.
+// Self-contained: its own company (Restaurante T) and account (e2e-l-dono).
+import { expect, test, type Page } from "@playwright/test";
+import { runFixture } from "./db.ts";
+import {
+  expectMessage,
+  expectNoSideScroll,
+  header,
+  newPhone,
+  note,
+  signIn,
+  tabBar,
+} from "./phone.ts";
+
+test.describe.configure({ mode: "serial" });
+
+const T = "e2e00000-0000-0000-0000-000000000007";
+const LIST = `/empresa/${T}/insumos`;
+const EGGS = "e2e00000-0000-4000-8000-000000000701";
+const BOX = "e2e00000-0000-4000-8000-000000000711";
+const TRAY = "e2e00000-0000-4000-8000-000000000712";
+
+// Made in the house: a sauce, and portions cut from a piece.
+const SAUCE = `${LIST}/e2e00000-0000-4000-8000-000000000705`;
+const PORTION = `${LIST}/e2e00000-0000-4000-8000-000000000706`;
+const LETTUCE = "e2e00000-0000-4000-8000-000000000703";
+
+const SUPPLIERS = `/empresa/${T}/compras/fornecedores`;
+const SUPPLIER = `${SUPPLIERS}/e2e00000-0000-4000-8000-000000000721`;
+const PRODUCT = `${SUPPLIER}/e2e00000-0000-4000-8000-000000000731`;
+
+const PURCHASES = `/empresa/${T}/compras`;
+const INVOICE = "e2e00000-0000-4000-8000-000000000741";
+const ENTER = `${PURCHASES}/lancar/e2e00000-0000-4000-8000-000000000721`;
+const EDIT = `${ENTER}/${INVOICE}`;
+const LINE = "e2e00000-0000-4000-8000-000000000751";
+
+const COMMON = { width: 390, height: 844 };
+const SMALL = { width: 360, height: 640 };
+// What is left of the small phone while a number is typed.
+const KEYBOARD = { width: 360, height: 400 };
+
+let page: Page;
+
+test.beforeAll(async ({ browser }) => {
+  ({ page } = await newPhone(browser));
+});
+
+test.afterAll(async () => {
+  await page.context().close();
+});
+
+const button = (name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+// Brings each thing you tap into view and looks at what is in its middle: if
+// it is something else, it is covered. Also the sizes of AGENTS.md 9.6.
+async function expectClear(screen: string) {
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const name = (element: Element) =>
+      `${element.tagName} "${(element.textContent || element.getAttribute("name") || "").trim().slice(0, 40)}"`;
+    for (const target of document.querySelectorAll<HTMLElement>(
+      "button, a[href], label:has(> input), input:not([type=radio], [type=checkbox], [type=hidden])",
+    )) {
+      if (!target.checkVisibility()) continue;
+      target.scrollIntoView({ block: "nearest" });
+      const box = target.getBoundingClientRect();
+      if (box.height < 44)
+        found.push(`${name(target)} is ${box.height} px high`);
+      const top = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
+      if (!top || !(target.contains(top) || top.contains(target)))
+        found.push(`${name(target)} is behind ${top ? name(top) : "the edge"}`);
+    }
+    const texts = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    while (texts.nextNode()) {
+      const holder = texts.currentNode.parentElement!;
+      if (!texts.currentNode.textContent?.trim() || !holder.checkVisibility())
+        continue;
+      const size = parseFloat(getComputedStyle(holder).fontSize);
+      if (size < (holder.closest(".text-caption") ? 14 : 16))
+        found.push(`${name(holder)} is ${size} px text`);
+    }
+    return found;
+  });
+  expect(problems, screen).toEqual([]);
+  await expectNoSideScroll(page, screen);
+}
+
+test("L-01. On both phones the main button is in sight and nothing is covered", async () => {
+  await signIn(page, "e2e-l-dono@restaurante-x.test");
+  note(`psql: ${runFixture("e2e-layout.sql") || "DO"}`);
+
+  // Path, the main button if there is one, and whether it has the tab bar.
+  const screens: [string, string | null, boolean][] = [
+    [`/empresa/${T}`, null, true],
+    [LIST, "Cadastrar insumo", true],
+    [`${LIST}?mostrar=falta`, "Cadastrar insumo", true],
+    [`${LIST}/${EGGS}`, null, true],
+    [`${LIST}/arquivados`, null, true],
+    [`/empresa/${T}/convites`, "Criar convite", true],
+    [`${LIST}/novo`, "Continuar", false],
+    [`${LIST}/${EGGS}?passo=quanto-${BOX}`, "Continuar", false],
+    [`${LIST}/${EGGS}?passo=perda`, null, false],
+    [`${LIST}/${EGGS}?passo=embalagem`, null, false],
+    [`${LIST}/${EGGS}?passo=tirar-${TRAY}`, null, false],
+    [`${LIST}/${EGGS}?passo=embalagens-tiradas`, null, true],
+    [SAUCE, null, true],
+    [PORTION, null, true],
+    [`${SAUCE}/receita`, "Já pus tudo", false],
+    [`${SAUCE}/receita?passo=quanto-${LETTUCE}`, "Salvar", false],
+    [`${SAUCE}/receita?passo=rende`, "Salvar", false],
+    [`${SAUCE}/receita/insumo-novo`, "Continuar", false],
+    [`${PORTION}/receita?passo=rende`, "Salvar", false],
+    [`${PORTION}/receita?passo=pecas`, "Cadastrar insumo novo", false],
+    [SUPPLIERS, "Cadastrar fornecedor", true],
+    [`${SUPPLIERS}/novo`, "Salvar", false],
+    [`${SUPPLIERS}/arquivados`, null, true],
+    [SUPPLIER, "Colocar produto", true],
+    [`${SUPPLIER}?passo=nome`, "Salvar", false],
+    [`${SUPPLIER}/saiu`, null, true],
+    [`${SUPPLIER}/colocar`, "Cadastrar insumo novo", false],
+    [`${SUPPLIER}/colocar?insumo=${EGGS}`, null, false],
+    [`${SUPPLIER}/insumo-novo`, "Continuar", false],
+    [PRODUCT, null, true],
+    [`${PRODUCT}?passo=nota`, "Salvar", false],
+    [PURCHASES, "Lançar nota", true],
+    [`${PURCHASES}?mostrar=conferir`, "Lançar nota", true],
+    [`${PURCHASES}/canceladas`, null, true],
+    [`${PURCHASES}/lancar`, "Cadastrar fornecedor novo", false],
+    [`${PURCHASES}/nota/${INVOICE}`, "Conferir", true],
+    [`${ENTER}/nova`, "Continuar", false],
+    [EDIT, "Conferir", false],
+    [`${EDIT}?passo=linha-${LINE}`, "Pronto", false],
+    [`${EDIT}?passo=outra`, null, false],
+    [`${EDIT}?passo=nao-insumo`, "Pronto", false],
+    [`${EDIT}?passo=extras`, "Pronto", false],
+    [`${EDIT}?passo=conferir`, "Salvar para conferir", false],
+    [`${EDIT}/colocar`, "Cadastrar insumo novo", false],
+    [`${EDIT}/insumo-novo`, "Continuar", false],
+  ];
+  for (const size of [COMMON, SMALL]) {
+    await page.setViewportSize(size);
+    for (const [path, main, tabs] of screens) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // One header: the company's, or the one with the way back.
+      await expect(header(page)).toHaveCount(1);
+      await expect(tabBar(page)).toBeVisible({ visible: tabs });
+      if (main)
+        await expect(
+          page
+            .getByRole("main")
+            .getByRole("button", { name: main, exact: true })
+            .or(page.getByRole("link", { name: main, exact: true })),
+        ).toBeInViewport({ ratio: 1 });
+      await expectClear(`${path.slice(T.length + 9) || "/"} ${size.height}`);
+    }
+  }
+});
+
+test("L-02. With the keyboard open, the field and the button are both in sight", async () => {
+  // The phone shrinks the page by the height of the keyboard.
+  await expect(page.locator("meta[name=viewport]")).toHaveAttribute(
+    "content",
+    /interactive-widget=resizes-content/,
+  );
+  await page.setViewportSize(SMALL);
+  await page.goto(`${LIST}/${EGGS}?passo=quanto-${BOX}`);
+  const field = page.getByLabel("Quantidade", { exact: true });
+  await expect(field).toBeFocused();
+  await page.setViewportSize(KEYBOARD);
+  await field.fill("10");
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(button("Continuar")).toBeInViewport({ ratio: 1 });
+  await expectClear("number with keyboard");
+
+  // Two fields on a line of an invoice.
+  await page.setViewportSize(SMALL);
+  await page.goto(`${EDIT}?passo=linha-${LINE}`);
+  await expect(
+    page.getByLabel("Quantas caixas", { exact: true }),
+  ).toBeFocused();
+  await page.setViewportSize(KEYBOARD);
+  const value = page.getByLabel("Valor da linha", { exact: true });
+  await value.fill("580");
+  await expect(value).toBeInViewport({ ratio: 1 });
+  await expect(button("Pronto")).toBeInViewport({ ratio: 1 });
+  await expectClear("line with keyboard");
+});
+
+test("L-03. The toast stays above the button and the tab bar, and covers nothing", async () => {
+  await page.setViewportSize(SMALL);
+  await page.goto(`${LIST}/${EGGS}`);
+  await button("Arquivar insumo").click();
+  await expectMessage(page, "“Ovo” arquivado.");
+  await button("Desfazer").click();
+  await expectMessage(page, "“Ovo” voltou.");
+  await button("Vai para o lixo Nada, usa tudo").click();
+  await button("Sim, mas não sei quanto").click();
+  await expect(button("Desfazer")).toBeVisible();
+  await expectClear("item with toast");
+
+  // On a question, above two buttons.
+  await page.goto(`${LIST}/novo`);
+  await page.getByLabel("Nome", { exact: true }).fill("Suco");
+  await button("Continuar").click();
+  await page.goto(`${LIST}/novo`);
+  await button("Começar de novo").click();
+  await expectMessage(page, "Cadastro novo.");
+  await expectClear("question with toast");
+  await button("Desfazer").click();
+  await expect(
+    page.getByRole("heading", { name: "É comida ou bebida?" }),
+  ).toBeVisible();
+});
+
+test("L-04. The search has a name, and the way back returns to the same list", async () => {
+  await page.goto(`${LIST}?mostrar=falta`);
+  await page
+    .getByRole("searchbox", { name: "Procurar pelo nome" })
+    .fill("alface");
+  await page.getByRole("link", { name: /^Alface/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Alface" }),
+  ).toBeVisible();
+  await header(page).getByRole("link", { name: "Insumos" }).click();
+  await expect(page).toHaveURL(/mostrar=falta$/);
+  await expect(button("Mostrar todos")).toBeVisible();
+});

@@ -3,10 +3,15 @@
 // (session, membership, pages) is in guard.ts.
 import type { MemberRole } from "../../modules/core/types.ts";
 
-export type ModuleId = "core.invites";
+export type ModuleId =
+  | "core.invites"
+  | "inventory.counts"
+  | "items.list"
+  | "purchases.list"
+  | "suppliers.list";
 
 // Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
-export type TabIcon = "home" | "team";
+export type TabIcon = "home" | "purchases" | "stock" | "items" | "team";
 
 export type ModuleEntry = {
   id: ModuleId;
@@ -16,12 +21,40 @@ export type ModuleEntry = {
   path: string;
   // Roles that may open it. Explicit, no hierarchy.
   roles: readonly MemberRole[];
-  // Its tab in the bottom bar.
-  tab: { label: string; icon: TabIcon };
+  // Its tab in the bottom bar. null: it opens from inside another one.
+  tab: { label: string; icon: TabIcon } | null;
 };
 
 // Only modules that exist. No placeholders for future ones.
 export const MODULES: readonly ModuleEntry[] = [
+  {
+    id: "purchases.list",
+    name: "Compras",
+    path: "compras",
+    roles: ["owner", "admin"],
+    tab: { label: "Compras", icon: "purchases" },
+  },
+  {
+    id: "suppliers.list",
+    name: "Fornecedores",
+    path: "compras/fornecedores",
+    roles: ["owner", "admin"],
+    tab: null,
+  },
+  {
+    id: "inventory.counts",
+    name: "Estoque",
+    path: "estoque",
+    roles: ["owner", "admin"],
+    tab: { label: "Estoque", icon: "stock" },
+  },
+  {
+    id: "items.list",
+    name: "Insumos",
+    path: "insumos",
+    roles: ["owner", "admin"],
+    tab: { label: "Insumos", icon: "items" },
+  },
   {
     id: "core.invites",
     name: "Convidar pessoa",
@@ -75,11 +108,9 @@ export type Tab = { label: string; icon: TabIcon; href: string };
 export function tabsFor(role: MemberRole, companyId: string): Tab[] {
   const tabs: Tab[] = [
     { label: "Início", icon: "home", href: `/empresa/${companyId}` },
-    ...modulesFor(role).map((entry) => ({
-      label: entry.tab.label,
-      icon: entry.tab.icon,
-      href: moduleHref(entry, companyId),
-    })),
+    ...modulesFor(role).flatMap((entry) =>
+      entry.tab ? [{ ...entry.tab, href: moduleHref(entry, companyId) }] : [],
+    ),
   ];
   return tabs.length >= 2 ? tabs : [];
 }

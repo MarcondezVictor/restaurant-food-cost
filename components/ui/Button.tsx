@@ -5,17 +5,22 @@ import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createSubmitGate, singleFlight, SUBMIT_START_MS } from "./rules.ts";
 
-export type ButtonVariant = "primary" | "secondary" | "danger";
+export type ButtonVariant =
+  "primary" | "secondary" | "danger" | "link" | "dangerLink";
 
 const BASE =
-  "inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-control px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-80";
+  "inline-flex items-center rounded-control text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-80";
 
 // Accent is only for the primary button (one per screen). The others are
 // outlined.
+const FULL = "min-h-13 w-full justify-center gap-2 px-4 font-semibold";
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg",
-  secondary: "border border-control text-fg",
-  danger: "border border-danger text-danger",
+  primary: `${FULL} bg-accent text-accent-fg`,
+  secondary: `${FULL} border border-control text-fg`,
+  danger: `${FULL} border border-danger text-danger`,
+  // For what is done now and then: looks like a link inside the content.
+  link: "min-h-tap text-fg underline",
+  dangerLink: "min-h-tap text-danger underline",
 };
 
 export function buttonClasses(variant: ButtonVariant = "primary"): string {
@@ -34,6 +39,8 @@ type ButtonProps = {
   onClick?: () => unknown;
   name?: string;
   value?: string;
+  // The id of the form it sends, when it is outside of it.
+  form?: string;
   children: React.ReactNode;
 };
 
@@ -52,6 +59,7 @@ export function Button({
   onClick,
   name,
   value,
+  form,
   children,
 }: ButtonProps) {
   const { pending } = useFormStatus();
@@ -70,11 +78,13 @@ export function Button({
 
   const sending = type === "submit" && pending;
   const busy = loading || sending || running;
+  // Outside of its form, only `loading` says that it is being sent.
+  const inFlight = pending || loading;
 
   useEffect(() => {
-    if (pending) gate.current.sendingStarted();
+    if (inFlight) gate.current.sendingStarted();
     else gate.current.sendingEnded();
-  }, [pending]);
+  }, [inFlight]);
 
   function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     if (busy) {
@@ -100,6 +110,7 @@ export function Button({
       type={type}
       name={name}
       value={value}
+      form={form}
       disabled={disabled}
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}

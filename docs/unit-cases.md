@@ -1,6 +1,6 @@
-# Unit cases: preparations, portions and stock cost
+# Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). The cost rules of E1 turn these rows into unit tests. Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -70,3 +70,92 @@ In 5a to 5d, eggs arrive in a box registered as 12 un. After the first purchase,
 | 5d. Count before the change    | 3 boxes, read again after the change                                                                  | 3 × 12      | still 36 un                                      |
 | 5e. Status kept on the line    | 10 ladles of white sauce counted with a ladle of 60 g (`simulated`), later corrected to 70 g (`real`) | 10 × 60     | still 600 g, still `simulated`                   |
 | 5f. Size unknown               | 1 box bought with size `missing`                                                                      | —           | no quantity in base units; `missing`             |
+
+## 6. Bought items
+
+The last price is the weighted average of the purchases on the last date. The average uses every purchase, and one of them with no price or no quantity makes it `missing`. Free goods (price 0) lower the average and are skipped as last price.
+
+| Case                               | Input                                                                                  | Calculation                                                 | Expected                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| 6a. Simple package                 | 1 bag of 5,000 g of flour at R$ 30.00                                                  | 30.00 ÷ 5                                                   | R$ 6.00/kg; `real`                                         |
+| 6b. Nested package                 | 1 box = 12 trays of 30 eggs, at R$ 288.00                                              | 12 × 30 = 360; 288.00 ÷ 360                                 | 360 un; R$ 0.80 each; `real`                               |
+| 6c. Bought by weight, used by unit | 6 kg of burger patties at R$ 40.00/kg; one weighs 150 g (`informed`)                   | 6,000 ÷ 150 = 40; 240.00 ÷ 40                               | 40 un; R$ 6.00 each; `informed`                            |
+| 6d. Loss                           | 250 g of clean mushroom                                                                | 36.00 ÷ 0.90 = 40.00; × 0.250                               | R$ 40.00/kg; R$ 10.00; `informed`                          |
+| 6e. Small can, used whole          | Pack of 6 cans of 350 ml at R$ 21.00; a drink uses 200 ml and the rest is thrown away  | the recipe takes 1 un: 21.00 ÷ 6                            | R$ 3.50, not R$ 2.00; `real`                               |
+| 6f. Division that does not end     | 3 packages for R$ 10.00                                                                | 10.00 ÷ 3; × 3                                              | shown R$ 3.33 each; the 3 together R$ 10.00; `real`        |
+| 6g. Two purchases on the last date | Milk: 10 L at R$ 4.40 and 30 L at R$ 4.80 on the same day, and an older one at R$ 4.10 | (44.00 + 144.00) ÷ 40                                       | last price R$ 4.70/L; `real`                               |
+| 6h. Purchase with no price         | The milk of section 4, and an older purchase of 10 L with no price                     | —                                                           | average: no value, `missing`; last price R$ 4.50/L, `real` |
+| 6i. Never purchased                | An item with no purchase                                                               | —                                                           | no cost; `missing`                                         |
+| 6j. Free goods                     | 360 eggs for R$ 288.00, then 60 free                                                   | 288.00 ÷ 420                                                | average R$ 0.69 each; last price R$ 0.80; `real`           |
+| 6k. Count with a loss inside       | 2,500 g of mushroom sauce (1c), milk as in section 4                                   | 62.40 × 2,000 ÷ 7,200 = 17.33; + 0.8 × 36.00 ÷ 0.90 = 32.00 | R$ 49.33, not R$ 46.13; `informed`                         |
+| 6l. Only free goods                | 60 eggs, free, and no other purchase                                                   | —                                                           | last price: no value, `missing`; average R$ 0.00, `real`   |
+
+In 6k only the loss of the counted item is ignored (rule 6). The loss of the mushroom inside it stays.
+
+## 7. Purchase invoices
+
+The net value of a line is its value minus its discount. An invoice adds up when lines + freight + charges − discount is the total, to the cent. Then each line also takes its part of freight + charges − discount, in proportion to its net value, and that is what it cost. The cents left over by the rounding go to the largest line. While an invoice does not add up, nothing is shared. The checks (7f to 7j) compare net values.
+
+Eggs come in a box of 360 un, last paid R$ 288.00 a box. The usual quantity is the median of the last 8 invoices.
+
+| Case                              | Input                                                                | Calculation                      | Expected                                                                           |
+| --------------------------------- | -------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| 7a. Net price                     | 2 boxes, R$ 576.00, line discount of R$ 14.40                        | 561.60 ÷ 720                     | R$ 0.78 each; `real`                                                               |
+| 7b. Discount on the whole invoice | 2 boxes, R$ 576.00, and R$ 57.60 off the invoice                     | (576.00 − 57.60) ÷ 720           | R$ 0.72 each, not R$ 0.80; the invoice adds up to R$ 518.40                        |
+| 7c. Freight and charges           | 2 boxes, R$ 576.00, freight R$ 20.00, charges R$ 12.00               | 608.00 ÷ 720                     | adds up to R$ 608.00; R$ 0.84 each, not R$ 0.80                                    |
+| 7d. Invoice not checked           | 7a, saved "para conferir"                                            | 561.60 ÷ 720                     | R$ 0.78 each; `informed`                                                           |
+| 7e. One cent off                  | lines R$ 576.00, total R$ 576.01                                     | 576.00 − 576.01                  | R$ 0.01 missing; not checked                                                       |
+| 7f. Price jump                    | a box at R$ 331.20, and one at R$ 331.21                             | 331.20 ÷ 288.00 = 1.15           | the first is fine, the second is asked about; the same for R$ 244.80 and R$ 244.79 |
+| 7g. Price from another supplier   | eggs last paid R$ 0.80 each in a tray, now a box of 360 at R$ 360.00 | 360.00 ÷ 360 = 1.00; 1.00 ÷ 0.80 | 25% more per unit                                                                  |
+| 7h. Free goods                    | 1 box free, next to 2 paid                                           | —                                | no price question; counts in the quantity                                          |
+| 7i. Usual quantity                | earlier invoices of 2, 2, 3 and 2 boxes                              | median 2                         | 6 is fine, 7 is asked about; with 3 earlier invoices nothing is asked              |
+| 7j. Little came                   | usual 6 boxes                                                        | 6 ÷ 3 = 2                        | 2 is fine, 1 is asked about                                                        |
+
+7k to 7n are calculated by the database and run in [`purchase_line_costs.test.sql`](../supabase/tests/purchase_line_costs.test.sql), with the prices of 7b and 7c.
+
+**7k. Freight, ST and a discount.** Freight R$ 30.00, charges R$ 24.00 and discount R$ 18.00: R$ 36.00 to share over lines of R$ 720.00.
+
+| Line                   | Net       | Part     | Cost      | Per base unit             |
+| ---------------------- | --------- | -------- | --------- | ------------------------- |
+| Eggs, 2 boxes of 360   | R$ 576.00 | R$ 28.80 | R$ 604.80 | R$ 0.84 each, not R$ 0.80 |
+| Milk, 2 packs of 12 L  | R$ 108.00 | R$ 5.40  | R$ 113.40 | R$ 4.725/L, not R$ 4.50   |
+| Detergent, not an item | R$ 36.00  | R$ 1.80  | R$ 37.80  | —                         |
+| Total                  | R$ 720.00 | R$ 36.00 | R$ 756.00 |                           |
+
+| Case                                | Input                                                                         | Calculation    | Expected                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| 7l. Rounding                        | 3 lines of R$ 100.00 and freight of R$ 10.00                                  | 10.00 ÷ 3      | R$ 3.34, R$ 3.33 and R$ 3.33                                                     |
+| 7m. Freight or discount typed wrong | 7k with freight of R$ 3,000.00, or a discount of R$ 700.00 or R$ 1,800.00     | not R$ 756.00  | nothing shared: eggs at R$ 0.80, `informed`; corrected, R$ 0.84 and `real`       |
+| 7n. Free goods                      | 2 boxes at R$ 576.00, 1 box free, freight of R$ 20.00; then only the free box | 20.00 and 0.00 | the free box takes nothing; with everything free, the freight goes into no price |
+
+## 8. Stock counts
+
+One item in one place may be there in several packages: each kind of closed package and what is loose are kept apart, and the total is in base units.
+
+Eggs come in trays of 30 (`simulated`) and boxes of 12 trays. Yoghurt comes in boxes of 20 and of 24. Olive oil comes in a bottle with size `missing` and a can of 500 ml.
+
+| Case                        | Input                                        | Calculation  | Expected                                                        |
+| --------------------------- | -------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| 8a. Box, tray and loose     | 1 box, 3 trays and 4 eggs                    | 360 + 90 + 4 | 454 un; `simulated`                                             |
+| 8b. Two sizes of box        | 2 boxes of 20 and 1 of 24                    | 40 + 24      | 64 un; `real`                                                   |
+| 8c. One size unknown        | 2 bottles and 3 cans of olive oil            | —            | no quantity, not 1,500 ml; `missing`                            |
+| 8d. None                    | 0 bottles, or "Acabou"                       | 0            | 0 ml; `real`, even with the size unknown                        |
+| 8e. Not counted             | nothing typed                                | —            | not counted, never 0                                            |
+| 8f. One place not counted   | 8 eggs in the cold room, the bar not counted | —            | no total, not 8 un; `missing`                                   |
+| 8g. Package corrected later | 8a, and then the box is corrected to 10      | 360 + 90 + 4 | still 454 un; the screen says that a box was 360 and now is 300 |
+
+## 9. Portions and yield
+
+A piece of meat costs R$ 40.00/kg and arrives with a weight that varies. It is trimmed and cut into portions: 10 kg of the piece, weighed before cleaning, yield 32 portions (`informed`).
+
+| Case                              | Input                                                                           | Calculation                   | Expected                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+| 9a. No loss on the piece          | —                                                                               | 400.00 ÷ 32                   | R$ 12.50 each; `informed`                                                           |
+| 9b. Loss on the piece             | 20% of loss registered on the piece                                             | 400.00 ÷ 32                   | R$ 12.50, not R$ 15.63: the trimming is already in the 32                           |
+| 9c. Loss of the piece unknown     | loss `missing`                                                                  | 400.00 ÷ 32                   | R$ 12.50; `informed`, not `missing`                                                 |
+| 9d. The same piece, already clean | 500 g clean in a stew, with the loss of 9b                                      | 0.5 × 40.00 ÷ 0.80            | R$ 25.00                                                                            |
+| 9e. Before and after cutting      | 10 kg on the shelf, then the 32 portions                                        | 10 × 40.00; 32 × 12.50        | R$ 400.00 both times                                                                |
+| 9f. Thrown away once ready        | 5% of the portions                                                              | 12.50 ÷ 0.95                  | R$ 13.16 in a dish; R$ 12.50 on the shelf                                           |
+| 9g. Portion kept by weight        | the 10 kg yield 8 kg clean                                                      | 400.00 ÷ 8                    | R$ 50.00/kg                                                                         |
+| 9h. Ladle corrected               | 2d, and then the ladle is weighed: 70 g (`real`)                                | 120 × 70 = 8,400; 64.80 ÷ 8.4 | R$ 7.71/kg; `informed`                                                              |
+| 9i. Mince that is counted         | 1.5 kg of the 10 kg became mince: the portions take 8.5 kg and the mince 1.5 kg | 340.00 ÷ 32; 60.00 ÷ 1.5      | R$ 10.625 a portion and R$ 40.00/kg of mince; R$ 400.00 on the shelf, not R$ 460.00 |

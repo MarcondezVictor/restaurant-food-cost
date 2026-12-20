@@ -1,0 +1,153 @@
+"use client";
+
+// What is in one place: what is counted, what is missing, and what else is
+// there. With no places, every item is in this one list.
+import { useState } from "react";
+import type { Back } from "@/components/ui/BackHeader";
+import { BottomBar } from "@/components/ui/BottomBar";
+import { Button } from "@/components/ui/Button";
+import { Row, Rows, RowTitle } from "@/components/ui/Rows";
+import { Frame } from "@/modules/items/components/Frame";
+import { SearchField } from "@/modules/items/components/SearchField";
+import { searchKey } from "@/modules/items/text";
+import type { LinkedItem } from "@/modules/items/types";
+import type { Entry, Group } from "../counting.ts";
+import { outdatedPackages } from "../rules.ts";
+import { answerText, progressLine, unknownIn, unknownSize } from "../text.ts";
+import { Done } from "./Done.tsx";
+
+// A shorter list is seen at once.
+const SEARCH_FROM = 9;
+
+export function PlaceList({
+  title,
+  group,
+  more,
+  back,
+  note,
+  onCount,
+  onAdd,
+  main,
+  children,
+  end,
+}: {
+  title: string;
+  group: Group;
+  // The other items, and where each one is. null: every item is here.
+  more: readonly { item: LinkedItem; line: string }[] | null;
+  back: Back;
+  note?: string;
+  onCount: (entry: Entry) => void;
+  onAdd?: (item: LinkedItem) => void;
+  // The main button, when nothing is missing.
+  main: { label: string; loadingLabel?: string; onClick: () => unknown };
+  // What to say before the list.
+  children?: React.ReactNode;
+  end?: React.ReactNode;
+}) {
+  const [search, setSearch] = useState("");
+  const wanted = searchKey(search);
+  const matches = (item: LinkedItem) => searchKey(item.name).includes(wanted);
+  const { entries, counted } = group;
+  const searched = more ?? entries;
+  const listed = more ? entries : entries.filter((one) => matches(one.item));
+  const found = more?.filter((one) => matches(one.item)) ?? [];
+  const missing = entries.find((one) => !one.answer);
+  const searchField = searched.length >= SEARCH_FROM && (
+    <SearchField value={search} onChange={setSearch} />
+  );
+  const nothing = (
+    <p role="status" className="text-muted">
+      Nenhum insumo com esse nome.
+    </p>
+  );
+
+  return (
+    <Frame
+      title={title}
+      back={back}
+      note={note}
+      screen={`lugar ${group.placeId}`}
+    >
+      {children}
+      {entries.length > 0 && (
+        <p className="text-muted">{progressLine(counted, entries.length)}</p>
+      )}
+      {!more && searchField}
+      {listed.length > 0 ? (
+        <Rows label="Insumos">
+          {listed.map((one) => (
+            <Row
+              key={one.item.id}
+              onClick={() => onCount(one)}
+              end={one.answer && <Done />}
+            >
+              <RowTitle
+                title={one.item.name}
+                line={<EntryLine entry={one} />}
+              />
+            </Row>
+          ))}
+        </Rows>
+      ) : entries.length > 0 ? (
+        nothing
+      ) : (
+        <p className="text-muted">
+          {more
+            ? "Ainda vazio. Toque no que tem aqui e conte."
+            : "Nenhum insumo cadastrado ainda."}
+        </p>
+      )}
+      {more && more.length > 0 && (
+        <>
+          <h2 className="pt-2 text-subtitle font-semibold">
+            O que mais tem aqui?
+          </h2>
+          {searchField}
+          {found.length > 0 ? (
+            <Rows label="O que mais tem aqui?">
+              {found.map(({ item, line }) => (
+                <Row key={item.id} onClick={() => onAdd?.(item)}>
+                  <RowTitle title={item.name} line={line} />
+                </Row>
+              ))}
+            </Rows>
+          ) : (
+            nothing
+          )}
+        </>
+      )}
+      {end}
+      <BottomBar>
+        {missing ? (
+          <Button onClick={() => onCount(missing)}>Contar</Button>
+        ) : (
+          <Button loadingLabel={main.loadingLabel} onClick={main.onClick}>
+            {main.label}
+          </Button>
+        )}
+      </BottomBar>
+    </Frame>
+  );
+}
+
+// What was answered, and what is wrong with it.
+export function EntryLine({ entry: { item, answer, line } }: { entry: Entry }) {
+  if (!answer) return "Falta contar";
+  const unknown = unknownIn(answer, item.packages);
+  const isOutdated =
+    line !== null && outdatedPackages(line.amounts, item.packages).length > 0;
+  return (
+    <>
+      {answerText(answer, item)}
+      {unknown && (
+        <span className="block text-warn">{unknownSize(unknown.name)}</span>
+      )}
+      {isOutdated && (
+        <span className="block text-warn">
+          A embalagem mudou depois. Toque para ver.
+        </span>
+      )}
+    </>
+  );
+}

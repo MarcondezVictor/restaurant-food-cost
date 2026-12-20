@@ -71,7 +71,7 @@ const TONES: Record<ToastTone, string> = {
   danger: "border-danger",
 };
 
-// Sits above the primary button at the bottom of the screen. The live region
+// Sits above the main button and the tab bar (globals.css). The live region
 // is always in the page, so screen readers hear each new message.
 export function ToastView({
   toast,
@@ -84,7 +84,8 @@ export function ToastView({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-20 px-gutter"
+      data-toast={toast ? "" : undefined}
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--above-bars)+var(--footer)+0.75rem)] z-20 px-gutter"
     >
       {toast && (
         <div

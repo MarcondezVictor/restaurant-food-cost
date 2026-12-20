@@ -107,20 +107,28 @@ test("05. Fixture: Restaurante X (e2e-dono) and Y (e2e-outro)", async () => {
   note(`rerun: ${runFixture("e2e-companies.sql") || "DO"}`);
 });
 
-test("06. Owner home: company and role, tab bar with Início and Equipe", async () => {
+test("06. Owner home: company and role, tab bar with Início, Compras, Estoque, Insumos and Equipe", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(
-    page.getByRole("heading", { level: 1, name: "Início" }),
+    page.getByRole("heading", { level: 1, name: "O que fazer agora" }),
   ).toBeVisible();
   await expect(header(page).getByText("Restaurante X")).toBeVisible();
-  await expect(tabBar(page).getByRole("link")).toHaveText(["Início", "Equipe"]);
+  await expect(tabBar(page).getByRole("link")).toHaveText([
+    "Início",
+    "Compras",
+    "Estoque",
+    "Insumos",
+    "Equipe",
+  ]);
   await expect(
     tabBar(page).getByRole("link", { name: "Início" }),
   ).toHaveAttribute("aria-current", "page");
-  note("header: Restaurante X; tabs: Início (current), Equipe");
-  await expect(page.getByText("você é dono")).toBeVisible();
+  note(
+    "header: Restaurante X; tabs: Início (current), Compras, Estoque, Insumos, Equipe",
+  );
+  await expect(header(page).getByText("dono")).toBeVisible();
   await expectNoSideScroll(page, "04-home-dono");
 });
 
@@ -231,7 +239,9 @@ test("14. The no-access screen picks up an invite created after sign-in, by refr
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sair da conta" }),
+  ).toBeVisible();
   await expectNoSideScroll(page, "12-sem-acesso-antes-do-convite");
 
   await invite(dono.page, EMAIL.cozinha, "chef");
@@ -252,7 +262,7 @@ test("15. Database state", async () => {
     from public.memberships m
     join auth.users u on u.id = m.user_id
     join public.companies c on c.id = m.company_id
-    where u.email like 'e2e-%'
+    where c.id in ('${X}', '${Y}')
     order by u.email, c.name;`);
   const invites = query(`
     select email || ' | ' || role || ' | ' ||
@@ -260,7 +270,7 @@ test("15. Database state", async () => {
            when accepted_at is not null then 'accepted'
            else 'pending' end
     from public.invites
-    where email like 'e2e-%'
+    where company_id in ('${X}', '${Y}')
     order by email;`);
   for (const row of [...members, ...invites]) note(row);
   expect(members).toEqual([
@@ -361,7 +371,7 @@ test("17. Session refresh in proxy.ts: a token marked expired in the cookie is r
 
 test("18. Sign out", async () => {
   const { page } = dono;
-  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("button", { name: "Sair da conta" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto(`/empresa/${X}`);
   await expect(page).toHaveURL(/\/entrar$/);

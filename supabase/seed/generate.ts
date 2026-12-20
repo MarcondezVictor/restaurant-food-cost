@@ -4,7 +4,7 @@
 // The same seed always gives the same sequence, so `npm run seed` writes the
 // same numbers every time. Ranges are written in the seed code, invented and
 // round, never taken from a real restaurant (ADR 0004). The first ranges come
-// with R7 (items and prices).
+// with the prices (E2).
 
 export type Generator = {
   // A number in [0, 1).

@@ -2,10 +2,12 @@
 // Restaurante X content only. Not a screen of the app, so it shows several
 // primary buttons on purpose (one per state).
 import { AppHeader } from "../AppHeader.tsx";
-import { ButtonLink } from "../Button.tsx";
+import { Button, ButtonLink } from "../Button.tsx";
+import { BackHeader } from "../BackHeader.tsx";
 import { ChoiceList } from "../ChoiceList.tsx";
 import { Field } from "../Field.tsx";
 import { InfoHint } from "../InfoHint.tsx";
+import { Row, RowAnswer, Rows, RowTitle } from "../Rows.tsx";
 import { NumberCard } from "../NumberCard.tsx";
 import { DATA_STATUSES } from "../rules.ts";
 import { StatusBadge } from "../StatusBadge.tsx";
@@ -15,6 +17,7 @@ import { ToastProvider } from "../Toast.tsx";
 import {
   ButtonStates,
   DialogDemo,
+  NumberDemo,
   RootFontSize,
   ToastDemo,
 } from "./GalleryDemos.tsx";
@@ -81,6 +84,9 @@ export function Gallery({ textSize }: { textSize?: string }) {
             <ButtonLink href="/dev/ui" variant="secondary">
               Voltar para o início
             </ButtonLink>
+          </State>
+          <State name="botão com cara de link">
+            <Button variant="link">Outra embalagem</Button>
           </State>
         </Section>
 
@@ -227,10 +233,42 @@ export function Gallery({ textSize }: { textSize?: string }) {
         </Section>
 
         <Section number={10} title="Cabeçalho">
-          <AppHeader companyName="Restaurante X" roleLabel="dono" />
+          <State name="da empresa, nas telas das abas">
+            <AppHeader companyName="Restaurante X" roleLabel="dono" />
+          </State>
+          <State name="das telas de dentro, no lugar do outro">
+            <BackHeader
+              back={{ label: "Voltar", href: "/dev/ui" }}
+              note="3 de 6"
+            />
+          </State>
         </Section>
 
-        <Section number={11} title="Barra de abas">
+        <Section number={11} title="Linhas">
+          <State name="nome e detalhe">
+            <Rows label="Insumos de exemplo">
+              <Row href="/dev/ui" end={<StatusBadge status="missing" />}>
+                <RowTitle title="Alface" line="Conta em caixa" />
+              </Row>
+              <Row href="/dev/ui">
+                <RowTitle title="Ovo" line="Conta em bandeja" />
+              </Row>
+            </Rows>
+          </State>
+          <State name="resposta curta">
+            <Rows label="Respostas de exemplo">
+              <Row href="/dev/ui">
+                <RowAnswer label="Conta em" answer="Bandeja" />
+              </Row>
+            </Rows>
+          </State>
+        </Section>
+
+        <Section number={12} title="Número com medida">
+          <NumberDemo />
+        </Section>
+
+        <Section number={13} title="Barra de abas">
           <p className="text-body text-muted">
             Fica fixa no pé da tela, com até 5 abas. Aqui, Início é a aba atual.
             Com menos de 2 abas, a barra não aparece.

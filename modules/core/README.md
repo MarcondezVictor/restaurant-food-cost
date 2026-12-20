@@ -25,7 +25,7 @@ The owner and the admin can bring people into their restaurant by e-mail, and no
 1. The owner opens the invite screen, types the e-mail, taps a role, taps "Criar convite".
 2. The owner sends the sign-in link by WhatsApp (the app sends no invite e-mail in R2).
 3. The person opens `/entrar`, types the e-mail, gets a 6-digit code by e-mail, types it.
-4. On sign-in, `accept_my_invites()` turns the invite into a membership, and the home shows "Restaurante X · você é gerente".
+4. On sign-in, `accept_my_invites()` turns the invite into a membership, and the home opens: what to do now for the owner and the admin, the role for the others.
 
 ## 4. Data
 
