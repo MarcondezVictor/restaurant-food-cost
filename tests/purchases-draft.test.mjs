@@ -21,8 +21,9 @@ import { checkLineQuantity } from "../modules/purchases/rules.ts";
 import {
   costPhrase,
   differencePhrase,
-  extrasNote,
-  extrasOf,
+  costLine,
+  extrasNotes,
+  sharedPhrase,
   formatDay,
   formatMoney,
   isNumberTaken,
@@ -336,19 +337,72 @@ test("the sum says what is missing or left over", () => {
   assert.equal(plain(phrase("0.01")), "Sobraram R$ 0,01.");
 });
 
-test("the price of an item says what the invoice charged outside of it", () => {
-  const none = { freight: "0.00", charges: "0.00", discount: "0.00" };
-  const note = (extras) =>
-    extrasNote(extrasOf({ ...none, ...extras }).map(({ name }) => name));
-  assert.equal(note({}), null);
+test("the price of an item says if the freight of the invoice is in it", () => {
+  const note = (...purchases) =>
+    extrasNotes(purchases.map(([addsUp, ...extras]) => ({ addsUp, extras })));
+  assert.deepEqual(note([true]), []);
+  assert.deepEqual(note([true, "freight"], [true, "freight"]), [
+    "Já com a parte do frete da nota.",
+  ]);
+  assert.deepEqual(note([true, "discount", "freight", "charges"]), [
+    "Já com a parte do frete, dos impostos e do desconto da nota.",
+  ]);
+  assert.deepEqual(note([false, "freight"]), [
+    "A soma da nota não bate, então o frete ainda não entrou neste preço.",
+  ]);
+  assert.deepEqual(note([true, "freight"], [false, "charges"]), [
+    "Já com a parte do frete da nota.",
+    "A soma da nota não bate, então os impostos ainda não entraram neste preço.",
+  ]);
+});
+
+test("the saved invoice says where its freight, taxes and discount went", () => {
+  const said = (total, extras, values = ["576.00", "144.00"]) =>
+    sharedPhrase({
+      freight: "0.00",
+      charges: "0.00",
+      discount: "0.00",
+      ...extras,
+      total,
+      lines: values.map((value) => ({ value, discount: "0.00" })),
+    });
+  assert.equal(said("720.00", {}), null);
   assert.equal(
-    note({ freight: "20.00" }),
-    "A nota teve frete fora das linhas. Isso não entra neste preço.",
+    said("750.00", { freight: "30.00" }),
+    "O frete foi dividido entre as linhas, pelo valor de cada uma.",
+  );
+  const all = { freight: "30.00", charges: "24.00", discount: "18.00" };
+  assert.equal(
+    said("756.00", all),
+    "O frete, os impostos e o desconto foram divididos entre as linhas, pelo valor de cada uma.",
   );
   assert.equal(
-    note({ freight: "20.00", charges: "1.00", discount: "5.00" }),
-    "A nota teve frete, impostos e outras despesas e desconto da nota fora das linhas. Isso não entra neste preço.",
+    said("756.00", { ...all, freight: "3000.00" }),
+    "A soma da nota não bate, então o frete, os impostos e o desconto ainda não entraram nos preços. Confira a nota.",
   );
+  assert.equal(
+    said("756.00", { ...all, discount: "1800.00" }),
+    "O desconto é maior que a nota inteira. Confira o desconto.",
+  );
+  assert.equal(
+    said("20.00", { freight: "20.00" }, ["0.00"]),
+    "Tudo veio de graça, então o frete não entrou em nenhum preço.",
+  );
+});
+
+test("a line of the saved invoice shows its price with its part", () => {
+  const invoice = { freight: "30.00", charges: "24.00", discount: "0.00" };
+  const said = (line, product) => costLine(line, invoice, product);
+  assert.equal(
+    plain(said({ cost: "604.80", quantity: "2" }, BOX)),
+    "Com frete e impostos: R$ 604,80 · R$ 302,40 cada caixa",
+  );
+  // Not an item.
+  assert.equal(
+    plain(said({ cost: "37.80", quantity: null }, undefined)),
+    "Com frete e impostos: R$ 37,80",
+  );
+  assert.equal(said({ cost: null, quantity: "2" }, BOX), null);
 });
 
 test("the questions say both numbers", () => {

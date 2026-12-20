@@ -36,10 +36,10 @@ const stored = (amount) => ({
   baseQuantity: amount.value && toDecimal(amount.value, 6),
   baseQuantityStatus: amount.status,
 });
-const paid = (netTotal, base, extra = {}) => ({
+const paid = (total, base, extra = {}) => ({
   invoiceDate: "2026-12-15",
   state: "checked",
-  netTotal,
+  total,
   ...base,
   ...extra,
 });

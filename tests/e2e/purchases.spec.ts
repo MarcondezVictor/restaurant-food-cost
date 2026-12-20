@@ -133,6 +133,15 @@ const FIVE = [
   ["Manteiga, solto", "5", "210,00"],
 ] as const;
 
+// Another freight, on a saved invoice.
+async function freight(value: string) {
+  await link("Corrigir nota").click();
+  await check();
+  await button(/^Frete, impostos/).click();
+  await field("Frete").fill(value);
+  await button("Pronto").click();
+}
+
 // --- the flow ---------------------------------------------------------------
 
 test("N-01. Five lines, everything typed: 15 taps and 11 fields", async () => {
@@ -236,17 +245,48 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   await button("Salvar nota").click();
   await expectMessage(page, "Nota salva.");
 
-  // The freight is not in the price, and the price says so.
-  await page.goto(EGGS);
-  await expectMessage(page, "R$ 0,80 por unidade");
-  await expectMessage(page, "É a média das 2 notas do dia.");
+  // Each line has its part of the freight, and so has the price: 576.00 and
+  // 594.29 for 720 eggs each.
+  await invoices().filter({ hasText: "R$ 650,00" }).getByRole("link").click();
+  await expectMessage(page, "Com frete: R$ 594,29 · R$ 297,15 cada caixa");
+  await expectMessage(page, "Com frete: R$ 55,71");
   await expectMessage(
     page,
-    "A nota teve frete fora das linhas. Isso não entra neste preço.",
+    "O frete foi dividido entre as linhas, pelo valor de cada uma.",
   );
+  await expectNoSideScroll(page, "invoice with freight");
+  const address = page.url();
+  await page.goto(EGGS);
+  await expectMessage(page, "R$ 0,81 por unidade");
+  await expectMessage(page, "É a média das 2 notas do dia.");
+  await expectMessage(page, "Já com a parte do frete da nota.");
   await page.goto(FLOUR);
   await expectMessage(page, "R$ 6,00 por quilo");
-  await expect(page.getByText(/Isso não entra neste preço/)).toHaveCount(0);
+  await expect(page.getByText(/Já com a parte/)).toHaveCount(0);
+
+  // A freight typed wrong reaches no price, and says so.
+  await page.goto(address);
+  await freight("2000");
+  await button("Salvar para conferir").click();
+  await expectMessage(page, "Nota corrigida. Ainda falta conferir.");
+  await page.goto(address);
+  await expectMessage(
+    page,
+    "A soma da nota não bate, então o frete ainda não entrou nos preços. Confira a nota.",
+  );
+  await expect(page.getByText(/^Com frete/)).toHaveCount(0);
+  await page.goto(EGGS);
+  await expectMessage(page, "R$ 0,80 por unidade");
+  await expectMessage(
+    page,
+    "A soma da nota não bate, então o frete ainda não entrou neste preço.",
+  );
+  await page.goto(address);
+  await freight("20");
+  await button("Salvar nota").click();
+  await expectMessage(page, "Nota corrigida.");
+  await page.goto(EGGS);
+  await expectMessage(page, "R$ 0,81 por unidade");
 });
 
 test("N-04. The same number is not entered twice", async () => {

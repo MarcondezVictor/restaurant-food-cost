@@ -42,8 +42,9 @@ export type ItemPackage = {
 export type Purchase = {
   // Day of the purchase, YYYY-MM-DD.
   readonly date: string;
-  // Net total of the line (value minus discount), not a price per package:
-  // R$ 10.00 for 3 packages stays exact.
+  // What the line cost (its net value and its part of the freight, taxes and
+  // discount of the invoice), not a price per package: R$ 10.00 for 3 packages
+  // stays exact.
   readonly netTotal: Input;
   // In base units, as stored on the line when it was saved (ADR 0012, rule 7).
   readonly quantity: Input;

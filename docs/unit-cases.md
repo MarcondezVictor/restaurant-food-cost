@@ -94,15 +94,15 @@ In 6k only the loss of the counted item is ignored (rule 6). The loss of the mus
 
 ## 7. Purchase invoices
 
-The price is always net: value of the line minus its discount. Freight, charges and a discount on the whole invoice count in the sum and not in the price. An invoice adds up when lines + freight + charges − discount is the total, to the cent.
+The net value of a line is its value minus its discount. An invoice adds up when lines + freight + charges − discount is the total, to the cent. Then each line also takes its part of freight + charges − discount, in proportion to its net value, and that is what it cost. The cents left over by the rounding go to the largest line. While an invoice does not add up, nothing is shared. The checks (7f to 7j) compare net values.
 
 Eggs come in a box of 360 un, last paid R$ 288.00 a box. The usual quantity is the median of the last 8 invoices.
 
 | Case                              | Input                                                                | Calculation                      | Expected                                                                           |
 | --------------------------------- | -------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
 | 7a. Net price                     | 2 boxes, R$ 576.00, line discount of R$ 14.40                        | 561.60 ÷ 720                     | R$ 0.78 each; `real`                                                               |
-| 7b. Discount on the whole invoice | 2 boxes, R$ 576.00, and R$ 57.60 off the invoice                     | 576.00 ÷ 720                     | R$ 0.80 each, not R$ 0.72; the invoice adds up to R$ 518.40                        |
-| 7c. Freight and charges           | 2 boxes, R$ 576.00, freight R$ 20.00, charges R$ 12.00               | 576.00 + 20.00 + 12.00           | adds up to R$ 608.00; still R$ 0.80 each                                           |
+| 7b. Discount on the whole invoice | 2 boxes, R$ 576.00, and R$ 57.60 off the invoice                     | (576.00 − 57.60) ÷ 720           | R$ 0.72 each, not R$ 0.80; the invoice adds up to R$ 518.40                        |
+| 7c. Freight and charges           | 2 boxes, R$ 576.00, freight R$ 20.00, charges R$ 12.00               | 608.00 ÷ 720                     | adds up to R$ 608.00; R$ 0.84 each, not R$ 0.80                                    |
 | 7d. Invoice not checked           | 7a, saved "para conferir"                                            | 561.60 ÷ 720                     | R$ 0.78 each; `informed`                                                           |
 | 7e. One cent off                  | lines R$ 576.00, total R$ 576.01                                     | 576.00 − 576.01                  | R$ 0.01 missing; not checked                                                       |
 | 7f. Price jump                    | a box at R$ 331.20, and one at R$ 331.21                             | 331.20 ÷ 288.00 = 1.15           | the first is fine, the second is asked about; the same for R$ 244.80 and R$ 244.79 |
@@ -110,6 +110,23 @@ Eggs come in a box of 360 un, last paid R$ 288.00 a box. The usual quantity is t
 | 7h. Free goods                    | 1 box free, next to 2 paid                                           | —                                | no price question; counts in the quantity                                          |
 | 7i. Usual quantity                | earlier invoices of 2, 2, 3 and 2 boxes                              | median 2                         | 6 is fine, 7 is asked about; with 3 earlier invoices nothing is asked              |
 | 7j. Little came                   | usual 6 boxes                                                        | 6 ÷ 3 = 2                        | 2 is fine, 1 is asked about                                                        |
+
+7k to 7n are calculated by the database and run in [`purchase_line_costs.test.sql`](../supabase/tests/purchase_line_costs.test.sql), with the prices of 7b and 7c.
+
+**7k. Freight, ST and a discount.** Freight R$ 30.00, charges R$ 24.00 and discount R$ 18.00: R$ 36.00 to share over lines of R$ 720.00.
+
+| Line                   | Net       | Part     | Cost      | Per base unit             |
+| ---------------------- | --------- | -------- | --------- | ------------------------- |
+| Eggs, 2 boxes of 360   | R$ 576.00 | R$ 28.80 | R$ 604.80 | R$ 0.84 each, not R$ 0.80 |
+| Milk, 2 packs of 12 L  | R$ 108.00 | R$ 5.40  | R$ 113.40 | R$ 4.725/L, not R$ 4.50   |
+| Detergent, not an item | R$ 36.00  | R$ 1.80  | R$ 37.80  | —                         |
+| Total                  | R$ 720.00 | R$ 36.00 | R$ 756.00 |                           |
+
+| Case                                | Input                                                                         | Calculation    | Expected                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| 7l. Rounding                        | 3 lines of R$ 100.00 and freight of R$ 10.00                                  | 10.00 ÷ 3      | R$ 3.34, R$ 3.33 and R$ 3.33                                                     |
+| 7m. Freight or discount typed wrong | 7k with freight of R$ 3,000.00, or a discount of R$ 700.00 or R$ 1,800.00     | not R$ 756.00  | nothing shared: eggs at R$ 0.80, `informed`; corrected, R$ 0.84 and `real`       |
+| 7n. Free goods                      | 2 boxes at R$ 576.00, 1 box free, freight of R$ 20.00; then only the free box | 20.00 and 0.00 | the free box takes nothing; with everything free, the freight goes into no price |
 
 ## 8. Stock counts
 

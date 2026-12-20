@@ -5,7 +5,7 @@ import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextLink } from "@/components/ui/TextLink";
 import type { BaseUnit } from "@/modules/items/types";
-import { costPhrase, extrasNote, formatDay } from "../text.ts";
+import { costPhrase, extrasNotes, formatDay } from "../text.ts";
 import type { LastPrice, WaitingPurchase } from "../types.ts";
 
 export function LastPriceCard({
@@ -76,7 +76,7 @@ function Price({
       "A nota ainda está para conferir.",
     price.outdated &&
       "A embalagem mudou depois dessa compra. Abra a nota para ver.",
-    extrasNote([...new Set(purchases.flatMap((one) => one.extras))]),
+    ...extrasNotes(purchases),
   ].filter((one) => typeof one === "string");
 
   return (

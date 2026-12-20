@@ -190,6 +190,9 @@ export type ListedPurchase = {
 
 export type SavedLine = DraftLine & {
   readonly inDoubt: boolean;
+  // With its part of the freight, taxes and discount of the invoice. null: it
+  // has none.
+  readonly cost: string | null;
   // As it was stored, in base units.
   readonly base: Input;
 };
@@ -202,6 +205,8 @@ export type SavedPurchase = {
   readonly lines: readonly SavedLine[];
 };
 
+export type ExtraKind = "freight" | "charges" | "discount";
+
 // The last price of an item, and what the person should know about it.
 export type LastPrice = {
   readonly cost: Amount;
@@ -211,8 +216,10 @@ export type LastPrice = {
     readonly id: string;
     readonly supplierName: string;
     readonly state: PurchaseState;
-    // "frete", "desconto": outside the lines, and not in this price.
-    readonly extras: readonly string[];
+    // What it has outside of the lines. It is in this price only when the
+    // invoice adds up.
+    readonly extras: readonly ExtraKind[];
+    readonly addsUp: boolean;
   }[];
   // Saved with a package that has another size today.
   readonly outdated: boolean;

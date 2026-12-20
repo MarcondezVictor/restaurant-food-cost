@@ -29,7 +29,7 @@ The supplier, the paper (date, total, number), the products that came, the check
 - **"Está certo" is about the numbers that were on the screen.** Another value, discount, quantity or date asks again (`putLine`, `putPaper`). The database keeps the answer as it was sent, so this lives in the draft.
 - **The server asks again.** `savePurchase` runs the checks with what is stored. If the phone said "all right" and the server has a question, nothing is saved and the question goes to the screen.
 - **A 23505 is not always a repeated invoice**: `isNumberTaken` looks at the constraint.
-- **The last price on the ingredient** comes from `getLastPrice`. It says when the invoice charged freight, taxes or had a discount outside of the lines, because that is not in the price. `items` does not import this module: the page of the ingredient puts the two together.
+- **The last price on the ingredient** comes from `getLastPrice`. It has its part of the freight, taxes and discount of the invoice, and says so. When the invoice does not add up, it says that they are still out. `items` does not import this module: the page of the ingredient puts the two together.
 - **A line saved with a package that was corrected later** shows both quantities, and changes only when someone asks for it. There is no undo: the old package is not there to calculate with.
 
 ## 3. Data
@@ -41,7 +41,11 @@ Columns and limits: `supabase/migrations/20261222000000_r13_purchases.sql`.
 
 Rules that later code must know:
 
-- **The price is `net_total`**, value minus the discount of the line. Freight, charges and the discount of the whole invoice count in the sum and not in the price. They are stored apart, so spreading them later needs no retyping.
+- **What a line cost is `cost_total`, in the view `purchase_line_costs`:** its net value plus its part of freight + charges − discount, in proportion to the net value. The rounding goes to the largest line. Stock value (R24) and food cost (R25) read it from there, never `net_total`.
+- **Nothing is shared while the invoice does not add up** (`adds_up`), because the wrong number may be the freight itself. It is calculated from the numbers and not from `state`.
+- **Cancelled invoices and lines that were taken out are not in the view**, so adding it up is safe. A line in doubt is in it: whoever reads decides.
+- **The part is calculated when it is read, never stored.** It depends only on the invoice, so a correction leaves nothing old behind, and the invoices from before the view have theirs too.
+- **The checks use `net_total`.** They look for typing mistakes, so they compare paper with paper.
 - **`base_quantity` is written only by a trigger**, with the packages of that moment (ADR 0012, rule 7). `baseQuantity()` in `rules.ts` is the same rule, for the screen. A package corrected later changes no line. Writing the quantity again calculates it again, on purpose.
 - **A missing base quantity is filled once**, when someone answers the size of the package or of one unit. Correcting that answer later does not touch the line again.
 - **`checked` is proved by the database**: the sum matches to the cent and no line is in doubt. The taps on "Está certo" are the word of the person.
@@ -70,7 +74,7 @@ Rules that later code must know:
 All run with the rights of the person (`security invoker`).
 
 - `save_purchase`: the invoice and its lines, all or nothing. The ids come from the draft, so sending twice makes one invoice. A correction sends the version that was on the screen. The comment of the function lists what it returns.
-- `last_purchases`: the purchases of the last day an item was paid for, ready for `toPurchase()` and `lastPrice()`.
+- `last_purchases`: the purchases of the last day an item was paid for, with the net value and the cost, ready for `toPurchase()` and `lastPrice()`.
 - `product_history`: per product of a supplier, the last quantities and the last paid day, for the checks.
 
 The last two exist because the API cuts a list at 1,000 rows without saying so: they return only what is used.
@@ -79,5 +83,7 @@ The last two exist because the API cuts a list at 1,000 rows without saying so: 
 
 ## 6. In and out of this stage
 
-In: invoices typed by hand, checks, correction, cancelling, last price.
-Out: XML (R44), photo, price history and alerts (R18), orders, payment, freight in the cost.
+In: invoices typed by hand, checks, correction, cancelling, last price, freight, taxes and discount in the cost.
+Out: XML (R44), photo, price history and alerts (R18), orders, payment, freight paid on another document, taxes that the company recovers (#19).
+
+Accepted: sharing by value is an approximation. Freight goes by weight, and the ST of an invoice may be of only one of its lines.
