@@ -7,6 +7,7 @@ import { ChoiceList } from "@/components/ui/ChoiceList";
 import { Field } from "@/components/ui/Field";
 import {
   BASE_OPTIONS,
+  GROUPS,
   KIND_LABELS,
   levelOf,
   LOSS_UNKNOWN,
@@ -18,7 +19,7 @@ import {
 } from "../summary.ts";
 import { otherSize, otherSizes } from "../changes.ts";
 import { isSameName, PACKAGE_OPTIONS, understoodPair } from "../text.ts";
-import type { BaseUnit, ItemKind } from "../types.ts";
+import type { BaseUnit, ItemGroup, ItemKind } from "../types.ts";
 import {
   answerBaseUnit,
   answerInside,
@@ -72,6 +73,21 @@ export function Question(
   const bought = answers.kind === "purchased";
 
   if (step === "nome") return <NameQuestion {...props} />;
+
+  if (step === "grupo") {
+    return (
+      <>
+        <p className="text-muted">Se vai nos dois, escolha onde usa mais.</p>
+        <OptionButtons
+          options={(Object.keys(GROUPS) as ItemGroup[]).map((group) => ({
+            ...GROUPS[group],
+            picked: answers.group === group,
+            pick: () => go({ ...answers, group }),
+          }))}
+        />
+      </>
+    );
+  }
 
   if (step === "receita") {
     return (

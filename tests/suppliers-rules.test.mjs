@@ -95,6 +95,7 @@ const eggs = (packages, count = null) =>
     id: "ovo",
     name: "Ovo",
     kind: "purchased",
+    item_group: "food",
     base_unit: "un",
     unit_size: null,
     unit_size_unit: null,

@@ -26,22 +26,22 @@ begin
   on conflict (company_id, user_id) do nothing;
 
   insert into public.items (
-    id, company_id, name, kind, base_unit, unit_size_status,
+    id, company_id, name, kind, item_group, base_unit, unit_size_status,
     loss_percent, loss_status, archived_at
   )
   values
     ('e2e00000-0000-4000-8000-000000000701', company,
-     'Ovo', 'purchased', 'un', 'missing', 0, 'informed', null),
+     'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed', null),
     ('e2e00000-0000-4000-8000-000000000702', company,
-     'Pão de hambúrguer com gergelim', 'purchased', 'un', 'missing', null, 'missing', null),
+     'Pão de hambúrguer com gergelim', 'purchased', 'food', 'un', 'missing', null, 'missing', null),
     ('e2e00000-0000-4000-8000-000000000703', company,
-     'Alface', 'purchased', 'g', null, null, 'missing', null),
+     'Alface', 'purchased', 'food', 'g', null, null, 'missing', null),
     ('e2e00000-0000-4000-8000-000000000704', company,
-     'Açúcar mascavo', 'purchased', 'g', null, 0, 'informed', now())
+     'Açúcar mascavo', 'purchased', 'food', 'g', null, 0, 'informed', now())
   on conflict (id) do nothing;
 
-  insert into public.items (company_id, name, kind, base_unit, loss_percent, loss_status)
-  select company, 'Tempero ' || n, 'purchased', 'g', 0, 'informed'
+  insert into public.items (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
+  select company, 'Tempero ' || n, 'purchased', 'food', 'g', 0, 'informed'
   from generate_series(1, 11) as n
   where not exists (
     select 1 from public.items i

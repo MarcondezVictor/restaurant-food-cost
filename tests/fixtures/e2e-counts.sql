@@ -26,19 +26,19 @@ begin
   on conflict (company_id, user_id) do nothing;
 
   insert into public.items (
-    id, company_id, name, kind, base_unit, unit_size_status, loss_percent, loss_status
+    id, company_id, name, kind, item_group, base_unit, unit_size_status, loss_percent, loss_status
   )
   values
-    ('e2e00000-0000-4000-8000-000000001001', company, 'Banana', 'purchased', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001002', company, 'Cogumelo', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001003', company, 'Farinha', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001004', company, 'Leite', 'purchased', 'ml', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001005', company, 'Manteiga', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001006', company, 'Molho branco', 'prepared', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001007', company, 'Ovo', 'purchased', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001008', company, 'Pão', 'purchased', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001009', company, 'Queijo', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001010', company, 'Refrigerante', 'purchased', 'un', 'missing', 0, 'informed')
+    ('e2e00000-0000-4000-8000-000000001001', company, 'Banana', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001002', company, 'Cogumelo', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001003', company, 'Farinha', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001004', company, 'Leite', 'purchased', 'food', 'ml', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001005', company, 'Manteiga', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001006', company, 'Molho branco', 'prepared', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001007', company, 'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001008', company, 'Pão', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001009', company, 'Queijo', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001010', company, 'Refrigerante', 'purchased', 'beverage', 'un', 'missing', 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (

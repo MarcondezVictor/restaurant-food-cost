@@ -43,16 +43,16 @@ begin
 
   -- Bread has two things missing; eggs nothing.
   insert into public.items (
-    id, company_id, name, kind, base_unit, unit_size_status,
+    id, company_id, name, kind, item_group, base_unit, unit_size_status,
     loss_percent, loss_status
   )
   values
     ('e2e00000-0000-4000-8000-000000000601', 'e2e00000-0000-0000-0000-000000000006',
-     'Pão', 'purchased', 'un', 'missing', null, 'missing'),
+     'Pão', 'purchased', 'food', 'un', 'missing', null, 'missing'),
     ('e2e00000-0000-4000-8000-000000000602', 'e2e00000-0000-0000-0000-000000000006',
-     'Ovo', 'purchased', 'un', 'missing', 0, 'informed'),
+     'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
     ('e2e00000-0000-4000-8000-000000000603', 'e2e00000-0000-0000-0000-000000000006',
-     'Arroz', 'purchased', 'g', null, 0, 'informed')
+     'Arroz', 'purchased', 'food', 'g', null, 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (

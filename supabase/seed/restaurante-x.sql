@@ -57,17 +57,22 @@ end $$;
 -- ---------------------------------------------------------------------------
 
 create temp table seed_items (
-  id uuid, name text, kind public.item_kind, base_unit public.base_unit,
+  id uuid, name text, kind public.item_kind, item_group public.item_group,
+  base_unit public.base_unit,
   unit_size numeric, unit_size_unit public.base_unit, unit_size_status public.data_status,
   loss_percent numeric, loss_status public.data_status, count_package_id uuid
 );
 insert into seed_items values
-  ('de300000-0000-4000-8000-000000000101', 'Ovo', 'purchased', 'un', 50, 'g', 'simulated', 0, 'informed', 'de300000-0000-4000-8000-000000000201'),
-  ('de300000-0000-4000-8000-000000000102', 'Leite', 'purchased', 'ml', null, null, null, 0, 'informed', 'de300000-0000-4000-8000-000000000203'),
-  ('de300000-0000-4000-8000-000000000103', 'Cogumelo', 'purchased', 'g', null, null, null, 10, 'informed', null),
-  ('de300000-0000-4000-8000-000000000104', 'Molho branco', 'prepared', 'g', null, null, null, 0, 'informed', 'de300000-0000-4000-8000-000000000205'),
-  ('de300000-0000-4000-8000-000000000105', 'Pão de hambúrguer', 'purchased', 'un', null, null, 'missing', null, 'missing', null),
-  ('de300000-0000-4000-8000-000000000106', 'Banana', 'purchased', 'un', null, null, 'missing', 30, 'informed', null);
+  ('de300000-0000-4000-8000-000000000101', 'Ovo', 'purchased', 'food', 'un', 50, 'g', 'simulated', 0, 'informed', 'de300000-0000-4000-8000-000000000201'),
+  ('de300000-0000-4000-8000-000000000102', 'Leite', 'purchased', 'food', 'ml', null, null, null, 0, 'informed', 'de300000-0000-4000-8000-000000000203'),
+  ('de300000-0000-4000-8000-000000000103', 'Cogumelo', 'purchased', 'food', 'g', null, null, null, 10, 'informed', null),
+  ('de300000-0000-4000-8000-000000000104', 'Molho branco', 'prepared', 'food', 'g', null, null, null, 0, 'informed', 'de300000-0000-4000-8000-000000000205'),
+  ('de300000-0000-4000-8000-000000000105', 'Pão de hambúrguer', 'purchased', null, 'un', null, null, 'missing', null, 'missing', null),
+  ('de300000-0000-4000-8000-000000000106', 'Banana', 'purchased', 'food', 'un', null, null, 'missing', 30, 'informed', null),
+  -- Sold as they arrive
+  ('de300000-0000-4000-8000-000000000107', 'Refrigerante', 'purchased', 'beverage', 'un', null, null, 'missing', 0, 'informed', null),
+  ('de300000-0000-4000-8000-000000000108', 'Cerveja', 'purchased', 'beverage', 'un', null, null, 'missing', 0, 'informed', 'de300000-0000-4000-8000-000000000208'),
+  ('de300000-0000-4000-8000-000000000109', 'Guardanapo', 'purchased', 'other', 'un', null, null, 'missing', 0, 'informed', 'de300000-0000-4000-8000-000000000209');
 
 create temp table seed_suppliers (id uuid, name text);
 insert into seed_suppliers values
@@ -224,7 +229,10 @@ insert into seed_packages values
   ('de300000-0000-4000-8000-000000000203', 'de300000-0000-4000-8000-000000000102', 'Caixinha', 1000, 'real', null),
   ('de300000-0000-4000-8000-000000000204', 'de300000-0000-4000-8000-000000000102', 'Fardo', 12, 'real', 'de300000-0000-4000-8000-000000000203'),
   ('de300000-0000-4000-8000-000000000205', 'de300000-0000-4000-8000-000000000104', 'Pote', 4000, 'real', null),
-  ('de300000-0000-4000-8000-000000000206', 'de300000-0000-4000-8000-000000000104', 'Concha', 60, 'simulated', null);
+  ('de300000-0000-4000-8000-000000000206', 'de300000-0000-4000-8000-000000000104', 'Concha', 60, 'simulated', null),
+  ('de300000-0000-4000-8000-000000000207', 'de300000-0000-4000-8000-000000000107', 'Fardo', 12, 'real', null),
+  ('de300000-0000-4000-8000-000000000208', 'de300000-0000-4000-8000-000000000108', 'Caixa', 24, 'real', null),
+  ('de300000-0000-4000-8000-000000000209', 'de300000-0000-4000-8000-000000000109', 'Pacote', 100, 'real', null);
 
 do $$
 declare
@@ -301,23 +309,24 @@ begin
 
   -- count_package_id comes last: the packages must exist first.
   insert into public.items (
-    id, company_id, name, kind, base_unit,
+    id, company_id, name, kind, item_group, base_unit,
     unit_size, unit_size_unit, unit_size_status, loss_percent, loss_status
   )
-  select id, demo, name, kind, base_unit,
+  select id, demo, name, kind, item_group, base_unit,
     unit_size, unit_size_unit, unit_size_status, loss_percent, loss_status
   from seed_items
   on conflict (id) do update set
-    name = excluded.name, kind = excluded.kind, base_unit = excluded.base_unit,
+    name = excluded.name, kind = excluded.kind,
+    item_group = excluded.item_group, base_unit = excluded.base_unit,
     unit_size = excluded.unit_size, unit_size_unit = excluded.unit_size_unit,
     unit_size_status = excluded.unit_size_status,
     loss_percent = excluded.loss_percent, loss_status = excluded.loss_status,
     archived_at = null
   where (
-    items.name, items.kind, items.base_unit, items.unit_size, items.unit_size_unit,
+    items.name, items.kind, items.item_group, items.base_unit, items.unit_size, items.unit_size_unit,
     items.unit_size_status, items.loss_percent, items.loss_status, items.archived_at
   ) is distinct from (
-    excluded.name, excluded.kind, excluded.base_unit, excluded.unit_size, excluded.unit_size_unit,
+    excluded.name, excluded.kind, excluded.item_group, excluded.base_unit, excluded.unit_size, excluded.unit_size_unit,
     excluded.unit_size_status, excluded.loss_percent, excluded.loss_status, null::timestamptz
   );
   get diagnostics n = row_count;

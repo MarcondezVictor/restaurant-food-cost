@@ -37,6 +37,7 @@ const eggs = (change = {}) =>
     id: "7e570000-0000-4000-8000-000000000009",
     name: "Ovo",
     kind: "purchased",
+    item_group: "food",
     base_unit: "un",
     unit_size: 50,
     unit_size_unit: "g",
@@ -77,6 +78,7 @@ test("each answer has its line, its question and what is stored", () => {
     ]),
     [
       ["Que insumo é esse?", "Ovo"],
+      ["É comida ou bebida?", "Comida"],
       ["Como você usa?", "Por unidade"],
       ["Quanto pesa uma unidade?", "50 g"],
       ["Quantas bandejas vêm em 1 caixa?", "12 bandejas"],
@@ -92,11 +94,12 @@ test("each answer has its line, its question and what is stored", () => {
     unit_size_unit: null,
     unit_size_status: null,
   });
-  assert.deepEqual(targetsOf(salt), ["nome", "receita", "perda"]);
+  assert.deepEqual(targetsOf(salt), ["nome", "grupo", "receita", "perda"]);
 });
 
 test("what is missing opens its own question", () => {
   const item = eggs({
+    item_group: null,
     unit_size: null,
     unit_size_unit: null,
     unit_size_status: "missing",
@@ -109,9 +112,25 @@ test("what is missing opens its own question", () => {
   });
   // The size of one unit is optional: it never marks the item.
   assert.deepEqual(missingOf(item), [
+    { target: "grupo", label: "se é comida ou bebida" },
     { target: `quanto-${BOX}`, label: "quanto vem em 1 caixa" },
     { target: "perda", label: "a perda" },
   ]);
+});
+
+test("the group: one of three, and the undo may bring back no answer", () => {
+  const item = eggs({ item_group: null });
+  assert.equal(answerFor(item, "grupo"), "Ninguém respondeu ainda");
+  assert.deepEqual(value(item, "grupo", "beverage"), {
+    item_group: "beverage",
+  });
+  for (const bad of ["drink", "", null, undefined, 1])
+    assert.match(refusal(item, "grupo", bad), /Não deu para ler/);
+  assert.deepEqual(readColumns("grupo", { item_group: null }), {
+    item_group: null,
+  });
+  assert.equal(readColumns("grupo", { item_group: "drink" }), null);
+  assert.equal(readColumns("grupo", {}), null);
 });
 
 test("a changed answer has the rules, messages and status of the wizard", () => {
@@ -267,6 +286,7 @@ test("the rows of the item screen: a short label and the answer", () => {
     });
   assert.deepEqual(rows(eggs()), [
     "Nome: Ovo",
+    "É comida ou bebida: Comida",
     "Como você usa: Por unidade",
     "Peso de 1 unidade: 50 g",
     "1 caixa tem: 12 bandejas",

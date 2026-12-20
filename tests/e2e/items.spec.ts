@@ -88,6 +88,11 @@ const inList = (page: Page, name: string) =>
     .getByRole("listitem")
     .filter({ has: page.getByText(name, { exact: true }) });
 
+const groupOf = (name: string) =>
+  query(
+    `select item_group from public.items where company_id = '${V}' and name = '${name}'`,
+  );
+
 // "active|base unit|loss|loss status|packages|count package" per stored item.
 function stored(name: string): string[] {
   return query(`
@@ -102,9 +107,13 @@ function stored(name: string): string[] {
     order by i.created_at;`);
 }
 
+const FOOD = "Comida carne, arroz, tempero";
+const BEVERAGE = "Bebida refrigerante, cerveja, suco";
+
 // Bought by weight, loose, nothing thrown away: the shortest item.
 async function answerLoose(page: Page, name: string) {
   await type(page, "Nome", name);
+  await pick(page, FOOD);
   await pick(page, "Por peso (g ou kg)");
   await pick(page, "Solto, sem embalagem");
   await pick(page, "Não, usa tudo");
@@ -138,6 +147,10 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
   // The question has the whole screen.
   await expect(tabBar(page)).toBeHidden();
   await type(page, "Nome", "  Ovo   branco ");
+  await asks(page, "É comida ou bebida?");
+  await expect(page.getByText("1 de 6", { exact: true })).toBeVisible();
+  await expectNoSideScroll(page, "items-group");
+  await pick(page, FOOD);
   await asks(page, "Como você usa?");
   await pick(page, "Por unidade");
   await asks(page, "Quanto pesa uma unidade?");
@@ -167,8 +180,9 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
   await pick(page, "Está certo");
   await expectMessage(page, "“Ovo branco” cadastrado.");
   note(`egg box with two levels: ${taps} taps and 3 typed answers`);
-  expect(taps).toBe(12);
+  expect(taps).toBe(13);
   expect(stored("Ovo branco")).toEqual(["active|un|0|informed|2|Bandeja"]);
+  expect(groupOf("Ovo branco")).toEqual(["food"]);
 
   await page.getByRole("link", { name: "Ver a lista" }).click();
   await expect(
@@ -182,6 +196,7 @@ test("I-03. Não sei: saved empty, as missing, and marked in the list", async ()
   const { page } = phones.dono;
   await page.goto(NEW);
   await type(page, "Nome", "Alface");
+  await pick(page, FOOD);
   await pick(page, "Por peso (g ou kg)");
   await pick(page, "Outra…");
   await type(page, "Nome da embalagem", "Engradado");
@@ -217,6 +232,7 @@ test("I-04. The answers survive closing the page, and back goes to the question 
   const first = await context.newPage();
   await first.goto(NEW);
   await type(first, "Nome", "Queijo");
+  await pick(first, FOOD);
   await pick(first, "Por peso (g ou kg)");
   await pick(first, "Pacote");
   await asks(first, "O que vem dentro de 1 pacote?");
@@ -345,8 +361,8 @@ test("I-09. Archive in one tap, undo, and undo with the name taken", async () =>
   await expectMessage(page, "“Cebola” arquivado.");
   // Meanwhile someone else registers the same name.
   query(`insert into public.items
-      (company_id, name, kind, base_unit, loss_percent, loss_status)
-    values ('${V}', 'Cebola', 'purchased', 'g', 0, 'informed');`);
+      (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
+    values ('${V}', 'Cebola', 'purchased', 'food', 'g', 0, 'informed');`);
   await pick(page, "Desfazer");
   await expectMessage(
     page,
@@ -423,6 +439,7 @@ test("I-11. The second tap of a double tap does not answer the next question", a
   const { page } = phones.dono;
   await page.goto(NEW);
   await type(page, "Nome", "Suco");
+  await pick(page, BEVERAGE);
   await pick(page, "Por volume (ml ou L)");
   await expectMessage(
     page,
@@ -493,9 +510,12 @@ test("I-13. Sold as it arrives: no weight and no loss asked, and changing it lea
   await page.getByLabel("Nome", { exact: true }).fill("Refrigerante");
   await page.getByRole("radio", { name: "Feito na casa" }).check();
   await pick(page, "Continuar");
+  await pick(page, BEVERAGE);
   await asks(page, "Como você usa?");
   await expect(option(page, "Por unidade")).toBeVisible();
   await expect(option(page, RESALE)).toHaveCount(0);
+  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await asks(page, "É comida ou bebida?");
   await header(page).getByRole("button", { name: "Voltar" }).click();
   await page.getByRole("radio", { name: "Comprado" }).check();
   await pick(page, "Continuar");
@@ -515,6 +535,7 @@ test("I-13. Sold as it arrives: no weight and no loss asked, and changing it lea
   await pick(page, "Unidade");
   await asks(page, "Confira: Refrigerante");
   await expect(page.getByText("1 fardo = 12 unidades.")).toBeVisible();
+  await expect(page.getByText("É bebida.")).toBeVisible();
 
   // "Corrigir" has no weight and no loss.
   await pick(page, "Corrigir");
@@ -526,6 +547,7 @@ test("I-13. Sold as it arrives: no weight and no loss asked, and changing it lea
   await pick(page, "Está certo");
   await expectMessage(page, "“Refrigerante” cadastrado.");
   expect(stored("Refrigerante")).toEqual(["active|un|0|informed|1|-"]);
+  expect(groupOf("Refrigerante")).toEqual(["beverage"]);
   expect(
     query(
       `select coalesce(unit_size::text, '-'), unit_size_status from public.items where company_id = '${V}' and name = 'Refrigerante'`,

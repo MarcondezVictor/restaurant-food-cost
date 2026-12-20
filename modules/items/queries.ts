@@ -7,7 +7,7 @@ import { itemLine } from "./summary.ts";
 import type { LinkedItem, ListedItem } from "./types.ts";
 
 const ITEM_COLUMNS = `
-  id, name, kind, base_unit, unit_size, unit_size_unit, unit_size_status,
+  id, name, kind, item_group, base_unit, unit_size, unit_size_unit, unit_size_status,
   loss_percent, loss_status, count_package_id, archived_at,
   packages:item_packages!item_packages_item_fkey(
     id, name, quantity, quantity_status, of_package_id, archived_at

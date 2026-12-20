@@ -31,16 +31,16 @@ begin
   on conflict (company_id, user_id) do nothing;
 
   insert into public.items (
-    id, company_id, name, kind, base_unit, unit_size_status,
+    id, company_id, name, kind, item_group, base_unit, unit_size_status,
     loss_percent, loss_status
   )
   values
-    ('e2e00000-0000-4000-8000-000000000901', company, 'Ovo', 'purchased', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000902', company, 'Farinha', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000903', company, 'Leite', 'purchased', 'ml', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000904', company, 'Cogumelo', 'purchased', 'g', null, 10, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000905', company, 'Manteiga', 'purchased', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000906', company, 'Banana', 'purchased', 'un', 'missing', 0, 'informed')
+    ('e2e00000-0000-4000-8000-000000000901', company, 'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000902', company, 'Farinha', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000903', company, 'Leite', 'purchased', 'food', 'ml', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000904', company, 'Cogumelo', 'purchased', 'food', 'g', null, 10, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000905', company, 'Manteiga', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000906', company, 'Banana', 'purchased', 'food', 'un', 'missing', 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (

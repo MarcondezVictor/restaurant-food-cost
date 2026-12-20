@@ -81,8 +81,17 @@ export async function saveItem(input: unknown): Promise<SaveItemResult> {
   }
   const item = toNewItem(answers);
   if (!item.ok) return failed(item.message);
-  const { id, name, kind, baseUnit, unitSize, loss, packages, countLevel } =
-    item.value;
+  const {
+    id,
+    name,
+    kind,
+    group,
+    baseUnit,
+    unitSize,
+    loss,
+    packages,
+    countLevel,
+  } = item.value;
 
   const access = await checkModule(MODULE, companyId);
   if (!access.ok) return failed(access.result.message);
@@ -94,6 +103,7 @@ export async function saveItem(input: unknown): Promise<SaveItemResult> {
     item: {
       name,
       kind,
+      item_group: group,
       base_unit: baseUnit,
       unit_size: unitSize?.value ?? null,
       unit_size_unit: unitSize?.unit ?? null,

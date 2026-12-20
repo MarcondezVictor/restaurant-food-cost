@@ -1,7 +1,7 @@
 // From the rows of the database to the shape the sentences use. Pure: only
 // relative imports, so `node --test` loads it.
 import type { DataStatus } from "../../lib/data-status.ts";
-import type { BaseUnit, ItemKind } from "./types.ts";
+import type { BaseUnit, ItemGroup, ItemKind } from "./types.ts";
 import type { NewItem } from "./wizard.ts";
 
 export type PackageRow = {
@@ -17,6 +17,7 @@ export type ItemRow = {
   id: string;
   name: string;
   kind: ItemKind;
+  item_group: ItemGroup | null;
   base_unit: BaseUnit;
   unit_size: number | null;
   unit_size_unit: "g" | "ml" | null;
@@ -29,7 +30,9 @@ export type ItemRow = {
 };
 
 // What the sentences need, and what changing one answer needs.
-export type StoredItem = Omit<NewItem, "packages"> & {
+export type StoredItem = Omit<NewItem, "packages" | "group"> & {
+  // null: registered before the question existed, and nobody answered yet.
+  group: ItemGroup | null;
   packages: (NewItem["packages"][number] & {
     id: string;
     innerId: string | null;
@@ -104,6 +107,7 @@ export function fromRow(row: ItemRow): StoredItem {
     id: row.id,
     name: row.name,
     kind: row.kind,
+    group: row.item_group,
     baseUnit: row.base_unit,
     unitSize:
       row.unit_size_status === null

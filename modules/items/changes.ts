@@ -8,6 +8,7 @@ import { compare, toFraction } from "./fraction.ts";
 import type { StoredItem } from "./stored.ts";
 import {
   countAnswer,
+  groupAnswer,
   lossAnswer,
   quantityAnswer,
   quantityPhrase,
@@ -29,6 +30,7 @@ import {
   checkItemName,
   checkPackageName,
   emptyAnswers,
+  isGroup,
   readLoss,
   readNumber,
   SIZE_UNITS,
@@ -45,13 +47,20 @@ import {
 
 // The question, as in the address bar. "quanto-" carries the package id.
 export type Target =
-  "nome" | "receita" | "peso" | "contagem" | "perda" | `quanto-${string}`;
+  | "nome"
+  | "grupo"
+  | "receita"
+  | "peso"
+  | "contagem"
+  | "perda"
+  | `quanto-${string}`;
 
 // Column → value. Numbers are text, so no digit is lost.
 export type Columns = Record<string, string | null>;
 
 const COLUMNS: Record<string, readonly string[]> = {
   nome: ["name"],
+  grupo: ["item_group"],
   receita: ["base_unit", "unit_size", "unit_size_unit", "unit_size_status"],
   peso: ["unit_size", "unit_size_unit", "unit_size_status"],
   contagem: ["count_package_id"],
@@ -107,6 +116,8 @@ export function currentColumns(
   switch (target) {
     case "nome":
       return { name: item.name };
+    case "grupo":
+      return { item_group: item.group };
     case "receita":
       return { base_unit: item.baseUnit, ...size };
     case "peso":
@@ -145,7 +156,9 @@ export function readColumns(target: Target, value: unknown): Columns | null {
           ? UUID.test(one)
           : column === "name"
             ? checkItemName(one, []).ok
-            : ["g", "ml", "un"].includes(one);
+            : column === "item_group"
+              ? isGroup(one)
+              : ["g", "ml", "un"].includes(one);
     if (!good) return null;
     columns[column] = one;
   }
@@ -172,7 +185,7 @@ export function sameColumns(a: Columns, b: Columns): boolean {
 // From the answer to the columns, with the rules of the wizard
 // ---------------------------------------------------------------------------
 
-// `answer`: text for the name, a base unit, a package id (null: the base
+// `answer`: text for the name, a group, a base unit, a package id (null: the base
 // unit), or the number and loss answers of the wizard.
 export function toColumns(
   item: StoredItem,
@@ -209,6 +222,10 @@ function answerColumns(
       const name = checkItemName(typeof answer === "string" ? answer : "", []);
       return name.ok ? { ok: true, value: { name: name.value } } : name;
     }
+    case "grupo":
+      return isGroup(answer)
+        ? { ok: true, value: { item_group: answer } }
+        : fail(UNREADABLE);
     case "receita": {
       if (answer !== "g" && answer !== "ml" && answer !== "un")
         return fail(UNREADABLE);
@@ -270,11 +287,12 @@ function answerColumns(
 
 // Sentences and questions of summary.ts for a saved item.
 export function answersOf(item: StoredItem): Answers {
-  const { id, name, kind, baseUnit, unitSize, loss } = item;
+  const { id, name, kind, group, baseUnit, unitSize, loss } = item;
   return {
     ...emptyAnswers(id),
     name,
     kind,
+    group,
     baseUnit,
     unitSize: unitSize && numberBefore(unitSize, unitSize.unit ?? "g"),
     loss: lossBefore(loss),
@@ -316,6 +334,8 @@ export function answerFor(item: StoredItem, target: Target): string {
   switch (target) {
     case "nome":
       return item.name;
+    case "grupo":
+      return groupAnswer(item.group);
     case "receita":
       return RECIPE_LABELS[item.baseUnit];
     case "peso":
@@ -344,6 +364,8 @@ export function rowOf(
   switch (target) {
     case "nome":
       return row("Nome");
+    case "grupo":
+      return row("É comida ou bebida");
     case "receita":
       return row("Como você usa");
     case "peso":
@@ -370,6 +392,7 @@ export function rowOf(
 export function targetsOf(item: StoredItem): Target[] {
   const all: Target[] = [
     "nome",
+    "grupo",
     "receita",
     "peso",
     ...item.packages.map(({ id }): Target => `quanto-${id}`),
@@ -379,17 +402,21 @@ export function targetsOf(item: StoredItem): Target[] {
   return all.filter((target) => currentColumns(item, target) !== null);
 }
 
-// What the list marks as missing, each with its question. The size of one
+// What the list marks as missing, each with its question, the one that takes a
+// single tap first. The size of one
 // unit is optional, so it never marks an item.
 export function missingOf(
   item: StoredItem,
 ): { target: Target; label: string }[] {
-  const missing: { target: Target; label: string }[] = item.packages
-    .filter((one) => one.quantity.status === "missing")
-    .map((one) => ({
-      target: `quanto-${one.id}`,
-      label: `quanto vem em 1 ${oneOf(one.name)}`,
-    }));
+  const missing: { target: Target; label: string }[] = [];
+  if (item.group === null)
+    missing.push({ target: "grupo", label: "se é comida ou bebida" });
+  for (const { id, name, quantity } of item.packages)
+    if (quantity.status === "missing")
+      missing.push({
+        target: `quanto-${id}`,
+        label: `quanto vem em 1 ${oneOf(name)}`,
+      });
   if (item.loss.status === "missing")
     missing.push({ target: "perda", label: "a perda" });
   return missing;

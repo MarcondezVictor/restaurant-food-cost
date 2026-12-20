@@ -206,7 +206,7 @@ test("L-03. The toast stays above the button and the tab bar, and covers nothing
   await expectClear("question with toast");
   await button("Desfazer").click();
   await expect(
-    page.getByRole("heading", { name: "Como você usa?" }),
+    page.getByRole("heading", { name: "É comida ou bebida?" }),
   ).toBeVisible();
 });
 

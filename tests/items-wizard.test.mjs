@@ -49,7 +49,7 @@ const typed = (text, unit = "un", guess = false) => ({
 
 // An egg box: 12 trays of 30, counted in trays.
 function eggs(change = {}) {
-  let a = { ...emptyAnswers(ID), name: "Ovo" };
+  let a = { ...emptyAnswers(ID), name: "Ovo", group: "food" };
   a = answerBaseUnit(a, "un");
   a = { ...a, unitSize: typed("50", "g") };
   a = answerPackage(a, "Caixa");
@@ -184,6 +184,7 @@ test("the questions of an egg box, in order", () => {
   };
   let a = ask(emptyAnswers(ID));
   a = ask({ ...a, name: "Ovo" });
+  a = ask({ ...a, group: "food" });
   a = ask(answerBaseUnit(a, "un"));
   a = ask({ ...a, unitSize: UNKNOWN });
   a = ask(answerPackage(a, "Caixa"));
@@ -195,6 +196,7 @@ test("the questions of an egg box, in order", () => {
   ask(answerLoss(a, "none"));
   assert.deepEqual(asked, [
     [1, "Que insumo é esse?"],
+    [1, "É comida ou bebida?"],
     [2, "Como você usa?"],
     [2, "Quanto pesa uma unidade?"],
     [3, "Como ele chega?"],
@@ -209,7 +211,12 @@ test("the questions of an egg box, in order", () => {
 });
 
 test("made in house: the same steps, other words", () => {
-  let a = { ...emptyAnswers(ID), name: "Molho branco", kind: "prepared" };
+  let a = {
+    ...emptyAnswers(ID),
+    name: "Molho branco",
+    kind: "prepared",
+    group: "food",
+  };
   a = answerBaseUnit(a, "g");
   assert.equal(nextStep(a), "chegada", "no unit to weigh");
   assert.equal(questionOf(a, "chegada"), "Como você guarda?");
@@ -244,7 +251,7 @@ test("a name the person typed gets neutral sentences", () => {
 
 test("loose: the counting question is not asked", () => {
   const a = answerPackage(
-    { ...answerBaseUnit({ ...emptyAnswers(ID), name: "Sal" }, "g") },
+    answerBaseUnit({ ...emptyAnswers(ID), name: "Sal", group: "food" }, "g"),
     null,
   );
   assert.equal(nextStep(a), "perda");
@@ -252,13 +259,17 @@ test("loose: the counting question is not asked", () => {
 });
 
 test("the address bar opens only what these answers reach", () => {
-  const a = answerBaseUnit({ ...emptyAnswers(ID), name: "Ovo" }, "un");
+  const a = answerBaseUnit(
+    { ...emptyAnswers(ID), name: "Ovo", group: "food" },
+    "un",
+  );
   assert.equal(openStep(a, "nome"), "nome");
   assert.equal(openStep(a, "conferir"), "peso");
   assert.equal(openStep(a, "dentro-7"), "peso");
   assert.equal(openStep(a, null), "peso");
   assert.equal(openStep(eggs(), "quanto-1"), "quanto-1");
   assert.equal(previousStep(a, "nome"), null);
+  assert.equal(previousStep(a, "receita"), "grupo");
   assert.equal(previousStep(a, "peso"), "receita");
   assert.equal(previousStep(eggs(), "conferir"), "perda");
 });
@@ -313,7 +324,11 @@ test("bought or made in house: only the loss is asked again", () => {
 
 // A pack of 12 cans, sold as it arrives.
 function soda(change = {}) {
-  let a = answerResale({ ...emptyAnswers(ID), name: "Refrigerante" });
+  let a = answerResale({
+    ...emptyAnswers(ID),
+    name: "Refrigerante",
+    group: "beverage",
+  });
   a = answerPackage(a, "Fardo");
   a = answerInside(a, 0, null);
   a = answerQuantity(a, 0, typed("12"));
@@ -321,7 +336,11 @@ function soda(change = {}) {
 }
 
 test("sold as it arrives: no weight, no loss, and both filled in", () => {
-  const a = answerResale({ ...emptyAnswers(ID), name: "Refrigerante" });
+  const a = answerResale({
+    ...emptyAnswers(ID),
+    name: "Refrigerante",
+    group: "beverage",
+  });
   assert.equal(nextStep(a), "chegada");
   assert.equal(previousStep(a, "chegada"), "receita");
   assert.equal(nextStep(soda()), "conferir");
@@ -340,9 +359,10 @@ test("sold as it arrives: no weight, no loss, and both filled in", () => {
   assert.ok(!itemSentences(built).join().includes("pesa"));
   assert.deepEqual(
     answerLines(soda()).map((line) => line.step),
-    ["nome", "receita", "chegada", "dentro-0", "quanto-0", "contagem"],
+    ["nome", "grupo", "receita", "chegada", "dentro-0", "quanto-0", "contagem"],
   );
-  assert.equal(answerLines(soda())[1].answer, "Vendo do jeito que chega");
+  assert.equal(answerLines(soda())[1].answer, "Bebida");
+  assert.equal(answerLines(soda())[2].answer, "Vendo do jeito que chega");
 });
 
 test("changing the answer leaves nothing of the one before", () => {
@@ -377,6 +397,16 @@ test("changing the answer leaves nothing of the one before", () => {
     [false, null, null, null],
   );
   assert.equal(nextStep(house), "receita");
+});
+
+test("a draft from before the group only gets that question", () => {
+  const old = eggs();
+  delete old.group;
+  const draft = readAnswers(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(draft, eggs({ group: null }));
+  assert.equal(nextStep(draft), "grupo");
+  assert.match(toNewItem(draft).message, /Falta responder/);
+  assert.equal(nextStep({ ...draft, group: "food" }), "conferir");
 });
 
 test("a draft from before the resale answer still opens, and a mixed one does not", () => {
@@ -440,6 +470,7 @@ test("every answer has a line to correct, in order", () => {
     answerLines(a).map(({ step, answer }) => [step, answer]),
     [
       ["nome", "Ovo · Comprado"],
+      ["grupo", "Comida"],
       ["receita", "Por unidade"],
       ["peso", "Não sei"],
       ["chegada", "Caixa"],
@@ -462,6 +493,7 @@ test("looked at, weighed or counted is real; said is informed; a guess is simula
     id: ID,
     name: "Ovo",
     kind: "purchased",
+    group: "food",
     baseUnit: "un",
     unitSize: { value: "50.000000", status: "real", unit: "g" },
     loss: { value: "0", status: "informed" },
@@ -521,6 +553,7 @@ test("“Não sei” is empty and missing, and the check says what is missing", 
     "Falta saber quantas unidades vêm em 1 bandeja.",
     "Você conta em bandejas.",
     "Falta saber quanto vai para o lixo.",
+    "É comida.",
   ]);
 });
 
@@ -530,13 +563,22 @@ test("the check of a complete item, and its line in the list", () => {
     "Você conta em bandejas.",
     "1 unidade pesa 50 g.",
     "Usa tudo, nada vai para o lixo.",
+    "É comida.",
   ]);
+  assert.equal(itemSentences(item(soda())).at(-1), "É bebida.");
+  assert.equal(
+    itemSentences(item(eggs({ group: "other" }))).at(-1),
+    "Não é comida nem bebida.",
+  );
   assert.equal(itemLine(item(eggs())), "Conta em bandeja");
   assert.equal(
     itemLine({ ...item(eggs()), kind: "prepared" }),
     "Feito na casa · conta em bandeja",
   );
-  let flour = answerBaseUnit({ ...emptyAnswers(ID), name: "Farinha" }, "g");
+  let flour = answerBaseUnit(
+    { ...emptyAnswers(ID), name: "Farinha", group: "food" },
+    "g",
+  );
   flour = answerInside(answerPackage(flour, "Saco"), 0, null);
   flour = answerQuantity(flour, 0, typed("5", "kg"));
   flour = {
@@ -548,6 +590,7 @@ test("the check of a complete item, and its line in the list", () => {
     "1 saco = 5 kg.",
     "Você conta em quilos (kg).",
     "2,5% vai para o lixo.",
+    "É comida.",
   ]);
   assert.equal(itemLine(item(flour)), "Conta em quilo");
 });
@@ -570,6 +613,8 @@ test("broken answers are refused", () => {
     { name: 3 },
     { name: "a".repeat(1001) },
     { kind: "stolen" },
+    { group: "drink" },
+    { group: 1 },
     { baseUnit: "kg" },
     { baseUnit: undefined },
     { unitSize: { known: true, text: "1", unit: "oz", guess: false } },
