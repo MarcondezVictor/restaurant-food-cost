@@ -455,6 +455,7 @@ test("N-08. Not in the list yet: an ingredient that exists, a new one, and one w
   await asks("Que insumo é esse?");
   await field("Nome").fill("Rúcula");
   await button("Continuar").click();
+  await button(/^Comida/).click();
   await button("Por peso (g ou kg)").click();
   await button(/^Solto/).click();
   await button("Não, usa tudo").click();

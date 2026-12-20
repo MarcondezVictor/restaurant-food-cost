@@ -104,11 +104,13 @@ export function AnswerScreen({
             void onSave(
               target === "nome"
                 ? next.name
-                : target === "receita"
-                  ? next.baseUnit
-                  : target === "peso"
-                    ? next.unitSize
-                    : next.loss,
+                : target === "grupo"
+                  ? next.group
+                  : target === "receita"
+                    ? next.baseUnit
+                    : target === "peso"
+                      ? next.unitSize
+                      : next.loss,
             );
           }}
           keepTyping={(next) => {

@@ -10,16 +10,18 @@
 | `demo-dono@restaurante-x.test`  | owner                                                 |
 | `demo-admin@restaurante-x.test` | admin                                                 |
 
-Items (ids `…0101` to `…0106`) and packages (`…0201` to `…0206`):
+Items (ids `…0101` to `…0109`) and packages (`…0201` to `…0209`). All are food, except where it says so:
 
-| Item              | Shows                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| Ovo               | Nested packages: 1 caixa = 12 bandejas, 1 bandeja = 30 un. Unit size `simulated`           |
-| Leite             | 1 fardo = 12 caixinhas, 1 caixinha = 1.000 ml                                              |
-| Cogumelo          | 10% loss, `informed`, and no package                                                       |
-| Molho branco      | Prepared in house: pote of 4.000 g, and a concha of 60 g that nobody weighed (`simulated`) |
-| Pão de hambúrguer | Unit size and loss still `missing`, and no supplier                                        |
-| Banana            | Used by the unit and bought by the kilo, with the weight of one still `missing`            |
+| Item                  | Shows                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| Ovo                   | Nested packages: 1 caixa = 12 bandejas, 1 bandeja = 30 un. Unit size `simulated`           |
+| Leite                 | 1 fardo = 12 caixinhas, 1 caixinha = 1.000 ml                                              |
+| Cogumelo              | 10% loss, `informed`, and no package                                                       |
+| Molho branco          | Prepared in house: pote of 4.000 g, and a concha of 60 g that nobody weighed (`simulated`) |
+| Pão de hambúrguer     | Group, unit size and loss still `missing`, and no supplier                                 |
+| Banana                | Used by the unit and bought by the kilo, with the weight of one still `missing`            |
+| Refrigerante, Cerveja | Beverages, sold as they arrive: 1 fardo = 12 un, 1 caixa = 24 un. No supplier yet          |
+| Guardanapo            | Neither food nor beverage: 1 pacote = 100 un                                               |
 
 Suppliers (`…0301` to `…0303`) and what they sell (`…0401` to `…0407`):
 

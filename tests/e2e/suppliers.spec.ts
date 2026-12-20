@@ -49,6 +49,9 @@ test.afterAll(async () => {
 
 // --- helpers ----------------------------------------------------------------
 
+const FOOD = "Comida carne, arroz, tempero";
+const BEVERAGE = "Bebida refrigerante, cerveja, suco";
+
 let taps = 0;
 
 async function tap(target: Locator) {
@@ -326,6 +329,7 @@ test("F-07. A new ingredient from the supplier, closing the page halfway", async
   // A supplier only sells what is bought.
   await expect(page.getByText("Feito na casa")).toHaveCount(0);
   await button("Continuar").click();
+  await button(FOOD).click();
   await button("Por peso (g ou kg)").click();
   await asks("Como ele chega?");
   const address = new URL(page.url()).pathname;
@@ -360,19 +364,20 @@ test("F-07. A new ingredient from the supplier, closing the page halfway", async
 });
 
 // From a supplier with the new-item wizard open, up to "Como você usa?".
-async function startItem(supplier: string, name: string) {
+async function startItem(supplier: string, name: string, group = FOOD) {
   await open(supplier);
   await link("Colocar produto").click();
   await link("Cadastrar insumo novo").click();
   await page.getByLabel("Nome", { exact: true }).fill(name);
   await button("Continuar").click();
+  await button(group).click();
   await asks("Como você usa?");
 }
 
 const RESALE = "Vendo do jeito que chega lata, garrafa";
 
 test("F-07b. A pack of soda goes in by its outer package, and the undo leaves the ingredient", async () => {
-  await startItem("Laticínios Exemplo", "Refrigerante");
+  await startItem("Laticínios Exemplo", "Refrigerante", BEVERAGE);
   await button(RESALE).click();
   await button("Fardo").click();
   await button("O produto direto").click();
@@ -390,6 +395,11 @@ test("F-07b. A pack of soda goes in by its outer package, and the undo leaves th
   await expectMessage(page, "“Refrigerante” saiu da lista.");
   await expect(products()).not.toContainText("Refrigerante");
   expect(productRows("Laticínios Exemplo")).toContain("Refrigerante|Fardo|-|f");
+  expect(
+    query(
+      `select item_group from public.items where company_id = '${F}' and name = 'Refrigerante'`,
+    ),
+  ).toEqual(["beverage"]);
   await link("Colocar produto").click();
   await expect(button("Refrigerante")).toBeVisible();
 });
@@ -405,7 +415,7 @@ test("F-07c. Loose: by weight and resold go straight in, and by the unit is aske
   await button("Está certo").click();
   await added("Queijo curado");
 
-  await startItem("Laticínios Exemplo", "Água");
+  await startItem("Laticínios Exemplo", "Água", BEVERAGE);
   await button(RESALE).click();
   await button("Solto, sem embalagem").click();
   await button("Está certo").click();

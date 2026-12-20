@@ -11,7 +11,7 @@ import {
   nounOf,
   oneOf,
 } from "./text.ts";
-import type { BaseUnit, ItemKind, MeasureUnit } from "./types.ts";
+import type { BaseUnit, ItemGroup, ItemKind, MeasureUnit } from "./types.ts";
 import {
   toNewItem,
   type Answers,
@@ -24,6 +24,21 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   purchased: "Comprado",
   prepared: "Feito na casa",
 };
+
+// With examples: "Comida" alone may sound like a ready dish.
+export const GROUPS: Record<ItemGroup, { label: string; line: string }> = {
+  food: { label: "Comida", line: "carne, arroz, tempero" },
+  beverage: { label: "Bebida", line: "refrigerante, cerveja, suco" },
+  other: { label: "Outra coisa", line: "limpeza, descartável" },
+};
+const GROUP_SENTENCES: Record<ItemGroup, string> = {
+  food: "É comida.",
+  beverage: "É bebida.",
+  other: "Não é comida nem bebida.",
+};
+
+export const groupAnswer = (group: ItemGroup | null): string =>
+  group === null ? "Ninguém respondeu ainda" : GROUPS[group].label;
 
 export const RECIPE_LABELS: Record<BaseUnit, string> = {
   g: "Por peso (g ou kg)",
@@ -121,6 +136,8 @@ export function questionOf(a: Answers, step: Step): string {
   switch (step) {
     case "nome":
       return "Que insumo é esse?";
+    case "grupo":
+      return "É comida ou bebida?";
     case "receita":
       return "Como você usa?";
     case "peso":
@@ -200,7 +217,9 @@ function countedIn(
 }
 
 // What the app knows about an item, one sentence each.
-export function itemSentences(item: NewItem): string[] {
+export function itemSentences(
+  item: Omit<NewItem, "group"> & { group: ItemGroup | null },
+): string[] {
   const sentences = packageSentences(item);
   const counted = countedIn(item);
   sentences.push(
@@ -219,6 +238,11 @@ export function itemSentences(item: NewItem): string[] {
   else if (formatNumber(loss) === "0")
     sentences.push("Usa tudo, nada vai para o lixo.");
   else sentences.push(`${formatNumber(loss)}% vai para o lixo.`);
+  sentences.push(
+    item.group === null
+      ? "Falta dizer se é comida ou bebida."
+      : GROUP_SENTENCES[item.group],
+  );
   return sentences;
 }
 
@@ -290,6 +314,7 @@ export function answerLines(a: Answers): AnswerLine[] {
     lines.push({ step, question: questionOf(a, step), answer });
 
   push("nome", `${item.name} · ${KIND_LABELS[item.kind]}`);
+  push("grupo", groupAnswer(item.group));
   push("receita", a.resale ? RESALE.label : RECIPE_LABELS[item.baseUnit]);
   if (item.unitSize && !a.resale) push("peso", sizeAnswer(item.unitSize));
   push("chegada", item.packages.at(0)?.name ?? LOOSE_LABELS[item.kind]);

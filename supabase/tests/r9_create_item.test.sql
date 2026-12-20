@@ -2,7 +2,7 @@
 -- try of the same draft.
 begin;
 
-select plan(28);
+select plan(33);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('7e570000-0000-0000-0011-000000000001', 'pgtap-owner@restaurante-x.test', now(), 'authenticated', 'authenticated'),
@@ -33,7 +33,7 @@ create function pg_temp.save(
   select public.create_item(
     ('7e570000-0000-0000-00' || company || '-000000000001')::uuid,
     ('7e570000-0000-0000-09aa-00000000000' || n)::uuid,
-    '{"name":"Ovo","kind":"purchased","base_unit":"un","unit_size":"50","unit_size_unit":"g","unit_size_status":"real","loss_percent":"0","loss_status":"informed"}'::jsonb || item,
+    '{"name":"Ovo","kind":"purchased","item_group":"food","base_unit":"un","unit_size":"50","unit_size_unit":"g","unit_size_status":"real","loss_percent":"0","loss_status":"informed"}'::jsonb || item,
     coalesce(packages, '[{"name":"Caixa","quantity":"12","quantity_status":"real"},{"name":"Bandeja","quantity":"30","quantity_status":"real"}]'),
     count_level
   );
@@ -98,6 +98,10 @@ select is(
   'different', 'one package less is different');
 select is(pg_temp.save(1, '{"name":"Ovo caipira"}'), 'different', 'another name is different');
 select is(pg_temp.save(1, '{"loss_percent":"5"}'), 'different', 'another loss is different');
+select is(pg_temp.save(1, '{"item_group":"beverage"}'), 'different', 'another group is different');
+select is(
+  (select item_group::text from public.items where id = '7e570000-0000-0000-09aa-000000000001'),
+  'food', 'and the group that was saved stays');
 select is(pg_temp.save(1, '{}', null, 0), 'different', 'another count package is different');
 select is(pg_temp.save(1, '{}', null, null), 'different', 'counting in the base unit instead is different');
 select is((select count(*) from public.item_packages), 2::bigint, 'no try added a package');
@@ -112,6 +116,10 @@ select throws_ok(
 select is(
   (select count(*) from public.items where name = 'Copo') + (select count(*) from public.item_packages where item_id = '7e570000-0000-0000-09aa-000000000003'),
   0::bigint, 'and neither the item nor the other package stays');
+select throws_ok($$select pg_temp.save(3, '{"name":"Copo","item_group":null}')$$, '23514', 'a new item needs its group', 'a new item with no group is refused');
+select throws_ok($$select pg_temp.save(3, '{"name":"Copo","item_group":"drink"}')$$, '22P02', null, 'a group that does not exist is refused');
+select is(
+  pg_temp.save(5, '{"name":"Guardanapo","item_group":"other"}', '[]', null), 'created', 'neither food nor beverage is a group too');
 select throws_ok($$select pg_temp.save(3, '{"name":" OVO "}')$$, '23505', null, 'a name in use is refused');
 select throws_ok($$select pg_temp.save(3, '{"name":"Copo"}', null, 2)$$, '23514', null, 'a count level that does not exist is refused');
 

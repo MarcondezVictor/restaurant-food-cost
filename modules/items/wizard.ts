@@ -22,7 +22,7 @@ import {
   parsePair,
   parseTyped,
 } from "./text.ts";
-import type { BaseUnit, ItemKind, MeasureUnit } from "./types.ts";
+import type { BaseUnit, ItemGroup, ItemKind, MeasureUnit } from "./types.ts";
 
 // The same limit as create_item in the database.
 export const MAX_LEVELS = 5;
@@ -69,6 +69,7 @@ export type Answers = {
   readonly id: string;
   readonly name: string;
   readonly kind: ItemKind;
+  readonly group: ItemGroup | null;
   readonly baseUnit: BaseUnit | null;
   // Bought and sold as it arrives, like a can of soda. It answers more than
   // one question at once: by the unit, weight not known, nothing thrown away.
@@ -89,6 +90,7 @@ export function emptyAnswers(id: string): Answers {
     id,
     name: "",
     kind: "purchased",
+    group: null,
     baseUnit: null,
     resale: false,
     unitSize: null,
@@ -105,6 +107,13 @@ export function emptyAnswers(id: string): Answers {
 // ---------------------------------------------------------------------------
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const GROUPS: readonly unknown[] = [
+  "food",
+  "beverage",
+  "other",
+] satisfies ItemGroup[];
+export const isGroup = (value: unknown): value is ItemGroup =>
+  GROUPS.includes(value);
 export const MAX_TYPED = 40;
 
 type Loose = Record<string, unknown>;
@@ -170,6 +179,9 @@ export function readAnswers(value: unknown): Answers | null {
   const { id, name, kind, baseUnit, packaged, closed, count } = value;
   if (!isText(id, 36) || !UUID.test(id) || !isText(name, 1000)) return null;
   if (kind !== "purchased" && kind !== "prepared") return null;
+  // A draft from before this question existed has no `group`: it is asked.
+  const group = value.group ?? null;
+  if (group !== null && !isGroup(group)) return null;
   if (
     baseUnit !== null &&
     baseUnit !== "g" &&
@@ -204,6 +216,7 @@ export function readAnswers(value: unknown): Answers | null {
     id: id.toLowerCase(),
     name: cleanName(name),
     kind,
+    group,
     baseUnit,
     resale,
     unitSize,
@@ -221,6 +234,7 @@ export function readAnswers(value: unknown): Answers | null {
 
 export type Step =
   | "nome"
+  | "grupo"
   | "receita"
   | "peso"
   | "chegada"
@@ -239,6 +253,7 @@ type Question = { step: Step; answered: boolean };
 function questions(a: Answers): Question[] {
   const list: Question[] = [
     { step: "nome", answered: a.name !== "" },
+    { step: "grupo", answered: a.group !== null },
     { step: "receita", answered: a.baseUnit !== null },
   ];
   if (a.baseUnit === "un" && !a.resale)
@@ -287,7 +302,7 @@ export function previousStep(answers: Answers, step: Step): Step | null {
 
 // Of the 6 steps the person sees.
 export function stepNumber(step: Step): number {
-  if (step === "nome") return 1;
+  if (step === "nome" || step === "grupo") return 1;
   if (step === "receita" || step === "peso") return 2;
   if (step === "contagem") return 4;
   if (step.startsWith("perda")) return 5;
@@ -566,6 +581,7 @@ export type NewItem = {
   id: string;
   name: string;
   kind: ItemKind;
+  group: ItemGroup;
   baseUnit: BaseUnit;
   // null when the item is not counted in units.
   unitSize: (StoredNumber & { unit: "g" | "ml" | null }) | null;
@@ -618,7 +634,7 @@ export function storeLoss(loss: LossAnswer | null): Checked<StoredNumber> {
 // Checks every answer again and converts to base units. The server action
 // uses it, because nothing that came from the phone is trusted.
 export function toNewItem(a: Answers): Checked<NewItem> {
-  if (nextStep(a) !== "conferir" || a.baseUnit === null)
+  if (nextStep(a) !== "conferir" || a.group === null || a.baseUnit === null)
     return fail(INCOMPLETE);
   const name = checkItemName(a.name, []);
   if (!name.ok) return name;
@@ -656,6 +672,7 @@ export function toNewItem(a: Answers): Checked<NewItem> {
       id: a.id,
       name: name.value,
       kind: a.kind,
+      group: a.group,
       baseUnit: a.baseUnit,
       unitSize,
       loss: loss.value,

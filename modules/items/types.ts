@@ -2,6 +2,8 @@ import type { DataStatus } from "../../lib/data-status.ts";
 import type { Fraction } from "./fraction.ts";
 
 export type ItemKind = "purchased" | "prepared";
+// What its cost is part of. "other" (cleaning, disposables) is never food cost.
+export type ItemGroup = "food" | "beverage" | "other";
 export type BaseUnit = "g" | "ml" | "un";
 // What a person may type; kg and L are turned into g and ml.
 export type MeasureUnit = BaseUnit | "kg" | "L";

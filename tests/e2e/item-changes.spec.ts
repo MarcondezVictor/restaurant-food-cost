@@ -82,6 +82,7 @@ async function type(page: Page, label: string, text: string) {
 // The row of an answer on the item screen, which opens its question.
 const ROWS: Record<string, string> = {
   "Que insumo é esse?": "Nome",
+  "É comida ou bebida?": "É comida ou bebida",
   "Como você usa?": "Como você usa",
   "Quanto pesa uma unidade?": "Peso de 1 unidade",
   "Quantas bandejas vêm em 1 caixa?": "1 caixa tem",
@@ -126,7 +127,7 @@ async function changeAndUndo(
 
 const itemRow = (id: string) =>
   query(`
-    select concat_ws('|', name, base_unit,
+    select concat_ws('|', name, coalesce(item_group::text, '-'), base_unit,
       coalesce(unit_size::float::text, '-'), coalesce(unit_size_status::text, '-'),
       coalesce(loss_percent::float::text, '-'), loss_status,
       coalesce((select p.name from public.item_packages p
@@ -197,6 +198,37 @@ test("J-01. Completing a missing answer, with the taps counted: the mark goes aw
   await page.goto(LIST);
 });
 
+test("J-01b. An ingredient from before the question: two taps, nothing typed, and the undo leaves it with no answer", async () => {
+  const { page } = phones.dono;
+  query(`update public.items set item_group = null where id = '${RICE}';`);
+  await page.goto(LIST);
+  taps = 0;
+  await tap(
+    page.getByRole("link", { name: "Falta se é comida ou bebida, Arroz" }),
+  );
+  await asks(page, "É comida ou bebida?");
+  await expectMessage(page, "Se vai nos dois, escolha onde usa mais.");
+  await pick(page, "Comida carne, arroz, tempero");
+  await expectMessage(page, "Salvo.");
+  note(`one missing group, from the list: ${taps} taps`);
+  expect(taps).toBe(2);
+  expect(itemRow(RICE)[0]).toMatch(/^Arroz\|food\|/);
+  await pick(page, "Desfazer");
+  await expectMessage(page, UNDONE);
+  await expect(line(page, "É comida ou bebida?")).toContainText(
+    "Ninguém respondeu ainda",
+  );
+  await expect(
+    page.getByRole("main").getByText("Falta", { exact: true }),
+  ).toBeVisible();
+  expect(itemRow(RICE)[0]).toMatch(/^Arroz\|-\|/);
+  await line(page, "É comida ou bebida?").click();
+  await pick(page, "Comida carne, arroz, tempero");
+  await expectMessage(page, "Salvo.");
+  await page.goto(LIST);
+  await expect(page.getByRole("link", { name: /^Falta/ })).toHaveCount(0);
+});
+
 test("J-02. Each answer changes on its own, and each change is undone", async () => {
   const { page } = phones.dono;
   await page.getByRole("link", { name: "Ovo" }).click();
@@ -217,6 +249,14 @@ test("J-02. Each answer changes on its own, and each change is undone", async ()
   await pick(page, "Desfazer");
   await asks(page, "Ovo");
 
+  await changeAndUndo(
+    page,
+    "É comida ou bebida?",
+    () => pick(page, "Outra coisa limpeza, descartável"),
+    "Comida",
+    "Outra coisa",
+    stored,
+  );
   await changeAndUndo(
     page,
     "Quanto pesa uma unidade?",
@@ -570,7 +610,7 @@ test("J-07. The first weight survives closing the page, and an answer survives h
   await pick(page, "Continuar");
   await expectMessage(page, "Salvo.");
   await expect(line(page, LOSS)).toContainText("25%");
-  expect(itemRow(RICE)).toEqual(["Arroz|ml|-|-|25|real|-"]);
+  expect(itemRow(RICE)).toEqual(["Arroz|food|ml|-|-|25|real|-"]);
 });
 
 test("J-08. An archived item comes back, unless its name was taken", async () => {
@@ -587,8 +627,8 @@ test("J-08. An archived item comes back, unless its name was taken", async () =>
   });
 
   query(`insert into public.items
-      (company_id, name, kind, base_unit, loss_percent, loss_status)
-    values ('${U}', 'ARROZ', 'purchased', 'g', 0, 'informed');`);
+      (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
+    values ('${U}', 'ARROZ', 'purchased', 'food', 'g', 0, 'informed');`);
   await bringBack.click();
   await expectMessage(
     page,

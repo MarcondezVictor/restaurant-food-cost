@@ -21,6 +21,7 @@ const row = (extra) => ({
   id: "item",
   name: "Ovo",
   kind: "purchased",
+  item_group: "food",
   base_unit: "un",
   unit_size: null,
   unit_size_unit: null,
@@ -80,7 +81,7 @@ test("a loss nobody knows is missing, and zero is not", () => {
 
 test("two packages are two sentences, not one chain", () => {
   const sentences = (packages) =>
-    itemSentences(fromRow(row({ packages }))).slice(0, -2);
+    itemSentences(fromRow(row({ packages }))).slice(0, -3);
   const tray = pack("tray", "Bandeja", null, 30);
   assert.deepEqual(
     sentences([

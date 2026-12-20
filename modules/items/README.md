@@ -21,12 +21,12 @@ The owner and the admin register each ingredient once, the way it arrives, is co
 ## 3. Main path
 
 1. "Insumos" → "Cadastrar insumo".
-2. One question per screen, six steps: name, recipe unit, how it arrives (package inside package), count unit, loss, check. A tap on an option opens the next question.
+2. One question per screen, six steps: name and group (food, beverage or other), recipe unit, how it arrives (package inside package), count unit, loss, check. A tap on an option opens the next question.
 3. "Está certo" saves the item and its packages together.
 
-An egg box with two levels takes 12 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
+An egg box with two levels takes 13 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
 
-To complete what is missing: tap "Falta" in the list, answer, done. "Falta" opens the first question with no answer; the rest of the row opens the item. One missing number takes 2 taps and 1 typed answer (`tests/e2e/item-changes.spec.ts`).
+To complete what is missing: tap "Falta" in the list, answer, done. "Falta" opens the first question with no answer; the rest of the row opens the item. One missing number takes 2 taps and 1 typed answer, and a missing group takes 2 taps (`tests/e2e/item-changes.spec.ts`).
 
 ### Where things go
 
@@ -41,6 +41,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 - **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. From a supplier, the wizard keeps another one, per supplier (`origin` in `ItemWizard.tsx`). The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
 - **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
+- **The group cannot be guessed:** oil is bought by volume and is food, and what is resold may be a dessert. So it is always asked, once. A draft from before the question goes back to it and keeps the other answers.
 - **"Vendo do jeito que chega"** (soda, beer, water; only for what is bought) is one answer that fills in three: by the unit, nothing thrown away, and the weight of one left unknown, so neither the weight nor the loss is asked. It lives in the draft (`resale`). The item is stored like any other one in `un`, and its screen says "Por unidade".
 - **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
 
@@ -59,7 +60,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 
 Why the model is like this: ADR 0002 and ADR 0012. Columns and limits: `supabase/migrations/20261219000000_r7_items.sql`.
 
-- `items`: what is bought or prepared, its base unit, the size of one unit, loss, and the package used for counting.
+- `items`: what is bought or prepared, its group, its base unit, the size of one unit, loss, and the package used for counting.
 - `item_packages`: packages of an item, nested. The size in base units is computed (R8), never stored here.
 
 Rules that later code must know:
@@ -68,6 +69,23 @@ Rules that later code must know:
 - **The base unit is locked by the first package**, even an archived one, and by the first supplier that sells the item (R12). Other tables that store quantities without a package (purchases, counts, recipes) must add their own lock.
 - **One active name** per company, and per item for packages, ignoring capital letters and spaces at the ends. Restoring fails while the name is taken.
 - **Archived is not broken.** An archived package still counts where it is already used; it is only not offered for new use.
+
+### The group: food, beverage or other
+
+`items.item_group` (#71) is where the ingredient is used the most. What is made in the house has its own group, whatever goes in it. Rules for the food cost (R25) and the closed counts (#70):
+
+- **"Other" is never in the food cost.**
+- **An empty group makes three results uncertain: food, beverage and the total.** The ingredient may be "Outra coisa", which is out of the food cost. It may be added up as food, and then the three are estimated. It is never food in silence.
+- **The group always comes from the item, as it is today, and is never copied** to a count, an invoice line or a closed cost. Correcting it corrects the past too. A copy would split one ingredient between two groups. Example: a beer registered as food, with R$ 1,000.00 in the opening count, is corrected to beverage; R$ 500.00 more is bought and R$ 600.00 is left:
+
+  |                            | Food     | Beverage                            | Total  |
+  | -------------------------- | -------- | ----------------------------------- | ------ |
+  | Group copied to the count  | 1,000.00 | 500.00 − 600.00 = −100.00           | 900.00 |
+  | Group of today, everywhere | 0.00     | 1,000.00 + 500.00 − 600.00 = 900.00 | 900.00 |
+
+  If a food cost that was already reported must not move, R25 stores the result of the period, not the group of each line.
+
+Still open, for R25 and #72: what is made in the house moves money between the groups with nobody entering a transfer. Lemons of R$ 100.00 (food) that became juice (beverage), still in stock at the end, show food at 100.00 and beverage at −100.00. The total is right. Either what is made in the house counts as a transfer, or its stock is split by the group of what went in it.
 
 ### Saving at the same time
 
@@ -94,4 +112,5 @@ Out: suppliers (`modules/suppliers`), prices (E2), preparation recipes (R19).
 - [x] Task: conversion and cost rules, unit tests (R8).
 - [x] Owner and admin register, find, archive and restore an item (R9).
 - [x] Owner and admin correct one answer and complete what is missing (R10).
+- [x] Owner and admin say if it is food, beverage or neither (#71).
 - [x] Owner and admin take a wrong package out of a saved item, and bring it back.
