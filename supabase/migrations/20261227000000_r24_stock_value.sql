@@ -159,7 +159,7 @@ begin
         )
         when final.status = 'simulated' then least(
           case when p.in_doubt then 'in_doubt' end::public.stock_value_reason,
-          case when basis.too_much then 'more_than_bought' end::public.stock_value_reason,
+          case when basis.too_much and known.cost is not null then 'more_than_bought' end::public.stock_value_reason,
           case when known.cost is null then 'later_price' end::public.stock_value_reason,
           case when basis.uses_before then r.reason end,
           'guess'
@@ -172,12 +172,17 @@ begin
         r.quantity + p.came as there,
         -- With nothing there and nothing bought, the last known cost stays.
         r.quantity > 0 or p.came = 0 as uses_before,
-        p.n > 1 and p.base_quantity > r.quantity + p.came as too_much
+        -- Also in the first count, where most invoices are missing.
+        coalesce(p.base_quantity > r.quantity + p.came, false) as too_much
     ) as basis
     cross join lateral (
       -- 20 decimals at each count, or the digits would only grow.
       select case
         when p.size_unknown then null
+        -- Free goods say nothing about the price of what came with no invoice:
+        -- the last known cost, or the later price below.
+        when basis.too_much and p.paid = 0 and (r.quantity = 0 or r.cost = 0)
+          then nullif(r.cost, 0)
         when basis.there = 0 then r.cost
         when r.quantity = 0 then round(p.paid / p.came, 20)
         else round((r.quantity * r.cost + p.paid) / basis.there, 20)

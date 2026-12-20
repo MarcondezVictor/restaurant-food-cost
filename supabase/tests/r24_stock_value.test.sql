@@ -305,6 +305,27 @@ select is(pg_temp.worth(3, 'Sobra de 0'), '4.00 simulated | 120.00 simulated | m
 select is(pg_temp.worth(3, 'Sobra justa'), '4.00 real | 120.00 real', '10n. exactly what could be there');
 select is(pg_temp.worth(4, 'Sobra de 1'), '4.00 simulated | 40.00 simulated | more_than_bought: Sobra de 1', '10n. it goes on to the next count');
 
+-- 10q. The same in the first count, where most invoices are missing.
+select pg_temp.bought('Uma nota só'), pg_temp.bought('Uma nota justa');
+select pg_temp.buy('Uma nota só', '2026-10-01', 10000, 40), pg_temp.buy('Uma nota justa', '2026-10-01', 10000, 40);
+select pg_temp.stock(1, 'Uma nota só', 100000), pg_temp.stock(1, 'Uma nota justa', 10000);
+select is(pg_temp.worth(1, 'Uma nota só'), '4.00 simulated | 400.00 simulated | more_than_bought: Uma nota só', '10q. first count: 100 L found, 10 L bought');
+select is(pg_temp.worth(1, 'Uma nota justa'), '4.00 real | 40.00 real', '10q. first count: exactly what was bought');
+
+-- 10r. Free goods give no price to what came with no invoice.
+select pg_temp.bought('Brinde antes'), pg_temp.bought('Brinde e nada'), pg_temp.bought('Brinde no meio'), pg_temp.milk('Brinde com preço', 0);
+select pg_temp.buy('Brinde antes', '2026-10-01', 6000, 0), pg_temp.buy('Brinde antes', '2026-11-10', 30000, 150),
+  pg_temp.buy('Brinde e nada', '2026-10-01', 6000, 0),
+  pg_temp.buy('Brinde no meio', '2026-10-01', 6000, 0), pg_temp.buy('Brinde no meio', '2026-12-10', 30000, 150),
+  pg_temp.buy('Brinde com preço', '2026-11-10', 6000, 0);
+select pg_temp.stock(1, 'Brinde antes', 20000), pg_temp.stock(3, 'Brinde antes', 10000), pg_temp.stock(1, 'Brinde e nada', 20000),
+  pg_temp.stock(1, 'Brinde no meio', 0), pg_temp.stock(3, 'Brinde no meio', 30000), pg_temp.stock(3, 'Brinde com preço', 30000);
+select is(pg_temp.worth(1, 'Brinde antes'), '5.00 simulated | 100.00 simulated | later_price: Brinde antes', '10r. first count: the later price, not R$ 0.00');
+select is(pg_temp.worth(3, 'Brinde antes'), '5.00 simulated | 50.00 simulated | later_price: Brinde antes', '10r. and the next count starts from it');
+select is(pg_temp.worth(1, 'Brinde e nada'), '- missing | - missing | no_purchase: Brinde e nada', '10r. with no price at all: missing, not R$ 0.00');
+select is(pg_temp.worth(3, 'Brinde no meio'), '5.00 simulated | 150.00 simulated | later_price: Brinde no meio', '10r. the same in a later count');
+select is(pg_temp.worth(3, 'Brinde com preço'), '4.00 simulated | 120.00 simulated | more_than_bought: Brinde com preço', '10r. a last known cost comes before the later price');
+
 -- The first later price skips what says nothing about the price.
 select pg_temp.bought('Depois');
 select pg_temp.buy('Depois', '2026-11-02', 6000, 0), pg_temp.buy('Depois', '2026-11-03', 1000, 99, 'doubt'),
