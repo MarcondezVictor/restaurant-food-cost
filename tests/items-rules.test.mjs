@@ -494,11 +494,13 @@ test("every case of docs/unit-cases.md has a test here", () => {
   // Done by the database: sharing the freight in purchase_line_costs.test.sql,
   // adding up the places in r23_stock_counts.test.sql, and the value of the
   // stock in r24_stock_value.test.sql, stored_costs.test.sql and
-  // count_adjustments.test.sql, which must have every one of their cases.
+  // count_adjustments.test.sql, and what left it in stock_usage.test.sql, which
+  // must have every one of their cases.
   const inStock =
     read("../supabase/tests/r24_stock_value.test.sql") +
     read("../supabase/tests/stored_costs.test.sql") +
-    read("../supabase/tests/count_adjustments.test.sql");
+    read("../supabase/tests/count_adjustments.test.sql") +
+    read("../supabase/tests/stock_usage.test.sql");
   assert.deepEqual(
     without.filter((id) => !inStock.includes(`'${id}. `)),
     ["7l", "7m", "7n", "8f"],
