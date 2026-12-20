@@ -31,11 +31,11 @@ Suppliers (`…0301` to `…0303`) and what they sell (`…0401` to `…0407`):
 
 Invoices (`…0501` to `…0515`) and their lines (from `…0601`), from 2026-11-09 to 2026-12-18, with fixed dates:
 
-| Supplier           | Invoices | Shows                                                                                                                                                                    |
-| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Atacado Exemplo    | 6 and 1  | Weekly, with numbers. Freight, charges, a discount on the whole invoice, a line that is not an item (Detergente), a 20% jump of Ovo that was confirmed, a cancelled copy |
-| Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                        |
-| Laticínios Exemplo | 3        | Leite in two packages, and a discount on a line                                                                                                                          |
+| Supplier           | Invoices | Shows                                                                                                                                                                                                                                              |
+| ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Atacado Exemplo    | 6 and 1  | Weekly, with numbers. Freight, charges, a discount on the whole invoice, a line that is not an item (Detergente), a 20% jump of Ovo that was confirmed, a cancelled copy. The last one has freight, charges and a discount, shared among its lines |
+| Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                                                                                                  |
+| Laticínios Exemplo | 3        | Leite in two packages, a discount on a line, and freight on the last one, which gives Leite its last price                                                                                                                                         |
 
 The lines of Banana have no quantity in base units: the weight of one is missing.
 

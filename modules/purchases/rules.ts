@@ -190,11 +190,13 @@ export function baseQuantity(
     : multiplyAmounts(quantity, packageSize(bought.packageId, packages));
 }
 
-// A row of last_purchases().
+// A row of last_purchases(). `total`: what it cost, with its part of the
+// freight, taxes and discount of the invoice; or, for the checks, its net
+// value, because they compare paper with paper.
 export type PaidLine = {
   readonly invoiceDate: string;
   readonly state: PurchaseState;
-  readonly netTotal: string;
+  readonly total: string;
   readonly baseQuantity: string | null;
   readonly baseQuantityStatus: Input["status"];
 };
@@ -205,7 +207,7 @@ export function toPurchase(line: PaidLine): Purchase {
   return {
     date: line.invoiceDate,
     netTotal: {
-      value: line.netTotal,
+      value: line.total,
       status: line.state === "checked" ? "real" : "informed",
     },
     quantity: { value: line.baseQuantity, status: line.baseQuantityStatus },

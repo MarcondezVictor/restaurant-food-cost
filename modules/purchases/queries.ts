@@ -138,24 +138,40 @@ export async function getPurchase(
   purchaseId: string,
 ): Promise<SavedPurchase | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("purchases")
-    .select(
-      `id, supplier_id, invoice_date, number, total, freight, charges, discount,
+  const [{ data, error }, costs] = await Promise.all([
+    supabase
+      .from("purchases")
+      .select(
+        `id, supplier_id, invoice_date, number, total, freight, charges, discount,
        state, repeat_confirmed, version, cancelled_at,
        lines:purchase_lines!purchase_lines_purchase_fkey(
          id, supplier_item_id, description, quantity, value, discount,
          base_quantity, base_quantity_status,
          price_confirmed, quantity_confirmed, in_doubt
        )`,
-    )
-    .eq("company_id", companyId)
-    .eq("id", purchaseId)
-    .is("lines.removed_at", null)
-    .order("position", { referencedTable: "lines" })
-    .returns<PurchaseRow[]>();
+      )
+      .eq("company_id", companyId)
+      .eq("id", purchaseId)
+      .is("lines.removed_at", null)
+      .order("position", { referencedTable: "lines" })
+      .returns<PurchaseRow[]>(),
+    supabase
+      .from("purchase_line_costs")
+      .select("line_id, extra_share, cost_total")
+      .eq("company_id", companyId)
+      .eq("purchase_id", purchaseId)
+      .returns<
+        { line_id: string; extra_share: number; cost_total: number }[]
+      >(),
+  ]);
 
   if (error) throw new Error(`purchase query failed: ${error.message}`);
+  if (costs.error) throw new Error(`line costs failed: ${costs.error.message}`);
+  const costOf = new Map(
+    (costs.data ?? [])
+      .filter((one) => one.extra_share !== 0)
+      .map((one) => [one.line_id, toMoney(one.cost_total)]),
+  );
   const row = data?.[0];
   if (!row) return null;
   const lines = row.lines.map((line) => ({
@@ -168,6 +184,7 @@ export async function getPurchase(
     priceConfirmed: line.price_confirmed,
     quantityConfirmed: line.quantity_confirmed,
     inDoubt: line.in_doubt,
+    cost: costOf.get(line.id) ?? null,
     base: {
       value: line.base_quantity === null ? null : number(line.base_quantity),
       status: line.base_quantity_status ?? ("missing" as const),
@@ -238,14 +255,19 @@ type PaidRow = {
   invoice_date: string;
   state: PurchaseState;
   net_total: number;
+  cost_total: number;
+  adds_up: boolean;
   base_quantity: number | null;
   base_quantity_status: Status;
 };
 
-const toPaidLine = (row: PaidRow): PaidLine => ({
+const toPaidLine = (
+  row: PaidRow,
+  total: "net_total" | "cost_total",
+): PaidLine => ({
   invoiceDate: row.invoice_date,
   state: row.state,
-  netTotal: toMoney(row.net_total),
+  total: toMoney(row[total]),
   baseQuantity: row.base_quantity === null ? null : number(row.base_quantity),
   baseQuantityStatus: row.base_quantity_status,
 });
@@ -370,7 +392,7 @@ export async function getHistory(
         itemId,
         {
           date: rows[0].invoice_date,
-          cost: lastPrice(rows.map(toPaidLine)),
+          cost: lastPrice(rows.map((row) => toPaidLine(row, "net_total"))),
           from:
             rows
               .map((one) => names.get(one.supplier_id))
@@ -478,7 +500,7 @@ async function toLastPrice(
     }),
   );
   return {
-    cost: lastPrice(paid.map(toPaidLine)),
+    cost: lastPrice(paid.map((row) => toPaidLine(row, "cost_total"))),
     date: paid[0].invoice_date,
     purchases: rows.map((one) => ({
       id: one.id,
@@ -488,7 +510,8 @@ async function toLastPrice(
         freight: toMoney(one.freight),
         charges: toMoney(one.charges),
         discount: toMoney(one.discount),
-      }).map(({ name }) => name),
+      }).map(({ kind }) => kind),
+      addsUp: paid.some((row) => row.purchase_id === one.id && row.adds_up),
     })),
     outdated: lines.some(
       ({ line, product }) =>

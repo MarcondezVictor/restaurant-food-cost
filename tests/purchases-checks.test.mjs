@@ -53,7 +53,7 @@ test("7b. discount on the whole invoice", () => {
     invoice("518.40", [line("egg", "2", "576.00")], { discount: "57.60" }),
     EGGS,
   );
-  // The price stays the one of the line: nothing to ask.
+  // The checks compare the net value of the line, so there is nothing to ask.
   assert.equal(found.state, "checked");
   assert.equal(money(found.sum), "518.40");
   assert.deepEqual(found.prices, []);

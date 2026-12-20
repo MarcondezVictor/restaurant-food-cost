@@ -10,11 +10,13 @@ import { StatusLine } from "@/components/ui/StatusLine";
 import { TextLink } from "@/components/ui/TextLink";
 import { Frame } from "@/modules/items/components/Frame";
 import { useArmed } from "@/modules/items/components/questions";
+import { compare } from "@/modules/items/fraction";
 import { confirmLines } from "../draft.ts";
-import { dayOf } from "../rules.ts";
+import { dayOf, ZERO } from "../rules.ts";
 import {
   alreadyEntered,
   differencePhrase,
+  DISCOUNT_TOO_LARGE,
   extrasLine,
   formatMoney,
   lineSummary,
@@ -131,9 +133,11 @@ export function Check({
           ))}
           {review.pointed.length === 0 && (
             <p>
-              {difference.startsWith("Falta")
-                ? "Ficou algum produto de fora? Ou o frete?"
-                : "Confira o valor das linhas, ou se teve desconto na nota."}
+              {compare(review.sum, ZERO) < 0
+                ? DISCOUNT_TOO_LARGE
+                : difference.startsWith("Falta")
+                  ? "Ficou algum produto de fora? Ou o frete?"
+                  : "Confira o valor das linhas, ou se teve desconto na nota."}
             </p>
           )}
         </Question>

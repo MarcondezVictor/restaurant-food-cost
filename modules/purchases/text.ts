@@ -27,14 +27,17 @@ import { measureOne, minus, netTotal, ZERO } from "./rules.ts";
 import type {
   Draft,
   DraftLine,
+  ExtraKind,
   History,
   InvoiceProduct,
+  LastPrice,
   OtherInvoice,
   Pointed,
   PriceQuestion,
   ProductHistory,
   QuantityQuestion,
   Review,
+  SavedLine,
 } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -234,12 +237,18 @@ export const linesCount = (count: number) =>
 // What the invoice has outside of its lines.
 export function extrasOf(
   invoice: Pick<Draft, "freight" | "charges" | "discount">,
-): { name: string; value: string }[] {
-  return [
-    { name: "frete", value: invoice.freight },
-    { name: "impostos e outras despesas", value: invoice.charges },
-    { name: "desconto da nota", value: invoice.discount },
-  ].filter(({ value }) => compare(read(value), ZERO) > 0);
+): { kind: ExtraKind; name: string; value: string }[] {
+  return (
+    [
+      { kind: "freight", name: "frete", value: invoice.freight },
+      {
+        kind: "charges",
+        name: "impostos e outras despesas",
+        value: invoice.charges,
+      },
+      { kind: "discount", name: "desconto da nota", value: invoice.discount },
+    ] as const
+  ).filter(({ value }) => compare(read(value), ZERO) > 0);
 }
 
 export function listOf(names: readonly string[]): string {
@@ -248,11 +257,77 @@ export function listOf(names: readonly string[]): string {
     : `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
 }
 
-// On the price of the item: what the invoice charged and this price leaves out.
-export function extrasNote(extras: readonly string[]): string | null {
-  return extras.length === 0
-    ? null
-    : `A nota teve ${listOf(extras)} fora das linhas. Isso não entra neste preço.`;
+// In a sentence: "frete e impostos", "o frete e os impostos", "do frete e dos
+// impostos".
+const EXTRAS = {
+  freight: { name: "frete", the: "o frete", of: "do frete" },
+  charges: { name: "impostos", the: "os impostos", of: "dos impostos" },
+  discount: { name: "desconto", the: "o desconto", of: "do desconto" },
+} as const satisfies Record<ExtraKind, unknown>;
+const say = (kinds: readonly ExtraKind[], form: "name" | "the" | "of") =>
+  listOf(kinds.map((one) => EXTRAS[one][form]));
+const areMany = (kinds: readonly ExtraKind[]) =>
+  kinds.length > 1 || kinds[0] === "charges";
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+// While the sum is wrong, the wrong number may be the freight itself.
+const notShared = (kinds: readonly ExtraKind[], where: string) =>
+  `A soma da nota não bate, então ${say(kinds, "the")} ainda não ${areMany(kinds) ? "entraram" : "entrou"} ${where}.`;
+
+// On the price of the item: whether what the invoice has outside of its lines
+// is in it. One sentence for the invoices that add up, and one for the others.
+export function extrasNotes(purchases: LastPrice["purchases"]): string[] {
+  const kindsOf = (addsUp: boolean) => {
+    const found = purchases
+      .filter((one) => one.addsUp === addsUp)
+      .flatMap((one) => one.extras);
+    return (Object.keys(EXTRAS) as ExtraKind[]).filter((one) =>
+      found.includes(one),
+    );
+  };
+  const shared = kindsOf(true);
+  const left = kindsOf(false);
+  return [
+    ...(shared.length > 0
+      ? [`Já com a parte ${say(shared, "of")} da nota.`]
+      : []),
+    ...(left.length > 0 ? [notShared(left, "neste preço")] : []),
+  ];
+}
+
+export const DISCOUNT_TOO_LARGE =
+  "O desconto é maior que a nota inteira. Confira o desconto.";
+
+// On the saved invoice, under its lines: where its freight, taxes and discount
+// went. null: it has none.
+export function sharedPhrase(
+  invoice: Parameters<typeof sumOf>[0] & { readonly total: string | null },
+): string | null {
+  const kinds = extrasOf(invoice).map(({ kind }) => kind);
+  if (kinds.length === 0) return null;
+  const sum = sumOf(invoice);
+  if (compare(sum, ZERO) < 0) return DISCOUNT_TOO_LARGE;
+  if (compare(sum, read(invoice.total!)) !== 0)
+    return `${notShared(kinds, "nos preços")} Confira a nota.`;
+  if (invoice.lines.every((one) => compare(netTotal(one), ZERO) === 0))
+    return `Tudo veio de graça, então ${say(kinds, "the")} não ${areMany(kinds) ? "entraram" : "entrou"} em nenhum preço.`;
+  return `${capital(say(kinds, "the"))} ${areMany(kinds) ? "foram divididos" : "foi dividido"} entre as linhas, pelo valor de cada uma.`;
+}
+
+// "Com frete e impostos: R$ 604,80 · R$ 302,40 cada caixa", under a line.
+export function costLine(
+  line: Pick<SavedLine, "cost" | "quantity">,
+  invoice: Parameters<typeof extrasOf>[0],
+  product: InvoiceProduct | undefined,
+): string | null {
+  if (line.cost === null) return null;
+  const cost = read(line.cost);
+  const each =
+    product && line.quantity !== null
+      ? ` · ${pricePhrase(product, divide(cost, read(line.quantity)))}`
+      : "";
+  const kinds = extrasOf(invoice).map(({ kind }) => kind);
+  return `Com ${say(kinds, "name")}: ${formatMoney(cost)}${each}`;
 }
 
 // ---------------------------------------------------------------------------

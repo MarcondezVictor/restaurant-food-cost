@@ -60,7 +60,7 @@ export function Extras({
     <Frame title="O que mais tem na nota?" back={back} screen="extras">
       <AnswerForm label="Pronto" onAnswer={answer}>
         <p className="text-muted">
-          Entram só na soma. Não mudam o preço dos insumos.
+          São divididos entre as linhas da nota, pelo valor de cada uma.
         </p>
         <MoneyField label="Frete" autoFocus {...field("freight")} />
         <MoneyField

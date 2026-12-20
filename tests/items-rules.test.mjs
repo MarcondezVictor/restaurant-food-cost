@@ -547,6 +547,7 @@ test("every case of docs/unit-cases.md has a test here", () => {
   const without = cases
     .map(([, id]) => id)
     .filter((id) => !tests.includes(`test("${id}. `));
-  // Adding up the places is done by the database: r23_stock_counts.test.sql.
-  assert.deepEqual(without, ["8f"]);
+  // Done by the database: sharing the freight in purchase_line_costs.test.sql,
+  // adding up the places in r23_stock_counts.test.sql.
+  assert.deepEqual(without, ["7l", "7m", "7n", "8f"]);
 });
