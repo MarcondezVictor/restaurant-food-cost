@@ -1,6 +1,14 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { ChoiceList } from "@/components/ui/ChoiceList";
 import { Field } from "@/components/ui/Field";
@@ -13,14 +21,21 @@ import { IDLE, ROLE_LABELS, type MemberRole } from "../types.ts";
 // while an invite is still sending stays when its result arrives (#28,
 // AGENTS.md 9.4). After a success, the fields are cleared only if they still
 // hold the invite that was just sent.
+//
+// The button is at the bottom of the screen, after the pending invites
+// (`children`), so it names the form it sends.
 export function InviteForm({
   companyId,
   roles,
+  children,
 }: {
   companyId: string;
   roles: MemberRole[];
+  children: React.ReactNode;
 }) {
   const [result, action, pending] = useActionState(createInvite, IDLE);
+  const form = useId();
+  const answer = useRef<HTMLDivElement>(null);
   const startRole: MemberRole = roles.includes("chef") ? "chef" : roles[0];
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<MemberRole>(startRole);
@@ -36,6 +51,12 @@ export function InviteForm({
       setRole(startRole);
     }
   }
+
+  // On a small screen the result could be behind the button.
+  useEffect(() => {
+    if (result.status !== "idle")
+      answer.current?.scrollIntoView({ block: "nearest" });
+  }, [result]);
 
   // Both `action` and `onSubmit` are on the form, on purpose:
   // - Without JavaScript (before hydration on a slow connection), `action`
@@ -60,44 +81,61 @@ export function InviteForm({
     error?.field === field ? error.message : undefined;
 
   return (
-    <form action={action} onSubmit={submit} className="flex flex-col gap-4">
-      <input type="hidden" name="companyId" value={companyId} />
-      <Field
-        label="E-mail da pessoa"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="off"
-        autoCapitalize="none"
-        required
-        placeholder="nome@restaurante.com.br"
-        value={email}
-        onChange={setEmail}
-        error={errorFor("email")}
-      />
-      <ChoiceList
-        label="Papel na equipe"
-        name="role"
-        options={roles.map((option) => ({
-          value: option,
-          label: ROLE_LABELS[option],
-        }))}
-        value={role}
-        onChange={(value) => setRole(value as MemberRole)}
-        error={errorFor("role")}
-      />
-      {/* useFormStatus does not see a transition, so the sending state comes
+    <>
+      <form
+        id={form}
+        action={action}
+        onSubmit={submit}
+        className="flex flex-col gap-4"
+      >
+        <input type="hidden" name="companyId" value={companyId} />
+        <Field
+          label="E-mail da pessoa"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          required
+          placeholder="nome@restaurante.com.br"
+          value={email}
+          onChange={setEmail}
+          error={errorFor("email")}
+        />
+        <ChoiceList
+          label="Papel na equipe"
+          name="role"
+          options={roles.map((option) => ({
+            value: option,
+            label: ROLE_LABELS[option],
+          }))}
+          value={role}
+          onChange={(value) => setRole(value as MemberRole)}
+          error={errorFor("role")}
+        />
+        <div ref={answer} className="empty:hidden">
+          {result.status === "ok" && (
+            <StatusLine tone="ok">{result.message}</StatusLine>
+          )}
+          {error && !error.field && (
+            <StatusLine tone="danger">{error.message}</StatusLine>
+          )}
+        </div>
+      </form>
+      {children}
+      <BottomBar>
+        {/* useFormStatus does not see a transition, so the sending state comes
           from useActionState; Button's tap gate covers the moment between
           the first tap and the re-render (one tap, one request). */}
-      <Button type="submit" loading={pending} loadingLabel="Criando convite…">
-        Criar convite
-      </Button>
-      {result.status === "ok" && (
-        <StatusLine tone="ok">{result.message}</StatusLine>
-      )}
-      {error && !error.field && (
-        <StatusLine tone="danger">{error.message}</StatusLine>
-      )}
-    </form>
+        <Button
+          type="submit"
+          form={form}
+          loading={pending}
+          loadingLabel="Criando convite…"
+        >
+          Criar convite
+        </Button>
+      </BottomBar>
+    </>
   );
 }

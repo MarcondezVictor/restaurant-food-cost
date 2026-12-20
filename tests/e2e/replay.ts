@@ -9,13 +9,18 @@ export type Captured = {
   body: string;
 };
 
-// Records the POST the screen sends to a server action while `act` runs.
+// Records the POST the screen sends to a server action while `act` runs. When
+// it sends more than one, `matches` says which one by its body.
 export async function capture(
   page: Page,
   act: () => Promise<unknown>,
+  matches: (body: string) => boolean = () => true,
 ): Promise<Captured> {
   const request = page.waitForRequest(
-    (r) => r.method() === "POST" && Boolean(r.headers()["next-action"]),
+    (r) =>
+      r.method() === "POST" &&
+      Boolean(r.headers()["next-action"]) &&
+      matches(r.postData() ?? ""),
   );
   await act();
   const sent = await request;
