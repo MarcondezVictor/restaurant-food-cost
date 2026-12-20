@@ -8,10 +8,10 @@ import { youAre } from "@/modules/core/rules";
 import { OpenCount } from "@/modules/inventory/components/OpenCount";
 import { getOpenCount } from "@/modules/inventory/queries";
 import { ItemsToDo } from "@/modules/items/components/ItemsToDo";
-import { getItems } from "@/modules/items/queries";
 import { PurchasesToDo } from "@/modules/purchases/components/PurchasesToDo";
 import { countToCheck } from "@/modules/purchases/queries";
 import { dayOf } from "@/modules/purchases/rules";
+import { getItemsWithGaps } from "@/modules/recipes/queries";
 
 // Home of a company: what to do now. The modules are in the tab bar
 // (layout.tsx), so the home does not repeat them.
@@ -31,7 +31,7 @@ export default async function CompanyHome({
     decideAccess(membership.role, "inventory.counts") === "allow";
   const [memberships, items, toCheck, openCount] = await Promise.all([
     getMyMemberships(user.id),
-    hasItems ? getItems(companyId) : null,
+    hasItems ? getItemsWithGaps(companyId) : null,
     hasPurchases ? countToCheck(companyId) : null,
     hasStock ? getOpenCount(companyId) : null,
   ]);

@@ -304,7 +304,11 @@ async function writeAnswer(
           ? `Este insumo já tem “${wanted.name}”. Atualize a tela e confira.`
           : nameInUse(await nameOfOther(companyId, wanted.name ?? "")),
       );
-    if (error?.message.includes("base unit cannot change"))
+    // 23503: a recipe keeps the unit of what goes in it, and of what it makes.
+    if (
+      error?.message.includes("base unit cannot change") ||
+      (error?.code === "23503" && "base_unit" in wanted)
+    )
       return failed(UNIT_LOCKED);
     // 23514: the recipe unit changed meanwhile, and the answer no longer fits.
     if (error && error.code !== "23514") return failed(CHANGE_FAILED);

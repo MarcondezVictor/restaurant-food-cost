@@ -22,7 +22,7 @@ import {
 import { saveWeights } from "../draft.ts";
 import type { StoredItem } from "../stored.ts";
 import { KIND_LABELS, packageSentences } from "../summary.ts";
-import type { AddPackageResult, ChangeResult } from "../types.ts";
+import type { AddPackageResult, ChangeResult, Undo } from "../types.ts";
 import { AnotherPackage, PACKAGE_STEPS } from "./AnotherPackage.tsx";
 import { AnswerScreen, BACK_TO_ITEM } from "./AnswerScreen.tsx";
 import { Frame, Opening, Sentences, useHydrated } from "./Frame.tsx";
@@ -48,6 +48,8 @@ export function ItemScreen({
   userId,
   item,
   packageNotes,
+  top,
+  noteAfter,
   children,
 }: {
   companyId: string;
@@ -55,8 +57,11 @@ export function ItemScreen({
   item: StoredItem;
   // What happens elsewhere if a package is taken out, by package.
   packageNotes: Record<string, string>;
-  // What other modules know about it, after the answers.
+  // What other modules know about it, before and after the answers.
+  top?: React.ReactNode;
   children?: React.ReactNode;
+  // What a saved answer changes elsewhere, said with "Salvo.".
+  noteAfter?: (change: Undo) => string | null;
 }) {
   const params = useSearchParams();
   const ready = useHydrated();
@@ -154,7 +159,19 @@ export function ItemScreen({
         message={message}
         onSave={(answer) =>
           save<ChangeResult>(
-            () => changeAnswer({ ...ids, target, seen, answer }),
+            async () => {
+              const saved = await changeAnswer({
+                ...ids,
+                target,
+                seen,
+                answer,
+              });
+              const note =
+                saved.status === "ok" && saved.undo && noteAfter?.(saved.undo);
+              return note
+                ? { ...saved, message: `${saved.message} ${note}` }
+                : saved;
+            },
             (saved) => {
               if (target === "perda") saveWeights(userId, item.id, null);
               const change = saved.status === "ok" ? saved.undo : undefined;
@@ -192,6 +209,7 @@ export function ItemScreen({
       screen="insumo"
       question={false}
     >
+      {top}
       {item.packages.length > 0 && (
         <Sentences sentences={packageSentences(item)} />
       )}

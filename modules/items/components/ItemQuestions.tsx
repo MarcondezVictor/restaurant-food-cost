@@ -354,7 +354,7 @@ function LossQuestion({ answers, go }: QuestionProps) {
       <p className="text-muted">
         {answers.kind === "purchased"
           ? "Casca, talo, osso, água do pacote."
-          : "O que evapora no fogo não conta aqui."}
+          : "O que evapora no fogo não conta aqui. Não conte a limpeza da peça: ela entra no rendimento."}
       </p>
       <OptionButtons
         options={[

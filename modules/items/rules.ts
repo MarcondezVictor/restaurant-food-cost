@@ -262,8 +262,17 @@ export function costInRecipe(itemId: string, data: CostData): Amount {
   return afterLoss(createCosts(data, "last").unit(itemId, []), item.loss);
 }
 
+// What one base unit costs, without the loss of the item itself.
+export function unitCost(
+  itemId: string,
+  data: CostData,
+  basis: CostBasis,
+): Amount {
+  return createCosts(data, basis).unit(itemId, []);
+}
+
 // What one base unit is worth on the shelf: weighted average all the way
 // down, without the loss of the item itself, which was not thrown away yet.
 export function costInStock(itemId: string, data: CostData): Amount {
-  return createCosts(data, "average").unit(itemId, []);
+  return unitCost(itemId, data, "average");
 }

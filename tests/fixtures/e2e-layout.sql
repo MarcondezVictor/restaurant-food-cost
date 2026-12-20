@@ -2,8 +2,10 @@
 -- postgres by tests/e2e/layout.spec.ts after e2e-l-dono signed in once (that
 -- creates the account through the e-mail code).
 --
---   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 14 items (more than
---   one screen), two of them with something missing, and one archived. One
+--   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 16 items (more than
+--   one screen), two of them with something missing, and one archived. Two are
+--   made in the house: a sauce with its yield in pots and an ingredient with a
+--   loss nobody knows, and portions cut from a piece. One
 --   supplier with three products, one of them by weight with no weight, and
 --   another one archived. One invoice for checking, with a price in doubt,
 --   freight and something that is not an item, and one cancelled.
@@ -58,6 +60,37 @@ begin
      'e2e00000-0000-4000-8000-000000000701', 'Caixa', 12, 'real',
      'e2e00000-0000-4000-8000-000000000712')
   on conflict (id) do nothing;
+
+  insert into public.items (id, company_id, name, kind, item_group, base_unit, unit_size_status, loss_percent, loss_status)
+  values
+    ('e2e00000-0000-4000-8000-000000000705', company,
+     'Molho especial da casa', 'prepared', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000706', company,
+     'Porção', 'prepared', 'food', 'un', 'missing', 0, 'informed')
+  on conflict (id) do nothing;
+  insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
+  values
+    ('e2e00000-0000-4000-8000-000000000713', company,
+     'e2e00000-0000-4000-8000-000000000705', 'Pote', 4000, 'real'),
+    ('e2e00000-0000-4000-8000-000000000714', company,
+     'e2e00000-0000-4000-8000-000000000705', 'Balde de tampa azul', 9000, 'real')
+  on conflict (id) do nothing;
+  insert into public.recipes (id, company_id, item_id, yield_quantity, yield_status, yield_package_id, base_unit)
+  values
+    ('e2e00000-0000-4000-8000-000000000761', company,
+     'e2e00000-0000-4000-8000-000000000705', 2, 'informed', 'e2e00000-0000-4000-8000-000000000713', 'g'),
+    ('e2e00000-0000-4000-8000-000000000762', company,
+     'e2e00000-0000-4000-8000-000000000706', 32, 'informed', null, 'un')
+  on conflict (id) do nothing;
+  insert into public.recipe_lines (company_id, recipe_id, item_id, base_unit, position, quantity, quantity_status, before_cleaning, is_piece)
+  select company, recipe_id, item_id, 'g', position, 5000, 'informed', is_piece, is_piece
+  from (
+    select 'e2e00000-0000-4000-8000-000000000761'::uuid, 'e2e00000-0000-4000-8000-000000000703'::uuid, 1, false
+    union all
+    select 'e2e00000-0000-4000-8000-000000000762', i.id, 1, true
+    from public.items i where i.company_id = company and i.name = 'Tempero 1'
+  ) as line (recipe_id, item_id, position, is_piece)
+  on conflict on constraint recipe_lines_item_key do nothing;
 
   insert into public.suppliers (id, company_id, name, archived_at)
   values

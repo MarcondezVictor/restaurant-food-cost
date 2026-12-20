@@ -49,7 +49,7 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 
 - **One answer, one update.** `changes.ts` says which columns each question fills. The update only finds the row while it still has the values the person saw, so nobody writes over a newer answer. The undo is the same update the other way round, with the same check.
 - **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
-- **The recipe unit** changes only while the item never had a package and no supplier ever sold it.
+- **The recipe unit** changes only while the item never had a package, no supplier ever sold it, and no count or recipe used it.
 - **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
 - **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken.
 - **A name with the quantity in it follows the quantity:** correct "Caixa de 20" to 24 and it becomes "Caixa de 24", in the same update and with one undo (`renamedBy`). Any other name stays, and so does this one when the new name is taken; the message says why. A package that holds it keeps its own name ("Fardo de 2 caixas de 20").
@@ -66,7 +66,7 @@ Why the model is like this: ADR 0002 and ADR 0012. Columns and limits: `supabase
 Rules that later code must know:
 
 - **Unknown is empty and `missing`.** "No loss" is 0, not empty. The size of one unit exists only for items in `un`; inserting one needs `unit_size_status` (`missing` when nobody knows).
-- **The base unit is locked by the first package**, even an archived one, and by the first supplier that sells the item (R12). Other tables that store quantities without a package (purchases, counts, recipes) must add their own lock.
+- **The base unit is locked by the first package**, even an archived one, and by the first supplier that sells the item (R12). Counts and recipes store quantities without a package and have their own lock. Any other table that does it must add one.
 - **One active name** per company, and per item for packages, ignoring capital letters and spaces at the ends. Restoring fails while the name is taken.
 - **Archived is not broken.** An archived package still counts where it is already used; it is only not offered for new use.
 
@@ -98,13 +98,13 @@ A new package, a change of what is inside a package, and a change of the base un
 - **Nothing is rounded on the way.** Values are exact fractions; `toDecimal()` rounds to show (2) or to store (6).
 - **A result has a value and a status, or no value and `missing`.** Impossible values (loss of 100%, yield of 0) count as unknown.
 - **A purchase is its net line total and its quantity in base units**, not a price per package. The purchase lines (R13) should store both.
-- **A loop throws `CycleError`** with the ids in it, in recipes and in packages. An action that saves a recipe must catch it and say where the loop is.
+- **A loop throws `CycleError`** with the ids in it, in recipes and in packages. The database refuses a loop before it is saved, and `modules/recipes/actions.ts` says where it is.
 - **The average uses the purchases it receives.** Which period, and the stock at its start, are decided in R24.
 
 ## 5. In and out of this stage
 
 In: tables, access, seed, cost rules, list, setup wizard, changing a saved item, archived items.
-Out: suppliers (`modules/suppliers`), prices (E2), preparation recipes (R19).
+Out: suppliers (`modules/suppliers`), prices (E2), preparation recipes (`modules/recipes`, shown on top of the ingredient through `ItemScreen`'s `top`).
 
 ## 6. Stories
 

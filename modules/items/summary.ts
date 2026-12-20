@@ -11,7 +11,13 @@ import {
   nounOf,
   oneOf,
 } from "./text.ts";
-import type { BaseUnit, ItemGroup, ItemKind, MeasureUnit } from "./types.ts";
+import type {
+  BaseUnit,
+  ItemGroup,
+  ItemKind,
+  LinkedItem,
+  MeasureUnit,
+} from "./types.ts";
 import {
   toNewItem,
   type Answers,
@@ -101,6 +107,35 @@ export function quantityPhrase(
   return noun
     ? `${noun.many} ${noun.plural} ${many} em ${one}`
     : `Dentro de ${one}, qual a quantidade de “${inner}”`;
+}
+
+// The first package with no answer on the way down to the base unit, and the
+// question that answers it. null: the size is known, or the package is gone.
+export function missingInside(
+  item: Pick<LinkedItem, "packages" | "baseUnit">,
+  packageId: string,
+  kind: ItemKind,
+): { sentence: string; packageId: string } | null {
+  let id: string | null = packageId;
+  while (id !== null) {
+    const one = item.packages.find((other) => other.id === id);
+    if (!one) return null;
+    if (one.quantity.value === null) {
+      const inner = item.packages.find((other) => other.id === one.ofPackageId);
+      const phrase = quantityPhrase(
+        one.name,
+        inner?.name ?? null,
+        item.baseUnit,
+        kind,
+      );
+      return {
+        sentence: `Falta saber${inner && !nounOf(inner.name) ? ":" : ""} ${lowerFirst(phrase)}.`,
+        packageId: one.id,
+      };
+    }
+    id = one.ofPackageId;
+  }
+  return null;
 }
 
 // Where to find the number. `saved`: the item cannot go back to "Solto".

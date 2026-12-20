@@ -147,6 +147,7 @@ const NOUNS: readonly Noun[] = [
   { name: "Lata", plural: "latas", many: "Quantas" },
   { name: "Pote", plural: "potes", many: "Quantos" },
   { name: "Balde", plural: "baldes", many: "Quantos" },
+  { name: "Concha", plural: "conchas", many: "Quantas" },
 ];
 
 // The options of the package questions, by kind of item.

@@ -85,8 +85,12 @@ export type ListedItem = {
   readonly name: string;
   // "Comprado · conta em bandeja"
   readonly line: string;
-  // "a perda", with the question that answers it.
-  readonly missing: readonly { target: string; label: string }[];
+  readonly kind: ItemKind;
+  // "a perda", with the question that answers it: one of the screen of the
+  // item, or a screen under it ("/receita").
+  readonly missing: readonly ((
+    { readonly target: string } | { readonly path: string }
+  ) & { readonly label: string })[];
 };
 
 // An item as the modules that point to it need it: active or archived, with
@@ -94,8 +98,10 @@ export type ListedItem = {
 export type LinkedItem = {
   readonly id: string;
   readonly name: string;
+  readonly kind: ItemKind;
   readonly archived: boolean;
   readonly baseUnit: BaseUnit;
+  readonly loss: Input;
   // How the size of one unit was given; null when it is not known.
   readonly unitSizeUnit: "g" | "ml" | null;
   readonly unitSize: Item["unitSize"];

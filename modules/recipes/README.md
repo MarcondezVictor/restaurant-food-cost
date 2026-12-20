@@ -1,6 +1,6 @@
 # Recipes: what the house makes
 
-Owner: repository owner. No route yet: the screens come in the next PR of #90, inside the ingredient. Dish recipes are E3.
+Owner: repository owner. Routes: `/empresa/[companyId]/insumos/[itemId]/receita` and `…/receita/insumo-novo`, plus the recipe on top of the screen of the ingredient. They open for who opens the ingredients (`items.list`). Dish recipes are E3.
 
 ## 1. Goal
 
@@ -39,14 +39,27 @@ Rules that later code must know:
 
 - **The version** is the one that was on the screen, or null when there was no recipe. If someone else changed or started it first, the answer is `conflict` and nothing is written. After `corrected`, the version is the one that was sent plus 1.
 - **Undo** is the recipe from before, saved by the same function with the version of now. It is refused, like any other change, if it would close a loop.
-- **`before_cleaning` and `is_piece` left out** keep what the line has. A screen sends them only when it asked the person.
-- **Loops** are refused by a trigger (`recipe_lines_no_cycle`), with one lock per company, so two people cannot close one together.
+- **`before_cleaning` and `is_piece` go in every save,** for every line: `toRows()` writes both. Left out, `save_recipe` keeps what a line has, but a line that comes back after it was taken out would be a new one, weighed after cleaning: the portion would cost more and the piece would not be a piece.
+- **The undo always sends both, as they were,** with the rest of the recipe from before.
+- **No quantity is not "Não sei".** `save_recipe` takes a line with no quantity as `missing`. The app does not let one through: `readChange()` refuses a quantity that was not said.
+- **Loops** are refused by a trigger (`recipe_lines_no_cycle`), with one lock per company, so two people cannot close one together. The action then looks for the way between the two and says the names.
+- **The action changes one answer.** The screen sends the answer and the version it saw; the action puts it in the stored recipe and saves the whole.
 
 ## 5. Cost
 
 `toRecipe()` turns a stored recipe into what `modules/items/rules.ts` calculates with. Recipes use the last purchase; the weighted average in the stock is R24.
 
-## 6. In and out of this stage
+## 6. Screens
 
-In: tables, access, cost, seed. Next: the screens (#90).
+- **On the ingredient:** the cost of one kilo, litre or unit, what it was calculated from, each gap with a link to where it is answered, and what goes in. Something bought or made in the house also shows where it goes ("Entra em").
+- **`/receita`:** one question at a time, kept in the address (`?passo=`). "Misturo ingredientes" goes to the list, how much of each one and the yield. "Corto ou porciono uma peça" goes to the piece and then asks the piece and the portions together.
+- **In the list and on the home,** something made in the house with no recipe or no yield is marked "Falta" (`getItemsWithGaps()`), and the mark leads to the answer.
+- **Every answer is saved at once,** with an undo. Closed halfway, the recipe is there with no cost.
+- **How it was weighed** ("Já limpo" or "Antes de limpar") is asked only for something bought with a loss, or with a loss nobody knows.
+- **A package that changes size** changes a yield that was said in it. The message says from how much to how much.
+- **Archived,** an ingredient stays in the recipe with its last price, and is not offered again.
+
+## 7. In and out of this stage
+
+In: tables, access, cost, seed, screens.
 Out: dish recipes (E3), stock value (R24), costs of a closed count (#70), yield tests (#77), taking ingredients out of the stock when something is made.

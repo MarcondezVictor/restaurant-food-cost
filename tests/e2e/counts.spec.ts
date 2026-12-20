@@ -792,7 +792,9 @@ test("C-13. A package corrected after it was counted changes the count only when
 
 test("C-14. A counted ingredient keeps its recipe unit, and the screen says why", async () => {
   await page.goto(`${HOME}/insumos/${row("1002")}?passo=receita`);
-  await has("Esse insumo já tem ou já teve embalagem, fornecedor ou contagem");
+  await has(
+    "Esse insumo já tem ou já teve embalagem, fornecedor, contagem ou receita",
+  );
   await page.goto(MILK);
   await asks("Leite");
 });

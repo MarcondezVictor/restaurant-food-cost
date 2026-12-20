@@ -78,7 +78,11 @@ export function ItemList({
                 end={
                   first && (
                     <Link
-                      href={`${href}?passo=${first.target}${from && `&${from}`}`}
+                      href={
+                        "path" in first
+                          ? `${href}${first.path}`
+                          : `${href}?passo=${first.target}${from && `&${from}`}`
+                      }
                       className="relative z-10 -my-1.5 inline-flex min-h-14 items-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg"
                     >
                       <StatusBadge status="missing" />

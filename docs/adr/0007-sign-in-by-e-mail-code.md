@@ -20,5 +20,5 @@ Sign-in is a 6-digit code sent by e-mail through Supabase Auth, with no password
 
 - No password to store, reset or leak, and the session opens in the same browser that asked for the code.
 - Every sign-in depends on e-mail delivery. Production needs its own SMTP with a domain, SPF and DKIM, because the default Supabase sender only reaches the project team. That is the job of the production issue (#9).
-- Auth rate limits apply to codes (`sign_in_sign_ups`, 30 per 5 minutes per IP locally). A user who asks too often gets a Portuguese message to wait a minute.
+- Auth rate limits apply to codes (`sign_in_sign_ups`, per IP; the number for the local Supabase is in `supabase/config.toml`). A user who asks too often gets a Portuguese message to wait a minute.
 - Open sign-up creates empty accounts. They see "Você ainda não tem acesso" and nothing else; RLS keeps them out of every company. Whether production keeps sign-up open is a question for #9.
