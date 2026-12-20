@@ -35,6 +35,8 @@ Build order: E0, E1, E2, E4, D1, E3. Actual food cost (E4) needs counts and hous
 
 **MVP gate (end of E4):** close one real month of actual food cost without opening the spreadsheet.
 
+**What the MVP shows (cost control practice):** the food cost consumed and sold, for food and beverage, and the usage of each ingredient between two counts, sorted by money. A percentage says that something is wrong; the list of ingredients says what. Issues #69 to #73 come before the stock value (R24) and the food cost (R25); #74 and #75 right after the gate.
+
 ## Tabs
 
 The bar has at most five. A tab appears only with its first screen.
