@@ -3,7 +3,11 @@ import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
 import { isUuid } from "@/modules/core/rules";
 import { CountScreen } from "@/modules/inventory/components/CountScreen";
-import { getCountData } from "@/modules/inventory/queries";
+import {
+  askStockValue,
+  getCount,
+  getCountData,
+} from "@/modules/inventory/queries";
 import { dayOf } from "@/modules/purchases/rules";
 
 export default async function CountPage({
@@ -15,8 +19,8 @@ export default async function CountPage({
   const access = await requireModule("inventory.counts", companyId);
   if (!access.allowed) return <WrongRolePage companyId={companyId} />;
 
-  const data = isUuid(countId) ? await getCountData(companyId, countId) : null;
-  if (!data)
+  const count = isUuid(countId) ? await getCount(companyId, countId) : null;
+  if (!count)
     return (
       <Screen
         title="Contagem não encontrada"
@@ -26,12 +30,16 @@ export default async function CountPage({
       </Screen>
     );
 
+  // Asked for now and not waited for: the count opens before it is ready.
+  const value = askStockValue(companyId, count);
+  const data = await getCountData(companyId, count);
   return (
     <CountScreen
       companyId={companyId}
       userId={access.user.id}
       today={dayOf(new Date())}
       data={data}
+      value={value}
     />
   );
 }

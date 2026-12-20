@@ -4,7 +4,7 @@ Owner: repository owner. Route: `/empresa/[companyId]/estoque`. Registry id: `in
 
 ## 1. Goal
 
-The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). What a closed count is worth is calculated by the database (section 5), with no screen yet.
+The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). What a closed count is worth is calculated by the database (section 5) and shown on the count.
 
 ## 2. Who uses it and what they do
 
@@ -60,6 +60,8 @@ ADR 0012, rules 5, 6 and 9. Migration: `supabase/migrations/20261227000000_r24_s
 - **Read the total from `stock_count_value_totals`,** never by adding up a list: the API cuts it at 1,000 rows.
 - **`value` is empty when something in it has no value.** `known_value` is the sum of the rest, and is shown only in a sentence that says what is out of it.
 - **An item with no group** that is worth something, or has no value, makes food and beverage at most `simulated`. The total of the stock has every group in it, so it does not change.
+- **Nothing waits for it.** With years of invoices it takes seconds. `askStockValue()` asks for the total and for the list at the same time, and the page sends the count without waiting for either.
+- **Each reason leads to its answer** (`pathOf()` and `whyPhrase()` in `value.ts`). A guessed size is never offered as a question: the count keeps the size it was saved with, so what ends that estimate is correcting the count line.
 - **The rule is only here.** `modules/items/rules.ts` calculates recipes at the last purchase, and no average.
 
 ## 6. Saving
@@ -85,6 +87,7 @@ ADR 0012, rules 5, 6 and 9. Migration: `supabase/migrations/20261227000000_r24_s
 - **The whole count is one page** (`CountScreen`), with every place already loaded: walking between places and counting need no internet. Opening the page, creating a place and closing do.
 - **The draft** (`storage.ts`) is on the phone, one per person, company and count, written at every answer. It is sent when a place is done, on the way back to the places and before closing. An answer leaves the phone only when the server says that it was saved.
 - **What a place shows** comes from `groupsOf()` in `counting.ts`: what is saved, with the draft over it. It is the same list that closing writes down.
+- **What it is worth** (`StockTotalCard`, and `?passo=valor` for each item) is only on a closed count. What has no value or is an estimate comes first, and an answer given in the count goes back to that list.
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
 

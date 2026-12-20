@@ -4,15 +4,22 @@
 import type { DataStatus } from "@/lib/data-status";
 import { createClient } from "@/lib/supabase/server";
 import { getLinkedItems } from "@/modules/items/queries";
+import type { ItemGroup } from "@/modules/items/types";
+import { getOpenAnswers } from "@/modules/purchases/queries";
 import { toFraction } from "../items/fraction.ts";
 import { plain } from "../purchases/rules.ts";
 import type {
   CountData,
+  ItemValue,
   ListedCount,
   SavedLine,
   StockCount,
   StockPlace,
+  StockTotal,
+  StockValue,
+  ValueReason,
 } from "./types.ts";
+import { pathOf } from "./value.ts";
 
 const PAGE = 30;
 const number = (value: number) => plain(toFraction(value)!);
@@ -325,10 +332,9 @@ async function getPlaceItems(
 
 export async function getCountData(
   companyId: string,
-  countId: string,
-): Promise<CountData | null> {
-  const count = await getCount(companyId, countId);
-  if (!count) return null;
+  count: StockCount,
+): Promise<CountData> {
+  const countId = count.id;
   const [lines, places, placeItems, items, last, totals] = await Promise.all([
     getLines(companyId, countId),
     getPlaces(companyId),
@@ -366,4 +372,152 @@ export async function isCounted(
     .eq("item_id", itemId);
   check("counted item", error);
   return (count ?? 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
+// What a closed count is worth (README, section 5)
+// ---------------------------------------------------------------------------
+
+// With years of invoices it takes seconds, so nothing waits for it: not the
+// count, and neither of the two for the other. null: it has no value, because
+// it is open or cancelled.
+export function askStockValue(
+  companyId: string,
+  count: StockCount,
+): StockValue | null {
+  if (!count.finished || count.cancelled) return null;
+  const orNull = <T>(call: Promise<T>) =>
+    call.catch((error: unknown) => {
+      console.error(error);
+      return null;
+    });
+  return {
+    id: crypto.randomUUID(),
+    total: orNull(getStockTotal(companyId, count.id)),
+    items: orNull(getItemValues(companyId, count)),
+  };
+}
+
+type TotalRow = {
+  is_total: boolean;
+  item_group: ItemGroup | null;
+  value: string | null;
+  value_status: DataStatus;
+  known_value: string;
+  not_counted: number;
+  no_value: number;
+  estimated: number;
+};
+
+async function getStockTotal(
+  companyId: string,
+  countId: string,
+): Promise<StockTotal | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("stock_count_value_totals", {
+      company_id: companyId,
+      count_id: countId,
+    })
+    .select(
+      "is_total, item_group, value::text, value_status, known_value::text, not_counted, no_value, estimated",
+    )
+    .returns<TotalRow[]>();
+  check("stock value", error);
+  const rows = (data as TotalRow[] | null) ?? [];
+  const total = rows.find((one) => one.is_total);
+  return total
+    ? {
+        value: total.value,
+        status: total.value_status,
+        known: total.known_value,
+        notCounted: total.not_counted,
+        noValue: total.no_value,
+        estimated: total.estimated,
+        groups: rows
+          .filter((one) => !one.is_total)
+          .map((one) => ({
+            group: one.item_group,
+            value: one.value,
+            status: one.value_status,
+          })),
+      }
+    : null;
+}
+
+type ValueRow = {
+  item_id: string;
+  item_group: ItemGroup | null;
+  base_quantity: string | null;
+  unit_cost: string | null;
+  unit_cost_status: DataStatus;
+  value: string | null;
+  value_status: DataStatus;
+  reason: ValueReason | null;
+  reason_item_id: string | null;
+};
+
+// What the API returns at most in one list (supabase/config.toml).
+const MAX_ROWS = 1000;
+
+async function getItemValues(
+  companyId: string,
+  count: StockCount,
+): Promise<ItemValue[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("stock_count_values", { company_id: companyId, count_id: count.id })
+    .select(
+      "item_id, item_group, base_quantity::text, unit_cost::text, unit_cost_status, value::text, value_status, reason, reason_item_id",
+    )
+    .returns<ValueRow[]>();
+  check("stock values", error);
+  const rows = (data as ValueRow[] | null) ?? [];
+  // Cut here, an item would disappear from the list.
+  if (rows.length >= MAX_ROWS) throw new Error("too many stock values");
+
+  const asksInvoices = rows.some(
+    ({ reason }) => reason === "purchase_size" || reason === "in_doubt",
+  );
+  const [items, open] = await Promise.all([
+    getLinkedItems(companyId, [
+      ...new Set(rows.flatMap((one) => one.reason_item_id ?? [])),
+    ]),
+    asksInvoices ? getOpenAnswers(companyId, count.date) : null,
+  ]);
+  const byId = new Map(items.map((one) => [one.id, one]));
+  return rows.map((row) => {
+    const { reason, reason_item_id: reasonId } = row;
+    const item = reasonId === null ? undefined : byId.get(reasonId);
+    const ofCount =
+      reason === "not_counted" ||
+      reason === "count_size" ||
+      // With a guess in the cost, the cost is itself an estimate.
+      (reason === "guess" && row.unit_cost_status !== "simulated");
+    const size =
+      (reason === "purchase_size" && item && open?.sizes.get(item.id)) || null;
+    return {
+      itemId: row.item_id,
+      group: row.item_group,
+      quantity: row.base_quantity,
+      unitCost: row.unit_cost,
+      value: row.value,
+      status: row.value_status,
+      why:
+        reason && item
+          ? {
+              reason,
+              ofCount,
+              item: { id: item.id, name: item.name, kind: item.kind },
+              size: size?.sentence ?? null,
+              path: ofCount
+                ? null
+                : pathOf(`/empresa/${companyId}`, reason, item.id, {
+                    step: size?.step ?? null,
+                    invoice: open?.doubts.get(item.id) ?? null,
+                  }),
+            }
+          : null,
+    };
+  });
 }
