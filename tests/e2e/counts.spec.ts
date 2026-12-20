@@ -906,3 +906,167 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
   await signedOut.dispose();
   expect(all()).toEqual(before);
 });
+
+// --- value ------------------------------------------------------------------
+
+// One count with one of each: complete, not counted, no invoice, no recipe, a
+// purchase with no size, one in doubt, a guessed package and more than was
+// bought.
+function makeStock(): string {
+  const count = row("2000");
+  const item = (end: number) => row(String(1000 + end));
+  query(`
+    begin;
+    update public.stock_counts set cancelled_at = now()
+      where company_id = '${C}' and cancelled_at is null;
+    -- Closing would write empty lines in every place.
+    update public.stock_places set archived_at = now()
+      where company_id = '${C}' and archived_at is null;
+    update public.items set archived_at = now()
+      where id in ('${item(7)}', '${item(8)}');
+    update public.item_packages set quantity = null, quantity_status = 'missing'
+      where id = '${row("1103")}';
+    insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
+      values ('${row("2105")}', '${C}', '${item(5)}', 'Pote', 500, 'simulated');
+    insert into public.suppliers (id, company_id, name)
+      values ('${row("2001")}', '${C}', 'Atacado Exemplo');
+    insert into public.supplier_items (id, company_id, supplier_id, item_id, package_id, loose_unit)
+    values
+      ('${row("2201")}', '${C}', '${row("2001")}', '${item(1)}', null, 'un'),
+      ('${row("2203")}', '${C}', '${row("2001")}', '${item(3)}', '${row("1103")}', null),
+      ('${row("2204")}', '${C}', '${row("2001")}', '${item(4)}', '${row("1104")}', null),
+      ('${row("2205")}', '${C}', '${row("2001")}', '${item(5)}', null, 'g'),
+      ('${row("2209")}', '${C}', '${row("2001")}', '${item(9)}', null, 'g'),
+      ('${row("2210")}', '${C}', '${row("2001")}', '${item(10)}', null, 'un');
+    insert into public.purchases (id, company_id, supplier_id, invoice_date, total, state)
+    values
+      ('${row("2301")}', '${C}', '${row("2001")}', current_date - 10, 456, 'checked'),
+      ('${row("2302")}', '${C}', '${row("2001")}', current_date - 9, 10, 'to_check');
+    insert into public.purchase_lines
+      (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value, in_doubt)
+    values
+      ('${C}', '${row("2301")}', '${row("2001")}', 1, '${row("2203")}', 2, 36, false),
+      ('${C}', '${row("2301")}', '${row("2001")}', 2, '${row("2204")}', 40, 160, false),
+      ('${C}', '${row("2301")}', '${row("2001")}', 3, '${row("2205")}', 5000, 210, false),
+      ('${C}', '${row("2301")}', '${row("2001")}', 4, '${row("2209")}', 1000, 50, false),
+      ('${C}', '${row("2302")}', '${row("2001")}', 1, '${row("2201")}', 10, 10, true);
+    insert into public.stock_counts (id, company_id, count_date)
+      values ('${count}', '${C}', current_date - 5);
+    insert into public.stock_count_lines (id, company_id, count_id, item_id)
+      select ('e2e00000-0000-4000-8000-0000000024' || lpad(n::text, 2, '0'))::uuid, '${C}', '${count}',
+        ('e2e00000-0000-4000-8000-0000000010' || lpad(n::text, 2, '0'))::uuid
+      from unnest(array[1, 2, 3, 4, 5, 6, 9, 10]) as n;
+    insert into public.stock_count_amounts (company_id, line_id, item_id, package_id, quantity)
+    values
+      ('${C}', '${row("2401")}', '${item(1)}', null, 5),
+      ('${C}', '${row("2403")}', '${item(3)}', null, 2500),
+      ('${C}', '${row("2404")}', '${item(4)}', '${row("1104")}', 10),
+      ('${C}', '${row("2405")}', '${item(5)}', '${row("2105")}', 2),
+      ('${C}', '${row("2406")}', '${item(6)}', null, 1000),
+      ('${C}', '${row("2409")}', '${item(9)}', null, 2000),
+      ('${C}', '${row("2410")}', '${item(10)}', null, 48);
+    update public.stock_counts set finished_at = now() where id = '${count}';
+    commit;`);
+  expect(
+    query(
+      `select finished_at is not null from public.stock_counts where id = '${count}'`,
+    ),
+  ).toEqual(["t"]);
+  return `${STOCK}/${count}`;
+}
+
+test("C-16. What a closed count is worth: 2 taps, what is missing, and answering it", async () => {
+  const address = makeStock();
+  const worth = (name: string) =>
+    rows("Valor por insumo").filter({ hasText: name }).first();
+
+  await page.goto(HOME);
+  startCounting();
+  await tap(tabBar(page).getByRole("link", { name: "Estoque" }));
+  await tap(rows("Contagens").first().getByRole("link"));
+  await has(
+    "1 insumo não foi contado e 4 ainda estão sem valor. Sem eles, o estoque soma R$ 182,00, uma parte estimada.",
+  );
+  expect(count).toEqual({ taps: 2, fields: 0, next: 0 });
+  await expect(page).toHaveURL(address);
+  await expectNoSideScroll(page, "value");
+
+  await button("Ver por insumo").click();
+  await asks("Valor por insumo");
+  await expect(rows("Valor por insumo")).toHaveCount(8);
+  await expect(rows("Valor por insumo").last()).toContainText("Leite");
+  await expect(worth("Leite")).toContainText("10 L × R$ 4,00 por litro");
+  await expect(worth("Leite")).toContainText("R$ 40,00");
+  await expect(worth("Cogumelo")).toContainText("Não foi contado.");
+  await expect(worth("Refrigerante")).toContainText("Falta uma nota.");
+  await expect(worth("Molho branco")).toContainText("Falta a receita.");
+  await expect(worth("Queijo")).toContainText(
+    "Estimado: tem mais do que entrou. Falta lançar uma nota?",
+  );
+  // A new size does not change what was counted with the guess.
+  await expect(worth("Manteiga")).toContainText(
+    "Estimado: a quantidade contada é um chute. Toque para corrigir a contagem.",
+  );
+  await expect(worth("Manteiga")).not.toContainText("responder");
+  await expectNoSideScroll(page, "value by item");
+
+  // The doubt opens the invoice, at its question.
+  await worth("Banana").getByRole("link").click();
+  await expect(page).toHaveURL(
+    `${HOME}/compras/lancar/${row("2001")}/${row("2302")}?passo=conferir`,
+  );
+  await page.goBack();
+
+  // The size that is missing opens its question, and the value is there.
+  await worth("Farinha").getByRole("link").click();
+  await asks("Quanto vem em 1 saco?");
+  await page.getByRole("textbox").fill("5");
+  await button("Continuar").click();
+  await asks("Farinha");
+  await page.goto(`${address}?passo=valor`);
+  await expect(worth("Farinha")).toContainText("R$ 9,00");
+
+  // What is of the count is answered in it, and comes back to the list.
+  await worth("Cogumelo").getByRole("button").click();
+  await asks("Quanto tem de cogumelo?");
+  await button("Acabou").click();
+  await asks("Valor por insumo");
+  await expect(worth("Cogumelo")).toContainText("Acabou");
+  await worth("Manteiga").getByRole("button").click();
+  await field("Potes fechados").fill("");
+  await field("Aberto ou solto").fill("1000");
+  await button("Salvar").click();
+  await asks("Valor por insumo");
+  await expect(worth("Manteiga")).toContainText("1 kg × R$ 42,00 por quilo");
+  await expect(worth("Manteiga")).not.toContainText("Estimado");
+
+  // The rest answered, only the cheese is an estimate.
+  query(`
+    begin;
+    update public.purchase_lines set in_doubt = false where purchase_id = '${row("2302")}';
+    update public.purchases set state = 'checked' where id = '${row("2302")}';
+    insert into public.purchases (id, company_id, supplier_id, invoice_date, total, state)
+      values ('${row("2303")}', '${C}', '${row("2001")}', current_date - 8, 96, 'checked');
+    insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
+      values ('${C}', '${row("2303")}', '${row("2001")}', 1, '${row("2210")}', 48, 96);
+    update public.stock_count_amounts set quantity = 0 where line_id = '${row("2406")}';
+    commit;`);
+  await page.goto(address);
+  // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
+  await has("R$ 292,00");
+  await has("Estimado: o valor de 1 insumo não é certo.");
+  const groups = page
+    .getByRole("list", { name: "Valor por grupo" })
+    .getByRole("listitem");
+  await expect(groups).toHaveCount(2);
+  await expect(groups.first()).toContainText("Comida");
+  await expect(groups.first()).toContainText("R$ 196,00");
+  await expect(groups.last()).toContainText("R$ 96,00");
+
+  // Cancelled, it has no value.
+  await button("Cancelar contagem").click();
+  await expectMessage(page, "Contagem cancelada.");
+  await page.goto(address);
+  await has("Esta contagem está cancelada.");
+  await expect(page.getByText("Valor do estoque")).toHaveCount(0);
+});

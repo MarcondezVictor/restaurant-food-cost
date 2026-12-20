@@ -1,5 +1,11 @@
 import type { DataStatus } from "../../lib/data-status.ts";
-import type { BaseUnit, Input, LinkedItem } from "../items/types.ts";
+import type {
+  BaseUnit,
+  Input,
+  ItemGroup,
+  ItemKind,
+  LinkedItem,
+} from "../items/types.ts";
 
 // What was typed for one item in one place, as save_count_lines() takes it:
 // package id → closed packages, and LOOSE → what is open or loose, in the base
@@ -119,3 +125,75 @@ export type SaveCountResult =
       lines: SavedLine[];
     }
   | { status: "error"; message: string };
+
+// ---------------------------------------------------------------------------
+// What a closed count is worth
+// ---------------------------------------------------------------------------
+
+// public.stock_value_reason
+export type ValueReason =
+  | "not_counted"
+  | "count_size"
+  | "purchase_size"
+  | "in_doubt"
+  | "no_purchase"
+  | "no_recipe"
+  | "no_yield"
+  | "yield_size"
+  | "recipe_quantity"
+  | "loss"
+  | "more_than_bought"
+  | "later_price"
+  | "guess";
+
+// null: the items with no group.
+export type GroupValue = {
+  readonly group: ItemGroup | null;
+  // null: something in it has no value.
+  readonly value: string | null;
+  readonly status: DataStatus;
+};
+
+export type StockTotal = {
+  readonly value: string | null;
+  readonly status: DataStatus;
+  // What could be added up. Shown only with what is out of it.
+  readonly known: string;
+  readonly notCounted: number;
+  readonly noValue: number;
+  readonly estimated: number;
+  readonly groups: readonly GroupValue[];
+};
+
+// Why a value is an estimate or is not there, and who has the answer.
+export type ValueWhy = {
+  readonly reason: ValueReason;
+  // It is the count line, not the cost: it is answered in the count.
+  readonly ofCount: boolean;
+  // For a sauce, it may be the milk inside of it.
+  readonly item: { id: string; name: string; kind: ItemKind };
+  // "Falta saber quanto vem em 1 garrafa."
+  readonly size: string | null;
+  // Where it is answered. null: in the count.
+  readonly path: string | null;
+};
+
+export type ItemValue = {
+  readonly itemId: string;
+  readonly group: ItemGroup | null;
+  readonly quantity: string | null;
+  // Of one base unit.
+  readonly unitCost: string | null;
+  readonly value: string | null;
+  readonly status: DataStatus;
+  readonly why: ValueWhy | null;
+};
+
+// Both are asked for at the same time, and none waits for the other. null: it
+// could not be calculated now.
+export type StockValue = {
+  // Another one at each reading, so an old value never stays on the screen.
+  readonly id: string;
+  readonly total: Promise<StockTotal | null>;
+  readonly items: Promise<readonly ItemValue[] | null>;
+};

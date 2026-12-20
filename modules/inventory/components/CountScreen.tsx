@@ -51,6 +51,7 @@ import type {
   CountData,
   CountDraft,
   SavedLine,
+  StockValue,
 } from "../types.ts";
 import { Amount } from "./Amount.tsx";
 import { ArrangePlaces } from "./ArrangePlaces.tsx";
@@ -62,6 +63,8 @@ import { LeftOpen } from "./LeftOpen.tsx";
 import { PlaceList } from "./PlaceList.tsx";
 import { PlaceName } from "./PlaceName.tsx";
 import { Places } from "./Places.tsx";
+import { StockTotalCard } from "./StockTotalCard.tsx";
+import { StockValues } from "./StockValues.tsx";
 import { useCancelCount, useChange } from "./useChange.ts";
 
 const OFFLINE =
@@ -73,6 +76,8 @@ type Props = {
   userId: string;
   today: string;
   data: CountData;
+  // null: open or cancelled, it has no value.
+  value: StockValue | null;
 };
 
 const stepOf = (itemId: string, placeId: string | null) =>
@@ -81,6 +86,8 @@ const COUNT_STEP = /^contar-([0-9a-f-]{36})-([0-9a-f-]{36}|sem)$/;
 const PLACE_STEP = /^lugar-([0-9a-f-]{36}|sem)$/;
 const NAME_STEP = /^nome-([0-9a-f-]{36})$/;
 const ITEM_STEP = /^item-([0-9a-f-]{36})$/;
+// What each item is worth. A correction opened from there goes back to it.
+const VALUE_STEP = "valor";
 const toPlaceId = (part: string) => (part === "sem" ? null : part);
 
 export function CountScreen(props: Props) {
@@ -94,7 +101,7 @@ export function CountScreen(props: Props) {
   return <Editor key={props.data.count.id} {...props} />;
 }
 
-function Editor({ companyId, userId, today, data }: Props) {
+function Editor({ companyId, userId, today, data, value }: Props) {
   const { count, places, items } = data;
   const countId = count.id;
   const listPath = `/empresa/${companyId}/estoque`;
@@ -137,8 +144,12 @@ function Editor({ companyId, userId, today, data }: Props) {
       address(step) + (from ? `&de=${from}` : ""),
     );
   // An answered question leaves the history of the browser. null: the start.
-  const close = (to: string | null = null) =>
-    window.history.replaceState(null, "", address(to));
+  const close = (to: string | null = null, from?: string | null) =>
+    window.history.replaceState(
+      null,
+      "",
+      address(to) + (from ? `&de=${from}` : ""),
+    );
   const wanted = params.get("passo") ?? "";
   const from = params.get("de");
 
@@ -241,7 +252,7 @@ function Editor({ companyId, userId, today, data }: Props) {
     if (!count.finished) return goOn(next, item.id, placeId);
 
     // A closed count is corrected one answer at a time.
-    close();
+    close(from === VALUE_STEP ? VALUE_STEP : null);
     if (isSameAnswer(before, typed) || !(await send())) return;
     toast({
       message: "Contagem corrigida.",
@@ -417,8 +428,8 @@ function Editor({ companyId, userId, today, data }: Props) {
           label: "Voltar",
           onClick: () =>
             close(
-              from === "terminar"
-                ? "terminar"
+              from === "terminar" || from === VALUE_STEP
+                ? from
                 : isOpen && hasPlaces
                   ? `lugar-${placeId ?? "sem"}`
                   : null,
@@ -455,7 +466,11 @@ function Editor({ companyId, userId, today, data }: Props) {
       return (
         <Frame
           title={spots[0].item.name}
-          back={toStart}
+          back={
+            from === VALUE_STEP
+              ? { label: "Voltar", onClick: () => close(VALUE_STEP) }
+              : toStart
+          }
           screen={`item ${spots[0].item.id}`}
         >
           <p>Onde você quer corrigir?</p>
@@ -463,7 +478,7 @@ function Editor({ companyId, userId, today, data }: Props) {
             {spots.map((one) => (
               <Row
                 key={one.placeId}
-                onClick={() => close(stepOf(one.item.id, one.placeId))}
+                onClick={() => close(stepOf(one.item.id, one.placeId), from)}
               >
                 <RowTitle
                   title={nameOf(one.placeId)}
@@ -477,6 +492,19 @@ function Editor({ companyId, userId, today, data }: Props) {
             ))}
           </Rows>
         </Frame>
+      );
+    if (wanted === VALUE_STEP && value)
+      return (
+        <StockValues
+          value={value}
+          items={items}
+          groups={groupsOf(data, lines, NO_DRAFT)}
+          nameOf={nameOf}
+          itemsPath={`/empresa/${companyId}/insumos`}
+          back={toStart}
+          onCount={(entry) => openEntry(entry, VALUE_STEP)}
+          onItem={(id) => open(`item-${id}`, VALUE_STEP)}
+        />
       );
     const ask = (go: () => void) => () =>
       count.cancelled
@@ -498,6 +526,13 @@ function Editor({ companyId, userId, today, data }: Props) {
         onCancel={cancelThis}
         onRestore={() => restore(countId)}
       >
+        {value && (
+          <StockTotalCard
+            value={value}
+            day={formatDay(count.date, today)}
+            onOpen={() => open(VALUE_STEP)}
+          />
+        )}
         {problem}
         {draft.answers.length > 0 && !count.cancelled && (
           <div className="flex flex-col gap-3 rounded-card border border-warn bg-surface p-4">

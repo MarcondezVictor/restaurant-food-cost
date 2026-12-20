@@ -9,6 +9,8 @@ import {
   getProductsOfItem,
   getSupplierNames,
 } from "@/modules/suppliers/queries";
+import { toProduct } from "@/modules/suppliers/rules";
+import type { SupplierItemRow } from "@/modules/suppliers/types";
 import { currentBase } from "./draft.ts";
 import {
   lastPrice,
@@ -24,6 +26,7 @@ import type {
   InvoiceProduct,
   LastPrice,
   ListedPurchase,
+  OpenAnswers,
   OtherInvoice,
   ProductHistory,
   PurchaseState,
@@ -556,5 +559,67 @@ async function toLastPrice(
     missing:
       lines.find(({ line }) => line.base_quantity === null)?.product.missing ??
       null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// What the invoices still ask
+// ---------------------------------------------------------------------------
+
+// Where the open questions of the invoices up to a day are answered, for the
+// value of the stock. Of each item, the newest one.
+export async function getOpenAnswers(
+  companyId: string,
+  until: string,
+): Promise<OpenAnswers> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("purchase_lines")
+    .select(
+      `in_doubt,
+       purchase:purchases!purchase_lines_purchase_fkey!inner(
+         id, supplier_id, invoice_date
+       ),
+       product:supplier_items!purchase_lines_product_fkey!inner(
+         id, supplier_id, item_id, package_id, loose_unit, invoice_name, archived_at
+       )`,
+    )
+    .eq("company_id", companyId)
+    .is("removed_at", null)
+    .or("in_doubt.eq.true,base_quantity.is.null")
+    .is("purchase.cancelled_at", null)
+    .lte("purchase.invoice_date", until)
+    .order("purchase(invoice_date)", { ascending: false })
+    .returns<
+      {
+        in_doubt: boolean;
+        purchase: { id: string; supplier_id: string };
+        product: SupplierItemRow;
+      }[]
+    >();
+  if (error) throw new Error(`open answers failed: ${error.message}`);
+
+  const doubts = new Map<string, string>();
+  const unmeasured = new Map<string, SupplierItemRow>();
+  for (const { in_doubt, purchase, product } of data ?? []) {
+    const id = product.item_id;
+    if (!in_doubt) {
+      if (!unmeasured.has(id)) unmeasured.set(id, product);
+    } else if (!doubts.has(id))
+      doubts.set(
+        id,
+        `lancar/${purchase.supplier_id}/${purchase.id}?passo=conferir`,
+      );
+  }
+  const items = await getLinkedItems(companyId, [...unmeasured.keys()]);
+  return {
+    doubts,
+    sizes: new Map(
+      items.flatMap((item) => {
+        const product = toProduct(unmeasured.get(item.id)!, item);
+        const { missing } = toInvoiceProduct(product, item);
+        return missing ? [[item.id, missing] as const] : [];
+      }),
+    ),
   };
 }

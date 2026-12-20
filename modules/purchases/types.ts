@@ -228,6 +228,13 @@ export type LastPrice = {
 };
 
 // A newer purchase that does not count yet.
+// By item: the invoice with a question nobody answered, as an address inside
+// Compras, and the size that a purchase still needs.
+export type OpenAnswers = {
+  readonly doubts: ReadonlyMap<string, string>;
+  readonly sizes: ReadonlyMap<string, NonNullable<InvoiceProduct["missing"]>>;
+};
+
 export type WaitingPurchase = { readonly id: string; readonly date: string };
 
 export type SaveResult =
