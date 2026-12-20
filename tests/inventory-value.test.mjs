@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   byWeight,
   changedPhrase,
+  closingPhrase,
   changePhrase,
   estimatedPhrase,
   groupName,
@@ -278,4 +279,35 @@ test("what ran out, and what was not counted", () => {
   assert.equal(ranOut({ quantity: "0.000000" }), true);
   assert.equal(ranOut({ quantity: "5" }), false);
   assert.equal(ranOut({ quantity: null }), false);
+});
+
+test("what it was worth when it closed, only when it changed", () => {
+  const closing = (value, known, now) =>
+    closingPhrase({ ...now, closing: { value, known } });
+  const said = (...args) => {
+    const text = closing(...args);
+    return text && plain(text);
+  };
+  assert.equal(
+    closingPhrase({ value: "180.00", known: "180.00", closing: null }),
+    null,
+  );
+  assert.equal(
+    said("780", "780", { value: "180.00", known: "180.00" }),
+    "Quando fechou: R$ 780,00.",
+  );
+  assert.equal(said("180", "180", { value: "180.00", known: "180.00" }), null);
+  assert.equal(
+    said("780", "780", { value: null, known: "100.00" }),
+    "Quando fechou: R$ 780,00.",
+  );
+  assert.equal(
+    said(null, "100", { value: null, known: "160.00" }),
+    "Quando fechou, o que dava para somar era R$ 100,00.",
+  );
+  assert.equal(said(null, "100", { value: null, known: "100.00" }), null);
+  assert.equal(
+    said(null, "100", { value: "160.00", known: "160.00" }),
+    "Quando fechou, o que dava para somar era R$ 100,00.",
+  );
 });

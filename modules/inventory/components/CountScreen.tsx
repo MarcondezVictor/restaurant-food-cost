@@ -27,6 +27,7 @@ import {
   renamePlace,
   restorePlace,
   saveCount,
+  undoCorrection,
 } from "../actions.ts";
 import {
   answerOf,
@@ -44,13 +45,21 @@ import {
 } from "../counting.ts";
 import { isLeftOpen } from "../rules.ts";
 import { keepCount, loadCount } from "../storage.ts";
-import { answerText, itemsCount, NO_PLACE, progressLine } from "../text.ts";
+import {
+  answerText,
+  correctionPhrase,
+  itemsCount,
+  NO_PLACE,
+  progressLine,
+} from "../text.ts";
 import type {
+  CorrectionResult,
   CountAnswer,
   CountConflict,
   CountData,
   CountDraft,
   FinishResult,
+  FixReason,
   PendingCount,
   SavedLine,
   StockValue,
@@ -66,6 +75,7 @@ import { LeftOpen } from "./LeftOpen.tsx";
 import { PlaceList } from "./PlaceList.tsx";
 import { PlaceName } from "./PlaceName.tsx";
 import { Places } from "./Places.tsx";
+import { Reason } from "./Reason.tsx";
 import { RecipeChange } from "./RecipeChange.tsx";
 import { StockTotalCard } from "./StockTotalCard.tsx";
 import { StockValues } from "./StockValues.tsx";
@@ -100,6 +110,8 @@ const VALUE_STEP = "valor";
 const RECIPE_STEP = /^receita-([0-9a-f-]{36})$/;
 // The count before this one has an update to make.
 const BEFORE_STEP = "antes";
+// Why an answer of a closed count changed.
+const FIX_STEP = "motivo";
 const toPlaceId = (part: string) => (part === "sem" ? null : part);
 
 export function CountScreen(props: Props) {
@@ -148,6 +160,12 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   const [before, setBefore] = useState<
     (PendingCount & { isUpdated: boolean }) | null
   >(null);
+  // A correction of a closed count, waiting for its reason.
+  const [fixing, setFixing] = useState<{
+    item: LinkedItem;
+    placeId: string | null;
+    answer: CountAnswer | null;
+  } | null>(null);
 
   // --- addresses ------------------------------------------------------------
 
@@ -264,36 +282,73 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     leavePlace();
   }
 
+  // The undo of a correction takes it out, and the one before is worth again.
+  const undoFix = (lineId: string) =>
+    change(() => undoCorrection({ companyId, countId, lineId }));
+
   async function answer(
     item: LinkedItem,
     placeId: string | null,
     typed: CountAnswer | null,
+    fix: FixReason | null = null,
   ) {
     const spot = { itemId: item.id, placeId };
     const before = answerOf(lines.find((one) => isSameSpot(one, spot)));
+    const back = from === VALUE_STEP ? VALUE_STEP : null;
+    // A closed count is corrected one answer at a time, and over an answer it
+    // asks why first. Where there was none, it just comes in.
+    if (count.finished) {
+      if (isSameAnswer(before, typed)) return close(back);
+      if (before !== null && !fix) {
+        setFixing({ item, placeId, answer: typed });
+        return close(FIX_STEP, from);
+      }
+    }
     const next = putAnswer(latest.current, lines, {
       ...spot,
       unit: item.baseUnit,
       answer: typed,
+      fix,
     });
     keep(next);
     keepConflicts(waiting.current.filter((one) => !isSameSpot(one, spot)));
     if (!count.finished) return goOn(next, item.id, placeId);
 
-    // A closed count is corrected one answer at a time.
-    close(from === VALUE_STEP ? VALUE_STEP : null);
-    if (isSameAnswer(before, typed) || !(await send())) return;
+    close(back);
+    const saved = await send();
+    const newest = saved?.find((one) => isSameSpot(one, spot));
+    if (!newest) return;
     toast({
-      message: "Contagem corrigida.",
-      undo: () => {
-        const old = { ...spot, unit: item.baseUnit, answer: before };
-        const rest = dropAnswer(latest.current, spot);
-        keep({ ...rest, answers: [...rest.answers, { ...old, seen: typed }] });
-        void send().then((saved) => {
-          if (saved)
-            toast({ message: "Desfeito. A resposta de antes voltou." });
-        });
-      },
+      message: before ? "Contagem corrigida." : "Entrou na contagem.",
+      undo:
+        newest.corrections.length > 0
+          ? () => void undoFix(newest.id)
+          : undefined,
+    });
+  }
+
+  // "Usar 1 L nesta contagem". Closed, it is a correction, with its undo.
+  async function recalculate(
+    spot: { itemId: string; placeId: string | null },
+    packageId: string,
+    now: string,
+  ) {
+    const result = await recalculateAmount({
+      companyId,
+      countId,
+      ...spot,
+      packageId,
+      now,
+    }).catch((): CorrectionResult => ({
+      status: "error",
+      message: NOTHING_CHANGED,
+    }));
+    if (result.status !== "ok")
+      return toast({ tone: "danger", message: result.message });
+    const { lineId } = result;
+    toast({
+      message: result.message,
+      undo: lineId ? () => void undoFix(lineId) : undefined,
     });
   }
 
@@ -336,7 +391,12 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     if (resolution.keep === "mine" && mine) {
       const spot = { itemId: conflict.itemId, placeId: resolution.placeId };
       rest = dropAnswer(rest, spot);
-      const moved = { ...mine, ...spot, seen: resolution.seen };
+      const moved = {
+        ...mine,
+        ...spot,
+        seen: resolution.seen,
+        fix: resolution.fix ?? mine.fix ?? null,
+      };
       rest = { ...rest, answers: [...rest.answers, moved] };
     }
     keep(rest);
@@ -367,6 +427,10 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         key={`${conflict.itemId} ${conflict.placeId} ${conflict.why}`}
         conflict={conflict}
         item={disputed}
+        isCorrected={
+          (lines.find((one) => isSameSpot(one, conflict))?.corrections.length ??
+            0) > 0
+        }
         mine={
           draft.answers.find((one) => isSameSpot(one, conflict))?.answer ?? null
         }
@@ -415,6 +479,32 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       />
     );
 
+  const fixed =
+    fixing &&
+    lines.find((one) =>
+      isSameSpot(one, {
+        itemId: fixing.item.id,
+        placeId: fixing.placeId,
+      }),
+    );
+  if (wanted === FIX_STEP && fixing && !count.cancelled)
+    return (
+      <Reason
+        item={fixing.item}
+        before={answerOf(fixed ?? undefined)}
+        after={fixing.answer}
+        isCorrected={(fixed?.corrections.length ?? 0) > 0}
+        back={{
+          label: "Voltar",
+          onClick: () => close(stepOf(fixing.item.id, fixing.placeId), from),
+        }}
+        onAnswer={(fix) => {
+          setFixing(null);
+          void answer(fixing.item, fixing.placeId, fixing.answer, fix);
+        }}
+      />
+    );
+
   if (counting) {
     const placeId = toPlaceId(atPlace);
     const spot = { itemId: counting.id, placeId };
@@ -430,6 +520,10 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       );
     const lastHere = lastAt(placeId);
     const lastUnplaced = lastAt(null);
+    const saved = count.finished
+      ? lines.find((one) => isSameSpot(one, spot))
+      : undefined;
+    const newest = saved?.corrections.length ? saved : undefined;
     return (
       <Amount
         key={wanted}
@@ -475,11 +569,12 @@ function Editor({ companyId, userId, today, data, value }: Props) {
             ? () => leave(counting, placeId)
             : undefined
         }
-        onRecalculate={(packageId, now) =>
-          change(() =>
-            recalculateAmount({ companyId, countId, ...spot, packageId, now }),
-          )
+        history={
+          saved ? correctionPhrase(saved, counting, { today, userId }) : null
         }
+        onUndo={newest && (() => undoFix(newest.id))}
+        isUndoable={count.finished}
+        onRecalculate={(packageId, now) => recalculate(spot, packageId, now)}
       />
     );
   }
@@ -571,6 +666,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         data={data}
         groups={groupsOf(data, lines, NO_DRAFT)}
         today={today}
+        userId={userId}
         listPath={listPath}
         nameOf={nameOf}
         onCount={(entry) => ask(() => openEntry(entry))()}

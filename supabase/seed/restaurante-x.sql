@@ -240,7 +240,16 @@ insert into seed_count_amounts values
   ('de300000-0000-4000-8000-000000001116', 'de300000-0000-4000-8000-000000001014', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000205', 1, 4000),
   ('de300000-0000-4000-8000-000000001117', 'de300000-0000-4000-8000-000000001014', 'de300000-0000-4000-8000-000000000104', 'de300000-0000-4000-8000-000000000206', 3, 180),
   ('de300000-0000-4000-8000-000000001118', 'de300000-0000-4000-8000-000000001015', 'de300000-0000-4000-8000-000000000102', 'de300000-0000-4000-8000-000000000204', 2, 24000),
-  ('de300000-0000-4000-8000-000000001119', 'de300000-0000-4000-8000-000000001018', 'de300000-0000-4000-8000-000000000106', null, 12, 12);
+  ('de300000-0000-4000-8000-000000001119', 'de300000-0000-4000-8000-000000001018', 'de300000-0000-4000-8000-000000000106', null, 12, 12),
+  ('de300000-0000-4000-8000-000000001120', 'de300000-0000-4000-8000-000000001019', 'de300000-0000-4000-8000-000000000106', null, 18, 18);
+
+-- One correction of a closed count (#70): the 12 bananas of the bar were 18.
+-- It is a line of its own, over the one it corrects.
+create temp table seed_count_fixes (
+  id uuid, replaces_id uuid, reason public.stock_adjustment_reason, created_at timestamptz
+);
+insert into seed_count_fixes values
+  ('de300000-0000-4000-8000-000000001019', 'de300000-0000-4000-8000-000000001018', 'counted_wrong', '2026-12-14 10:00-03');
 
 -- Recipes (R19). One inside another, and a piece of 10 kg: 8.5 kg became
 -- portions and 1.5 kg became mince, which is counted too.
@@ -288,6 +297,7 @@ declare
   demo constant uuid := 'de300000-0000-4000-8000-000000000001';
   stored jsonb;
   n int;
+  fixed int;
 begin
   -- Recipes made while trying the demo. They point to items and packages, so
   -- they go first.
@@ -328,7 +338,8 @@ begin
   delete from public.stock_count_amounts
   where company_id = demo and id not in (select id from seed_count_amounts);
   delete from public.stock_count_lines
-  where company_id = demo and id not in (select id from seed_count_lines);
+  where company_id = demo and id not in (select id from seed_count_lines)
+    and id not in (select id from seed_count_fixes);
   delete from public.stock_counts
   where company_id = demo and id not in (select id from seed_counts);
   get diagnostics n = row_count;
@@ -549,16 +560,34 @@ begin
   insert into public.stock_count_lines (id, company_id, count_id, item_id, place_id)
   select id, demo, count_id, item_id, place_id from seed_count_lines
   on conflict (id) do nothing;
-  -- Another quantity, or saved while a package was different.
+  -- Another quantity, or saved while a package was different. The correction
+  -- goes over what it corrects, so after it.
   insert into public.stock_count_amounts (id, company_id, line_id, item_id, package_id, quantity)
   select id, demo, line_id, item_id, package_id, quantity from seed_count_amounts
+  where line_id not in (select f.id from seed_count_fixes f)
   on conflict (id) do update set quantity = excluded.quantity
   where (stock_count_amounts.quantity, stock_count_amounts.base_quantity)
     is distinct from (
       excluded.quantity, (select s.base from seed_count_amounts s where s.id = excluded.id)
     );
   get diagnostics n = row_count;
-  insert into seed_changes values ('amounts written', n);
+  -- Undone while trying the demo, it comes back.
+  insert into public.stock_count_lines as l (
+    id, company_id, count_id, item_id, place_id, replaces_id, reason, created_at
+  )
+  select f.id, demo, r.count_id, r.item_id, r.place_id, f.replaces_id, f.reason, f.created_at
+  from seed_count_fixes f join seed_count_lines r on r.id = f.replaces_id
+  on conflict (id) do update set removed_at = null where l.removed_at is not null;
+  insert into public.stock_count_amounts (id, company_id, line_id, item_id, package_id, quantity)
+  select id, demo, line_id, item_id, package_id, quantity from seed_count_amounts
+  where line_id in (select f.id from seed_count_fixes f)
+  on conflict (id) do update set quantity = excluded.quantity
+  where (stock_count_amounts.quantity, stock_count_amounts.base_quantity)
+    is distinct from (
+      excluded.quantity, (select s.base from seed_count_amounts s where s.id = excluded.id)
+    );
+  get diagnostics fixed = row_count;
+  insert into seed_changes values ('amounts written', n + fixed);
 
   insert into public.recipes (
     id, company_id, item_id, yield_quantity, yield_status, yield_package_id, base_unit

@@ -73,11 +73,20 @@ begin
 end;
 $$;
 
+-- Each case here changes the past on purpose. With its costs stored, a closed
+-- count takes only adjustments (count_adjustments.test.sql), so they go first.
+create function pg_temp.unseal() returns void language sql as $$
+  delete from public.stock_valuations v where v.company_id = pg_temp.company();
+$$;
+
 -- What one item had in a count. Null: not counted. `box`: in the unknown size.
 create function pg_temp.stock(count int, name text, quantity numeric, box boolean default false)
 returns void language plpgsql as $$
 declare n bigint := nextval('ids');
 begin
+  if public.stock_count_is_sealed(pg_temp.id('08aa', count)) then
+    perform pg_temp.unseal();
+  end if;
   insert into public.stock_count_lines (id, company_id, count_id, item_id)
   values (pg_temp.id('09aa', n), pg_temp.company(), pg_temp.id('08aa', count), pg_temp.item(stock.name));
   if stock.quantity is not null then
@@ -459,6 +468,7 @@ select results_eq('select * from pg_temp.totals(7)',
     ('none 0.00 real 0.00 of 1: 0 0 0'), ('total 59.66 real 59.66 of 5: 0 0 0')$$,
   'the total is the sum of what the list shows');
 
+select pg_temp.unseal();
 update public.stock_count_amounts set quantity = 5 where item_id = pg_temp.item('Pão');
 select results_eq('select * from pg_temp.totals(7)',
   $$values ('food 6.66 simulated 6.66 of 2: 0 0 0'), ('beverage 48.00 simulated 48.00 of 1: 0 0 0'), ('other 5.00 real 5.00 of 1: 0 0 0'),
@@ -471,6 +481,7 @@ select results_eq('select * from pg_temp.totals(7) where line ~ ''^(food|none|to
   $$values ('food 6.66 simulated 6.66 of 2: 0 0 0'), ('none - missing 0 of 1: 0 1 0'), ('total - missing 59.66 of 5: 0 1 0')$$,
   'nor are they when it has no value');
 
+select pg_temp.unseal();
 update public.stock_count_amounts set quantity = null where item_id = pg_temp.item('Feijão');
 select results_eq('select * from pg_temp.totals(7) where line ~ ''^(food|total)''',
   $$values ('food - missing 3.33 of 2: 1 0 0'), ('total - missing 56.33 of 5: 1 1 0')$$,
@@ -489,6 +500,7 @@ insert into public.purchases (id, company_id, supplier_id, invoice_date, total, 
 values (pg_temp.id('25aa', 1), pg_temp.company(), pg_temp.id('03aa', 1), '2026-07-01', 1212, 'checked');
 insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
 select pg_temp.company(), pg_temp.id('25aa', 1), pg_temp.id('03aa', 1), g, pg_temp.id('24aa', g), 100, 1.01 from generate_series(1, 1200) g;
+select pg_temp.unseal();
 insert into public.stock_count_lines (id, company_id, count_id, item_id)
 select pg_temp.id('29aa', g), pg_temp.company(), pg_temp.id('08aa', 8), pg_temp.id('21aa', g) from generate_series(1, 1200) g;
 insert into public.stock_count_amounts (company_id, line_id, item_id, quantity)

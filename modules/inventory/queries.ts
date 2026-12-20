@@ -8,7 +8,9 @@ import type { ItemGroup } from "@/modules/items/types";
 import { getOpenAnswers } from "@/modules/purchases/queries";
 import { toFraction } from "../items/fraction.ts";
 import { dayOf, plain } from "../purchases/rules.ts";
+import { chainsOf } from "./counting.ts";
 import type {
+  AdjustmentReason,
   CostChanges,
   CountData,
   ItemValue,
@@ -25,6 +27,8 @@ import type {
 import { pathOf } from "./value.ts";
 
 const PAGE = 30;
+// What the API returns at most in one list (supabase/config.toml).
+const MAX_ROWS = 1000;
 const number = (value: number) => plain(toFraction(value)!);
 
 function check(name: string, error: { message: string } | null) {
@@ -190,8 +194,14 @@ export async function getPlaces(companyId: string): Promise<StockPlace[]> {
 // ---------------------------------------------------------------------------
 
 type LineRow = {
+  id: string;
   item_id: string;
   place_id: string | null;
+  replaces_id: string | null;
+  reason: AdjustmentReason | null;
+  note: string | null;
+  created_at: string;
+  created_by: string | null;
   amounts: {
     package_id: string | null;
     quantity: number | null;
@@ -224,6 +234,7 @@ export async function getCount(
     : null;
 }
 
+// Each item in each place, as it is worth now, with its corrections.
 export async function getLines(
   companyId: string,
   countId: string,
@@ -232,7 +243,7 @@ export async function getLines(
   const { data, error } = await supabase
     .from("stock_count_lines")
     .select(
-      `item_id, place_id,
+      `id, item_id, place_id, replaces_id, reason, note, created_at, created_by,
        amounts:stock_count_amounts!stock_count_amounts_line_fkey(
          package_id, quantity, base_quantity, base_quantity_status
        )`,
@@ -244,25 +255,37 @@ export async function getLines(
     .order("id")
     .returns<LineRow[]>();
   check("count lines", error);
-  return (data ?? []).map((line) => ({
-    itemId: line.item_id,
-    placeId: line.place_id,
-    amounts: line.amounts.flatMap((one) =>
-      one.quantity === null
-        ? []
-        : [
-            {
-              packageId: one.package_id,
-              quantity: number(one.quantity),
-              base: {
-                value:
-                  one.base_quantity === null ? null : number(one.base_quantity),
-                status: one.base_quantity_status ?? "missing",
+  // Cut here, a line would be missing from the count.
+  if ((data ?? []).length >= MAX_ROWS) throw new Error("too many count lines");
+  return chainsOf(
+    (data ?? []).map((line) => ({
+      id: line.id,
+      itemId: line.item_id,
+      placeId: line.place_id,
+      replacesId: line.replaces_id,
+      reason: line.reason,
+      note: line.note,
+      on: dayOf(new Date(line.created_at)),
+      by: line.created_by,
+      amounts: line.amounts.flatMap((one) =>
+        one.quantity === null
+          ? []
+          : [
+              {
+                packageId: one.package_id,
+                quantity: number(one.quantity),
+                base: {
+                  value:
+                    one.base_quantity === null
+                      ? null
+                      : number(one.base_quantity),
+                  status: one.base_quantity_status ?? "missing",
+                },
               },
-            },
-          ],
-    ),
-  }));
+            ],
+      ),
+    })),
+  );
 }
 
 // The last closed count before a day.
@@ -428,16 +451,25 @@ export async function getStockTotal(
   countId: string,
 ): Promise<StockTotal | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .rpc("stock_count_value_totals", {
-      company_id: companyId,
-      count_id: countId,
-    })
-    .select(
-      "is_total, item_group, value::text, value_status, known_value::text, not_counted, no_value, estimated",
-    )
-    .returns<TotalRow[]>();
+  const args = { company_id: companyId, count_id: countId };
+  const [{ data, error }, closing] = await Promise.all([
+    supabase
+      .rpc("stock_count_value_totals", args)
+      .select(
+        "is_total, item_group, value::text, value_status, known_value::text, not_counted, no_value, estimated",
+      )
+      .returns<TotalRow[]>(),
+    supabase
+      .rpc("stock_count_closing_value", args)
+      .select("value::text, known_value::text")
+      .returns<{ value: string | null; known_value: string }[]>(),
+  ]);
   check("stock value", error);
+  // Without it, the count still has its value.
+  if (closing.error) console.error(closing.error);
+  const [closed] =
+    (closing.data as { value: string | null; known_value: string }[] | null) ??
+    [];
   const rows = (data as TotalRow[] | null) ?? [];
   const total = rows.find((one) => one.is_total);
   return total
@@ -455,6 +487,9 @@ export async function getStockTotal(
             value: one.value,
             status: one.value_status,
           })),
+        closing: closed
+          ? { value: closed.value, known: closed.known_value }
+          : null,
       }
     : null;
 }
@@ -470,9 +505,6 @@ type ValueRow = {
   reason: ValueReason | null;
   reason_item_id: string | null;
 };
-
-// What the API returns at most in one list (supabase/config.toml).
-const MAX_ROWS = 1000;
 
 async function getItemValues(
   companyId: string,

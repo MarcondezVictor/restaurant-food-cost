@@ -40,12 +40,41 @@ export type StockPlace = {
   readonly archived: boolean;
 };
 
+// public.stock_adjustment_reason: why a closed count was corrected. "late":
+// there was no answer, and no reason is asked. "package": the size of a
+// package was wrong on that day.
+export type AdjustmentReason =
+  "counted_wrong" | "typed_wrong" | "other" | "late" | "package";
+
+// What a person picks when correcting.
+export type FixReason = {
+  readonly reason: AdjustmentReason;
+  readonly note: string | null;
+};
+
+// One change of a line after its count closed, as it is worth now.
+export type Correction = FixReason & {
+  // What the line became. null: not counted.
+  readonly answer: CountAnswer | null;
+  // The day it was made.
+  readonly on: string;
+  // Who made it. null: before #70, or the demo.
+  readonly by: string | null;
+};
+
 // One item in one place of a count. `placeId` null: in no place. With no
-// amounts it was not counted.
+// amounts it was not counted. In a closed count, the end of its chain: what
+// is worth now (README, section 4).
 export type SavedLine = {
+  // The newest line: what the undo of a correction takes out.
+  readonly id: string;
   readonly itemId: string;
   readonly placeId: string | null;
   readonly amounts: readonly StoredAmount[];
+  // What it had when the count closed. null: not counted.
+  readonly closing: CountAnswer | null;
+  // Oldest first. Empty: as it closed.
+  readonly corrections: readonly Correction[];
 };
 
 export type StockCount = {
@@ -86,6 +115,8 @@ export type DraftAnswer = {
   readonly answer: CountAnswer | null;
   // What was stored when the person answered.
   readonly seen: CountAnswer | null;
+  // Over an answer of a closed count: why it changed.
+  readonly fix?: FixReason | null;
 };
 
 export type CountDraft = {
@@ -98,7 +129,8 @@ export type CountDraft = {
 export type CountConflict = {
   readonly itemId: string;
   readonly placeId: string | null;
-  readonly why: "changed" | "placed" | "unit";
+  // reason: a closed count, and an answer there: it needs a reason.
+  readonly why: "changed" | "placed" | "unit" | "reason";
   readonly stored: CountAnswer | null;
   readonly places: readonly { placeId: string; answer: CountAnswer | null }[];
 };
@@ -116,6 +148,11 @@ export type InventoryResult =
 // `before`: not closed yet, the one it starts from has an update to make.
 export type FinishResult =
   InventoryResult | { status: "before"; before: PendingCount };
+
+// `lineId`: the correction that "Desfazer" takes out. null: nothing to undo.
+export type CorrectionResult =
+  | { status: "ok"; message: string; lineId: string | null }
+  | { status: "error"; message: string };
 
 // `id`: what "Desfazer" takes back. null: there was nothing to update.
 export type UpdateCostsResult =
@@ -174,6 +211,9 @@ export type StockTotal = {
   readonly noValue: number;
   readonly estimated: number;
   readonly groups: readonly GroupValue[];
+  // What it was worth when it closed, before any correction or update. null:
+  // it could not be read.
+  readonly closing: Pick<StockTotal, "value" | "known"> | null;
 };
 
 // Why a value is an estimate or is not there, and who has the answer.

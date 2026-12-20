@@ -65,11 +65,9 @@ function Question({ value, item, onUse, onKeep }: Props) {
         contado.
       </p>
       <div className="flex flex-col gap-2">
-        <Button loadingLabel="Atualizando…" onClick={onUse}>
+        <Button onClick={onKeep}>Deixar como está</Button>
+        <Button variant="secondary" loadingLabel="Atualizando…" onClick={onUse}>
           Usar a receita de hoje
-        </Button>
-        <Button variant="secondary" onClick={onKeep}>
-          Deixar como está
         </Button>
       </div>
     </>

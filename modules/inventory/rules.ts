@@ -26,6 +26,9 @@ export const LOOSE = "loose";
 
 export const FINISHED: CountAnswer = { [LOOSE]: "0" };
 
+// The words of "Outro motivo", as in stock_count_lines.note.
+export const MAX_NOTE = 120;
+
 const MISSING: Amount = { value: null, status: "missing" };
 
 // ---------------------------------------------------------------------------
