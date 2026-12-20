@@ -1082,7 +1082,8 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await button("Atualizar o valor").click();
   await expectMessage(page, "Valor atualizado. O estoque vale R$ 292,00.");
   // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
-  await has("R$ 292,00");
+  // Not the one in the message.
+  await expect(page.getByText("R$ 292,00", { exact: true })).toBeVisible();
   await has("Estimado: o valor de 1 insumo não é certo.");
   const groups = page
     .getByRole("list", { name: "Valor por grupo" })
