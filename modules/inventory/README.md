@@ -4,15 +4,15 @@ Owner: repository owner. Route: `/empresa/[companyId]/estoque`. Registry id: `in
 
 ## 1. Goal
 
-The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). What a closed count is worth is calculated by the database (section 5) and shown on the count.
+The owner and the admin count the stock on the phone, in front of the shelf. Two counts and the purchases between them give the real food cost (R25). What a closed count is worth is calculated by the database when it closes, stored with it (section 5) and shown on it.
 
 ## 2. Who uses it and what they do
 
-| Role              | Actions                                                        |
-| ----------------- | -------------------------------------------------------------- |
-| `owner`, `admin`  | Read, count, correct, close, cancel, bring back, set up places |
-| `manager`, `chef` | Read, with no screen yet                                       |
-| Anyone outside    | Nothing                                                        |
+| Role              | Actions                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `owner`, `admin`  | Read, count, correct, close, cancel, bring back, set up places, update the costs of a closed count and undo it |
+| `manager`, `chef` | Read, with no screen yet                                                                                       |
+| Anyone outside    | Nothing                                                                                                        |
 
 Nobody deletes.
 
@@ -25,12 +25,13 @@ Nobody deletes.
 
 ## 4. Data
 
-Columns and limits: `supabase/migrations/20261223000000_r23_stock_counts.sql`.
+Columns and limits: `supabase/migrations/20261223000000_r23_stock_counts.sql`, and `20261228000000_stored_costs.sql` for `stock_valuations`.
 
 - `stock_places`, and `stock_place_items`: what is kept where.
 - `stock_counts`: the day, and whether it is closed or cancelled.
 - `stock_count_lines`: one item in one place of one count.
 - `stock_count_amounts`: what was typed for a line. One row for each kind of closed package, and one for what is open or loose.
+- `stock_valuations`: the unit costs of a closed count, one row for each moment they were stored (`kind`), with the day, the author, and when it was undone.
 
 Rules that later code must know:
 
@@ -42,25 +43,33 @@ Rules that later code must know:
 - **A closed count** takes corrections, also in the empty lines, and answers that were still on a phone. It does not open again and does not lose lines.
 - **An item that leaves a place** leaves the open count there too, and the undo brings back both. Closed counts stay as they were.
 - **A counted item keeps its recipe unit** (`items_base_unit_locked_by_counts`).
+- **A count that a later one started from stays** (`stock_counts_used`): no cancelling, bringing back or changing its day, and none goes to before one that is closed. The last one can always be cancelled, so a sequence is undone from the newest to the oldest.
 - **A count left open** since before yesterday mixes two days. `isLeftOpen()` finds it, and the screen asks before going on.
 
 ## 5. Value
 
-ADR 0012, rules 5, 6 and 9. Migration: `supabase/migrations/20261227000000_r24_stock_value.sql`. Cases: section 10 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
+ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_r24_stock_value.sql` and `20261228000000_stored_costs.sql`. Cases: sections 10 and 11 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
 
-| Function                   | One row for                                                        |
-| -------------------------- | ------------------------------------------------------------------ |
-| `stock_count_costs`        | Each item of the count and what goes in its recipes: the unit cost |
-| `stock_count_values`       | Each item of the count: quantity × unit cost, to the cent          |
-| `stock_count_value_totals` | Each group, and the total (`is_total`)                             |
+| Function                   | One row for                                                    |
+| -------------------------- | -------------------------------------------------------------- |
+| `stock_count_calculation`  | One `jsonb`: what would be stored today, with the recipes      |
+| `stock_count_cost_changes` | What is different today from what is stored, and the new total |
+| `stock_count_values`       | Each item of the count: quantity × unit cost, to the cent      |
+| `stock_count_value_totals` | Each group, and the total (`is_total`)                         |
 
 - **Only of a closed count.** An open or cancelled one gives no rows.
-- **Calculated when it is read.** Until #70, a corrected invoice or recipe changes the value of old counts.
+- **Stored when it closes, and no number changes by itself.** The browser asks for an update by inserting a row with the count alone: a trigger writes the costs, and inserting with nothing to change gives no row. Nobody has a grant to write a cost.
+- **`stock_count_kept` is what counts now:** for each item, the newest entry that was not undone. Only the newest valuation can be undone, and never the closing.
+- **Closing starts from the stored costs** of the counts before, when they are certain, so it reads only the invoices since then. With two years of data (200 ingredients, 103 counts, 30,000 invoice lines) it takes 0.2 s, and 0.8 s when every cost is an estimate since the first count.
+- **An update keeps the stored recipe** of each preparation, at the new costs. With `item_id`, it takes today's recipe for that one alone.
+- **A quantity that changes after closing** stores the cost of that item again at the end of the transaction. Back to the former quantity, the former costs come back too.
+- **One lock per company** (`stock_counts_lock`) is taken first by closing, updating, undoing, cancelling, bringing back and changing the day: they touch different rows, and each one reads what the others store.
+- **The count before:** `getPendingBefore()` says if the one this count starts from has an update to make. It is shown on the count, and asked before closing.
 - **Why, and who has the answer.** `reason` is there when a value is `simulated` or `missing`, and `reason_item_id` is the item to open: for a sauce, it may be the milk two recipes below. With several reasons, it is the first one of `stock_value_reason` among the weakest; the next one shows up when it is answered.
 - **Read the total from `stock_count_value_totals`,** never by adding up a list: the API cuts it at 1,000 rows.
 - **`value` is empty when something in it has no value.** `known_value` is the sum of the rest, and is shown only in a sentence that says what is out of it.
 - **An item with no group** that is worth something, or has no value, makes food and beverage at most `simulated`. The total of the stock has every group in it, so it does not change.
-- **Nothing waits for it.** With years of invoices it takes seconds. `askStockValue()` asks for the total and for the list at the same time, and the page sends the count without waiting for either.
+- **The count does not wait for it.** `askStockValue()` asks for the total, the list and what changed at the same time, and the page sends the count without waiting for any.
 - **Each reason leads to its answer** (`pathOf()` and `whyPhrase()` in `value.ts`). A guessed size is never offered as a question: the count keeps the size it was saved with, so what ends that estimate is correcting the count line.
 - **The rule is only here.** `modules/items/rules.ts` calculates recipes at the last purchase, and no average.
 
@@ -88,10 +97,11 @@ ADR 0012, rules 5, 6 and 9. Migration: `supabase/migrations/20261227000000_r24_s
 - **The draft** (`storage.ts`) is on the phone, one per person, company and count, written at every answer. It is sent when a place is done, on the way back to the places and before closing. An answer leaves the phone only when the server says that it was saved.
 - **What a place shows** comes from `groupsOf()` in `counting.ts`: what is saved, with the draft over it. It is the same list that closing writes down.
 - **What it is worth** (`StockTotalCard`, and `?passo=valor` for each item) is only on a closed count. What has no value or is an estimate comes first, and an answer given in the count goes back to that list.
+- **What changed after it closed** (`CostNotices`) comes above the value: first the count before, and then this one, with "Atualizar o valor". `?passo=receita-…` is a preparation whose recipe is another one now. `?passo=antes` comes before closing, when the count before has an update to make.
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
 
 ## 8. In and out of this stage
 
-In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24).
-Out: unit costs stored at closing, and adjustments in place of corrections (#70), food cost (R25), old counts (R26), halves of a package by eye.
+In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing (#70).
+Out: adjustments in place of corrections (the second part of #70), food cost (R25), old counts (R26), halves of a package by eye.

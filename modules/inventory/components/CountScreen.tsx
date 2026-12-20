@@ -50,11 +50,14 @@ import type {
   CountConflict,
   CountData,
   CountDraft,
+  FinishResult,
+  PendingCount,
   SavedLine,
   StockValue,
 } from "../types.ts";
 import { Amount } from "./Amount.tsx";
 import { ArrangePlaces } from "./ArrangePlaces.tsx";
+import { BeforeClosing } from "./BeforeClosing.tsx";
 import { ChangeDay } from "./ChangeDay.tsx";
 import { ClosedCount } from "./ClosedCount.tsx";
 import { Closing } from "./Closing.tsx";
@@ -63,9 +66,15 @@ import { LeftOpen } from "./LeftOpen.tsx";
 import { PlaceList } from "./PlaceList.tsx";
 import { PlaceName } from "./PlaceName.tsx";
 import { Places } from "./Places.tsx";
+import { RecipeChange } from "./RecipeChange.tsx";
 import { StockTotalCard } from "./StockTotalCard.tsx";
 import { StockValues } from "./StockValues.tsx";
-import { useCancelCount, useChange } from "./useChange.ts";
+import {
+  OFFLINE as NOTHING_CHANGED,
+  useCancelCount,
+  useChange,
+  useCosts,
+} from "./useChange.ts";
 
 const OFFLINE =
   "Sem internet. O que você contou continua neste celular. Tente de novo quando ela voltar.";
@@ -88,6 +97,9 @@ const NAME_STEP = /^nome-([0-9a-f-]{36})$/;
 const ITEM_STEP = /^item-([0-9a-f-]{36})$/;
 // What each item is worth. A correction opened from there goes back to it.
 const VALUE_STEP = "valor";
+const RECIPE_STEP = /^receita-([0-9a-f-]{36})$/;
+// The count before this one has an update to make.
+const BEFORE_STEP = "antes";
 const toPlaceId = (part: string) => (part === "sem" ? null : part);
 
 export function CountScreen(props: Props) {
@@ -109,6 +121,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   const toast = useToast();
   const change = useChange();
   const { cancel, restore } = useCancelCount(companyId);
+  const storeCosts = useCosts(companyId);
   const params = useSearchParams();
 
   const where = { userId, companyId, countId };
@@ -132,6 +145,9 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     setConflicts(next);
   };
   const [notice, setNotice] = useState<string | null>(null);
+  const [before, setBefore] = useState<
+    (PendingCount & { isUpdated: boolean }) | null
+  >(null);
 
   // --- addresses ------------------------------------------------------------
 
@@ -207,14 +223,27 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     return waiting.current.length > 0 ? null : result.lines;
   }
 
-  async function finish(isSure: boolean) {
+  // `isSure`: of what was not counted, and of the count before this one.
+  async function finish(isSure: { missing?: boolean; before?: boolean } = {}) {
     const saved = await send();
     if (!saved) return;
     const now = groupsOf(data, saved, NO_DRAFT);
     if (now.every((group) => group.counted === 0))
       return setNotice("Conte pelo menos um insumo antes de terminar.");
-    if (!isSure && missingIn(now).length > 0) return open("terminar");
-    if (await change(() => finishCount({ companyId, countId }))) close();
+    if (!isSure.missing && missingIn(now).length > 0) return open("terminar");
+    const result = await finishCount({
+      companyId,
+      countId,
+      isSure: isSure.before === true,
+    }).catch((): FinishResult => ({
+      status: "error",
+      message: NOTHING_CHANGED,
+    }));
+    if (result.status === "before") {
+      setBefore({ ...result.before, isUpdated: false });
+      return (wanted === "terminar" ? close : open)(BEFORE_STEP);
+    }
+    if (await change(async () => result)) close();
   }
 
   function leavePlace() {
@@ -493,6 +522,11 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           </Rows>
         </Frame>
       );
+    const costs = {
+      dayOf: (date: string) => formatDay(date, today),
+      listPath,
+      onUpdate: () => storeCosts({ countId }),
+    };
     if (wanted === VALUE_STEP && value)
       return (
         <StockValues
@@ -504,6 +538,25 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           back={toStart}
           onCount={(entry) => openEntry(entry, VALUE_STEP)}
           onItem={(id) => open(`item-${id}`, VALUE_STEP)}
+          onRecipe={(id) => open(`receita-${id}`)}
+          {...costs}
+        />
+      );
+    const recipeOf = items.find(
+      (one) => one.id === RECIPE_STEP.exec(wanted)?.[1],
+    );
+    if (recipeOf && value)
+      return (
+        <RecipeChange
+          value={value}
+          item={recipeOf}
+          back={{ label: "Voltar", onClick: () => close(VALUE_STEP) }}
+          onUse={() =>
+            storeCosts({ countId, itemId: recipeOf.id }, (isStored) => {
+              if (isStored) close(VALUE_STEP);
+            })
+          }
+          onKeep={() => close(VALUE_STEP)}
         />
       );
     const ask = (go: () => void) => () =>
@@ -531,6 +584,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
             value={value}
             day={formatDay(count.date, today)}
             onOpen={() => open(VALUE_STEP)}
+            {...costs}
           />
         )}
         {problem}
@@ -564,11 +618,29 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         hasPlaces={hasPlaces}
         back={toStart}
         onCount={(entry) => openEntry(entry, "terminar")}
-        onFinish={() => finish(true)}
+        onFinish={() => finish({ missing: true })}
         onBack={() => close()}
       >
         {problem}
       </Closing>
+    );
+
+  if (wanted === BEFORE_STEP && before)
+    return (
+      <BeforeClosing
+        before={before}
+        day={formatDay(before.date, today)}
+        isUpdated={before.isUpdated}
+        back={toStart}
+        onUpdate={() =>
+          storeCosts({ countId: before.id }, (isUpdated) =>
+            setBefore({ ...before, isUpdated }),
+          )
+        }
+        onFinish={() => finish({ missing: true, before: true })}
+      >
+        {problem}
+      </BeforeClosing>
     );
 
   const active = places.filter((one) => !one.archived);
@@ -745,7 +817,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         main={{
           label: "Terminar contagem",
           loadingLabel: "Terminando…",
-          onClick: () => finish(false),
+          onClick: () => finish(),
         }}
         end={
           <div className="flex flex-wrap justify-between gap-x-4">
@@ -756,7 +828,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
               <Button
                 variant="link"
                 loadingLabel="Salvando…"
-                onClick={() => finish(false)}
+                onClick={() => finish()}
               >
                 Terminar contagem
               </Button>
@@ -775,7 +847,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       back={out}
       note={day}
       open={open}
-      onFinish={() => finish(false)}
+      onFinish={() => finish()}
       end={<div className="flex justify-end">{cancelButton}</div>}
     >
       {problem}

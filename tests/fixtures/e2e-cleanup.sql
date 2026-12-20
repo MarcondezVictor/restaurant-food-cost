@@ -28,6 +28,9 @@ begin
   get diagnostics n = row_count;
   insert into e2e_deleted values ('memberships', n);
 
+  -- The costs a count has stored, and who closed it, point to accounts.
+  delete from public.stock_valuations
+  where company_id::text like 'e2e00000-%';
   -- The amounts of a count point to its lines, and those to a place.
   delete from public.stock_count_amounts
   where company_id::text like 'e2e00000-%';

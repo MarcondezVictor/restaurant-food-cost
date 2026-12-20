@@ -55,6 +55,8 @@ Places (`…0701` to `…0703`): Câmara fria, Estoque seco and Bar, with Leite 
 | `…0801` | 2026-11-22 | Complete. Ovo in caixa, bandeja and loose, and Leite in three places                                                                           |
 | `…0802` | 2026-12-13 | Partial: Pão de hambúrguer, and Leite in the Bar, were not counted. Cogumelo is "Acabou", and Molho branco has 3 conchas, so it is `simulated` |
 
+Both are closed, with the unit costs they stored then: the seed calculates them last, from the older count to the newer one.
+
 Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
 
 | Recipe            | Shows                                                                         |

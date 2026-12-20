@@ -11,7 +11,9 @@ import { costPhrase, formatMoney } from "../purchases/text.ts";
 import { recipeGap } from "../recipes/text.ts";
 import { itemsCount } from "./text.ts";
 import type {
+  CostChanges,
   GroupValue,
+  ItemChange,
   ItemValue,
   StockTotal,
   ValueReason,
@@ -68,8 +70,77 @@ export const groupName = (group: ItemGroup | null): string =>
       : GROUPS[group].label;
 
 // ---------------------------------------------------------------------------
+// What changed after it closed
+// ---------------------------------------------------------------------------
+
+// `count`: "esta contagem", "a contagem de 31/10".
+export const changedPhrase = (changed: number, count = "esta contagem") =>
+  `O custo de ${itemsCount(changed)} mudou depois que ${count} fechou.`;
+
+const sameMoney = (one: string, other: string) =>
+  formatMoney(one) === formatMoney(other);
+
+// What the update does to the total. With something out of it before or after,
+// only what could be added up is compared, and it says so.
+export function updatePhrase(
+  now: Pick<StockTotal, "value" | "known">,
+  next: CostChanges["total"],
+): string {
+  if (now.value !== null && next.value !== null)
+    return sameMoney(now.value, next.value)
+      ? `O estoque continua em ${formatMoney(now.value)}.`
+      : `O estoque vai de ${formatMoney(now.value)} para ${formatMoney(next.value)}.`;
+  if (sameMoney(now.known, next.known))
+    return `O que dá para somar continua em ${formatMoney(now.known)}.`;
+  return `O que dá para somar vai de ${formatMoney(now.known)} para ${formatMoney(next.known)}.`;
+}
+
+// What is stored after the update.
+export function updatedMessage({
+  value,
+  known,
+}: Pick<StockTotal, "value" | "known">): string {
+  return value === null
+    ? `Valor atualizado. O que dá para somar é ${formatMoney(known)}.`
+    : `Valor atualizado. O estoque vale ${formatMoney(value)}.`;
+}
+
+const costOf = (cost: string, unit: BaseUnit) =>
+  costPhrase(toFraction(cost)!, unit);
+
+// One item in the list, next to the cost that is still stored.
+export function changePhrase(
+  { unitCost }: Pick<ItemValue, "unitCost">,
+  next: Pick<ItemChange, "unitCost" | "status">,
+  unit: BaseUnit,
+): string {
+  if (next.unitCost === null)
+    return "Mudou depois que fechou: hoje não dá para saber o custo.";
+  const cost = costOf(next.unitCost, unit);
+  if (unitCost === null) return `Já dá para saber o custo: ${cost}.`;
+  return cost === costOf(unitCost, unit)
+    ? `Mudou depois que fechou: o custo agora é ${next.status === "simulated" ? "estimado" : "certo"}.`
+    : `Mudou depois que fechou: agora ${cost}.`;
+}
+
+// A preparation whose recipe is another one now.
+export function recipePhrase(
+  { unitCost }: Pick<ItemValue, "unitCost">,
+  today: NonNullable<ItemChange["today"]>,
+  unit: BaseUnit,
+): string {
+  const cost = costOf(today.unitCost, unit);
+  return unitCost !== null && cost === costOf(unitCost, unit)
+    ? `Hoje daria o mesmo, ${cost}, ${today.status === "simulated" ? "mas estimado" : "e sem estimativa"}.`
+    : `Hoje daria ${cost}.`;
+}
+
+// ---------------------------------------------------------------------------
 // By item
 // ---------------------------------------------------------------------------
+
+export const ranOut = ({ quantity }: Pick<ItemValue, "quantity">) =>
+  quantity !== null && isZero(quantity);
 
 // Worth something, or nobody knows, and in no group: food and beverage are
 // uncertain because of it.

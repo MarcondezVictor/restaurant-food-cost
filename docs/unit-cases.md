@@ -1,6 +1,6 @@
 # Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What is worth something in the stock (section 4, 6h to 6l, 9e, 9i and section 10) is calculated by the database and runs in [`r24_stock_value.test.sql`](../supabase/tests/r24_stock_value.test.sql). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What is worth something in the stock (section 4, 6h to 6l, 9e, 9i and section 10) is calculated by the database and runs in [`r24_stock_value.test.sql`](../supabase/tests/r24_stock_value.test.sql), and what a closed count keeps (section 11) in [`stored_costs.test.sql`](../supabase/tests/stored_costs.test.sql). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -162,7 +162,7 @@ A piece of meat costs R$ 40.00/kg and arrives with a weight that varies. It is t
 
 ## 10. Value of the stock
 
-The average of a count is (what was there at the last count × its cost + the purchases since then) ÷ everything. "What was there" is the last closed count, before this one, where the quantity of that item is known.
+The average of a count is (what was there at the last count × its cost + the purchases since then) ÷ everything. "What was there" is the last closed count, before this one, where the quantity of that item is known. These are the costs that a count stores. What is entered after it closed, as in 10g, reaches it through the update (section 11).
 
 Milk: 100 L bought at R$ 4.00 in September. The count of October 31 finds 20 L and the one of November 30 finds 10 L. In November, 30 L are bought at R$ 5.00. Each case changes something in this.
 
@@ -186,3 +186,26 @@ Milk: 100 L bought at R$ 4.00 in September. The count of October 31 finds 20 L a
 | 10p. An ingredient that ran out          | 0 L on both days and no purchase, with sauce made of that milk in the freezer                     | the last known cost                       | the sauce at R$ 4.00/L of milk, `informed` and not `simulated`                                                  |
 | 10q. More than was bought, first count   | 10 L bought at R$ 4.00 in September, and 100 L on October 31                                      | 100 × 4.00                                | R$ 400.00, `simulated` and not `real`                                                                           |
 | 10r. Free goods and no invoice           | 6 L free in September and nothing else, and 20 L on October 31                                    | 20 × 5.00; 10 × 5.00                      | October R$ 100.00, not R$ 0.00, and November R$ 50.00, both `simulated`; `missing` with no purchase in November |
+
+## 11. What a closed count keeps
+
+After closing, no number changes by itself. "Update" is the one tap that stores the costs of today, and its undo brings the former ones back.
+
+The milk of 10a again, with the 30 L at R$ 5.00 entered only after the count of November 30 closed. 8.5 kg of white sauce (1a) are counted too.
+
+| Case                                  | Input                                                                                                 | Expected                                                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 11a. Late invoice                     | —                                                                                                     | stays R$ 40.00, and the count says that it changed; R$ 46.00 after the update; R$ 40.00 after the undo                                         |
+| 11b. Recipe edited after closing      | made only of milk                                                                                     | the sauce keeps its value, and it is not in the update; it is stored only on its own                                                           |
+| 11c. First count with no invoice      | an older invoice entered later                                                                        | `missing`, then `real` after the update                                                                                                        |
+| 11d. The next count closes            | 11c, not updated                                                                                      | it already uses the older invoice                                                                                                              |
+| 11e. The next count closes            | 11a, not updated; 20 L at R$ 6.00 in December, and 15 L on December 31                                | it starts from 10 L at R$ 4.00: R$ 80.00                                                                                                       |
+| 11j. An invoice is cancelled          | after closing                                                                                         | stays; the cost without it after the update                                                                                                    |
+| 11k. The sauce goes with the milk     | 11a                                                                                                   | R$ 71.78 → R$ 77.44, also when its recipe was edited in between                                                                                |
+| 11l. A quantity after closing         | 10 L bought, and 100 L answered later; 6 L free, and 20 L answered later; 3 L corrected to 13 L, of 5 | R$ 400.00, R$ 100.00 and R$ 52.00, all `simulated` at once, without the update; back to 3 L, `real` again                                      |
+| 11l. An item registered after closing | not counted, and then 5 L answered                                                                    | in the list with no value, and then R$ 20.00                                                                                                   |
+| 11m. The count before                 | 11e                                                                                                   | December says that November changed. November updated, December says that its own cost did: R$ 83.00                                           |
+| 11n. Only the status                  | 13 L on October 31 and 10 L on November 30, nothing bought; October corrected to 3 L                  | the cost is still R$ 4.00, and November says that it changed: it is `simulated` now                                                            |
+| 11o. Cancelling, and another day      | November closed after October                                                                         | October stays, on its day, and November does not go to before it. An old count entered late can go, until the later one is updated and uses it |
+
+11f to 11i are the corrections of a closed count, the second part of #70.

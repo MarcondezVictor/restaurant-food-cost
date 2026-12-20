@@ -195,7 +195,7 @@ function afterLoss(cost: Amount, loss: Input): Amount {
 // already in its yield (ADR 0012, rule 2).
 //
 // The cost in the stock, at the weighted average, is calculated by the
-// database: stock_count_costs() (modules/inventory/README.md, section 5).
+// database: stock_count_calculation() (modules/inventory/README.md, section 5).
 function createCosts(data: CostData) {
   const done = new Map<string, Amount>();
 

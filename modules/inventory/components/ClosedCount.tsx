@@ -63,6 +63,11 @@ export function ClosedCount({
         {count.cancelled
           ? "Esta contagem está cancelada. Ela não vale para o custo da comida."
           : `${resultLine({ notCounted: missingItems })}. Vale como o estoque do fim desse dia.`}
+        {count.finishedOn && !count.cancelled && (
+          <span className="block text-caption text-muted">
+            Fechada em {formatDay(count.finishedOn, today)}
+          </span>
+        )}
       </p>
       {children}
       {missing.length > 0 && (

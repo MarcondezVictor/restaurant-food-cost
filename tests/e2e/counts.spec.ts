@@ -12,6 +12,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { formatDay } from "../../modules/purchases/text.ts";
 import { query, runFixture } from "./db.ts";
 import {
   expectMessage,
@@ -143,12 +144,24 @@ async function open(day: RegExp) {
   await button(day).click();
 }
 
+// From the newest to the oldest: one that a later count started from stays.
+const cancelAll = (which = "true") =>
+  query(`do $$
+    declare one uuid;
+    begin
+      for one in select id from public.stock_counts
+        where company_id = '${C}' and cancelled_at is null and (${which})
+        order by count_date desc
+      loop
+        update public.stock_counts set cancelled_at = now() where id = one;
+      end loop;
+    end $$`);
+const RECENT = `finished_at is null
+  or count_date >= (now() at time zone 'America/Sao_Paulo')::date - 1`;
+
 // A new count of today, with the places of before.
 async function openAgain() {
-  query(`update public.stock_counts set cancelled_at = now()
-    where company_id = '${C}' and cancelled_at is null
-      and (finished_at is null
-        or count_date >= (now() at time zone 'America/Sao_Paulo')::date - 1)`);
+  cancelAll(RECENT);
   await open(/^Hoje/);
   await asks("Onde você vai contar?");
 }
@@ -450,14 +463,20 @@ test("C-06. Another day, cancelling and bringing back", async () => {
     page,
     "Esse dia ainda não chegou. Escolha hoje ou um dia antes.",
   );
+  // Not to before a count that is closed.
   await field("Dia da contagem").fill("2025-01-31");
   await button("Salvar").click();
-  await expectMessage(page, "Agora é do fim de 31/01/2025.");
-  await asks("Contagem de 31/01/2025");
+  await has("Tem uma contagem fechada entre esses dois dias, de");
+  await page.goto(page.url().split("?")[0]);
+  const heading = page.getByRole("heading", { level: 1 });
+  const before = await heading.innerText();
+  await button("Mudar o dia").click();
+  await button(/^Ontem/).click();
+  await has("Agora é do fim de");
+  await expect(heading).not.toHaveText(before);
+  await expect(heading).toContainText("Contagem de");
   await undo();
-  await expect(
-    page.getByRole("heading", { name: "Contagem de 31/01/2025" }),
-  ).toHaveCount(0);
+  await asks(before);
 
   const address = page.url();
   await button("Cancelar contagem").click();
@@ -805,10 +824,7 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
   baseURL,
 }) => {
   // Each action as the owner's phone sends it.
-  query(`update public.stock_counts set cancelled_at = now()
-    where company_id = '${C}' and cancelled_at is null
-      and (finished_at is null
-        or count_date >= (now() at time zone 'America/Sao_Paulo')::date - 1)`);
+  cancelAll(RECENT);
   await page.goto(`${STOCK}/contar`);
   const start = await capture(page, () => button(/^Hoje/).click());
   await asks("Onde você vai contar?");
@@ -860,10 +876,8 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
     ),
   );
   await button("Mudar o dia").click();
-  await button("Outro dia").click();
-  await field("Dia da contagem").fill("2025-03-01");
-  await record(() => button("Salvar").click());
-  await asks("Contagem de 01/03/2025");
+  await record(() => button(/^Ontem/).click());
+  await has("Agora é do fim de");
   await record(() => button("Cancelar contagem").click());
   await expectMessage(page, "Contagem cancelada.");
   await record(undo);
@@ -915,10 +929,9 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
 function makeStock(): string {
   const count = row("2000");
   const item = (end: number) => row(String(1000 + end));
+  cancelAll();
   query(`
     begin;
-    update public.stock_counts set cancelled_at = now()
-      where company_id = '${C}' and cancelled_at is null;
     -- Closing would write empty lines in every place.
     update public.stock_places set archived_at = now()
       where company_id = '${C}' and archived_at is null;
@@ -1017,14 +1030,27 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   );
   await page.goBack();
 
-  // The size that is missing opens its question, and the value is there.
+  // The size that is missing opens its question, and the value is one tap away:
+  // a closed count keeps the costs it had.
   await worth("Farinha").getByRole("link").click();
   await asks("Quanto vem em 1 saco?");
   await page.getByRole("textbox").fill("5");
   await button("Continuar").click();
   await asks("Farinha");
   await page.goto(`${address}?passo=valor`);
+  await has("O custo de 1 insumo mudou depois que esta contagem fechou.");
+  await has("O que dá para somar vai de R$ 182,00 para R$ 191,00.");
+  await expect(worth("Farinha")).toContainText(
+    "Já dá para saber o custo: R$ 3,60 por quilo.",
+  );
+  await expectNoSideScroll(page, "value with a change");
+  await button("Atualizar o valor").click();
+  await expectMessage(
+    page,
+    "Valor atualizado. O que dá para somar é R$ 191,00.",
+  );
   await expect(worth("Farinha")).toContainText("R$ 9,00");
+  await expect(button("Atualizar o valor")).toHaveCount(0);
 
   // What is of the count is answered in it, and comes back to the list.
   await worth("Cogumelo").getByRole("button").click();
@@ -1052,6 +1078,9 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
     update public.stock_count_amounts set quantity = 0 where line_id = '${row("2406")}';
     commit;`);
   await page.goto(address);
+  await has("O custo de 2 insumos mudou depois que esta contagem fechou.");
+  await button("Atualizar o valor").click();
+  await expectMessage(page, "Valor atualizado. O estoque vale R$ 292,00.");
   // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
   await has("R$ 292,00");
   await has("Estimado: o valor de 1 insumo não é certo.");
@@ -1069,4 +1098,182 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await page.goto(address);
   await has("Esta contagem está cancelada.");
   await expect(page.getByText("Valor do estoque")).toHaveCount(0);
+});
+
+// Where the closed counts of C-17 are, from the older one.
+const dayOfCount = (id: string) =>
+  formatDay(
+    query(`select count_date from public.stock_counts where id = '${id}'`)[0],
+    query(`select (now() at time zone 'America/Sao_Paulo')::date`)[0],
+  );
+const idOf = (address: string) =>
+  new URL(address, "http://x").pathname.split("/").at(-1)!;
+
+// Milk of before the older count, that nobody had entered: 10 bottles at
+// R$ 6,00, so a litre goes from R$ 4,00 to R$ 4,40.
+const lateInvoice = () =>
+  query(`
+    begin;
+    insert into public.purchases (id, company_id, supplier_id, invoice_date, total, state)
+      values ('${row("2304")}', '${C}', '${row("2001")}', current_date - 7, 60, 'checked');
+    insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
+      values ('${C}', '${row("2304")}', '${row("2001")}', 1, '${row("2204")}', 10, 60);
+    commit;`);
+
+// One kilo of sauce takes 2 L of milk.
+const RECIPE = row("2500");
+const makeRecipe = () =>
+  query(`
+    begin;
+    insert into public.recipes (id, company_id, item_id, yield_quantity, yield_status, base_unit)
+      values ('${RECIPE}', '${C}', '${row("1006")}', 1000, 'informed', 'g');
+    insert into public.recipe_lines (company_id, recipe_id, item_id, base_unit, position, quantity, quantity_status, before_cleaning)
+      values ('${C}', '${RECIPE}', '${row("1004")}', 'ml', 1, 2000, 'informed', false);
+    commit;`);
+
+test("C-17. A late invoice: the count before says so first, and one tap updates it, with undo", async () => {
+  const older = `${STOCK}/${row("2000")}`;
+  await page.goto(older);
+  await button("Trazer de volta").click();
+  await expectMessage(page, "A contagem voltou.");
+  const olderDay = dayOfCount(row("2000"));
+  makeRecipe();
+
+  await open(/^Hoje/);
+  await asks("Contar estoque");
+  const newer = new URL(page.url()).pathname;
+  await button(/^Leite/).click();
+  await field("Garrafas fechadas").fill("5");
+  await button("Próximo").click();
+  await button("Voltar").click();
+  await button(/^Molho branco/).click();
+  await field("Potes fechados").fill("1");
+  await button("Próximo").click();
+  await button("Voltar").click();
+  await has("2 de 8 contados");
+  lateInvoice();
+
+  // Closing says it, and offers the update where it still helps.
+  await button("Terminar contagem").click();
+  await button("Terminar assim mesmo").click();
+  await asks(`A contagem de ${olderDay} mudou`);
+  // The milk. The sauce had run out, and still has its cost.
+  await has(
+    `mudou depois que a contagem de ${olderDay} fechou. Esta contagem começa dos custos dela.`,
+  );
+  await expectNoSideScroll(page, "the count before");
+  await button(`Atualizar a de ${olderDay}`).click();
+  await asks(`Contagem de ${olderDay} atualizada`);
+  // 40 of milk is 44 now.
+  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296,00.");
+  await undo();
+  await expectMessage(page, "Desfeito. O valor de antes voltou.");
+  await asks(`A contagem de ${olderDay} mudou`);
+  await button("Terminar sem atualizar").click();
+  await has("Contagem terminada. Ficou parcial");
+  await has("Fechada em");
+
+  // Closed without it, the notice stays, with the way there.
+  await has("Esta começa dos custos dela.");
+  await expectNoSideScroll(page, "notices");
+  await link(`Ver a contagem de ${olderDay}`).click();
+  await asks(`Contagem de ${olderDay}`);
+  await has("O estoque vai de R$ 292,00 para R$ 296,00.");
+
+  // A later count started from this one, so it stays, on its day.
+  const newerDay = dayOfCount(idOf(newer));
+  const used = `Já tem uma contagem fechada depois desta, de ${newerDay}. `;
+  await button("Cancelar contagem").click();
+  await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);
+  await button("Fechar aviso").click();
+  await button("Mudar o dia").click();
+  await button(/^Ontem/).click();
+  await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);
+  await page.goto(older);
+
+  const updateCosts = await capture(page, () =>
+    button("Atualizar o valor").click(),
+  );
+  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296,00.");
+  await expect(button("Atualizar o valor")).toHaveCount(0);
+  const undoCosts = await capture(page, undo);
+  await expectMessage(page, "Desfeito. O valor de antes voltou.");
+  await has("O estoque vai de R$ 292,00 para R$ 296,00.");
+  await button("Atualizar o valor").click();
+  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296,00.");
+
+  // The one after started from the old cost: now it has its own update.
+  await page.goto(newer);
+  await has("mudou depois que esta contagem fechou.");
+  await expect(page.getByText("Esta começa dos custos dela.")).toHaveCount(0);
+  await button("Atualizar o valor").click();
+  await has("Valor atualizado.");
+  await expect(button("Atualizar o valor")).toHaveCount(0);
+
+  // Nobody else does it, and nothing is written.
+  const all = () =>
+    query(`select id, undone_at from public.stock_valuations
+      where company_id = '${C}' order by id`);
+  const before = all();
+  for (const role of ["manager", "chef"]) {
+    query(`update public.memberships set role = '${role}' where company_id = '${C}'
+      and user_id = (select id from auth.users where email = 'e2e-c-equipe@restaurante-x.test')`);
+    for (const action of [updateCosts, undoCosts])
+      expect(
+        (await replay(team.context.request, action, [])).text,
+        role,
+      ).toContain(WRONG_ROLE);
+  }
+  expect(all()).toEqual(before);
+});
+
+test("C-18. A recipe that changed after the count closed is used only when someone says so", async () => {
+  query(
+    `update public.recipes set yield_quantity = 2000 where id = '${RECIPE}'`,
+  );
+  await page.reload();
+  await button("Ver por insumo").click();
+  const sauceRow = rows("Valor por insumo").filter({ hasText: "Molho branco" });
+  // 2 L at R$ 4,40 in one kilo, and then in two.
+  await expect(sauceRow).toContainText("2 kg × R$ 8,80 por quilo");
+  await expect(sauceRow).toContainText(
+    "A receita mudou depois que fechou. Hoje daria R$ 4,40 por quilo. Toque para ver.",
+  );
+  await expect(button("Atualizar o valor")).toHaveCount(0);
+  await sauceRow.getByRole("button").click();
+  await asks("Molho branco");
+  await has(
+    "Com a receita guardada, o custo é R$ 8,80 por quilo. Hoje daria R$ 4,40 por quilo.",
+  );
+  await expectNoSideScroll(page, "recipe of today");
+  await button("Deixar como está").click();
+  await sauceRow.getByRole("button").click();
+  await button("Usar a receita de hoje").click();
+  await asks("Valor por insumo");
+  await has("Valor atualizado.");
+  await expect(sauceRow).toContainText("2 kg × R$ 4,40 por quilo");
+  await expect(sauceRow).not.toContainText("A receita mudou");
+  await undo();
+  await expectMessage(page, "Desfeito. O valor de antes voltou.");
+  await expect(sauceRow).toContainText("Hoje daria R$ 4,40 por quilo.");
+});
+
+test("C-19. A count comes back only while no later one started without it", async () => {
+  const newer = new URL(page.url()).pathname;
+  const older = `${STOCK}/${row("2000")}`;
+  const newerDay = dayOfCount(idOf(newer));
+  for (const address of [newer, older]) {
+    await page.goto(address);
+    await button("Cancelar contagem").click();
+    await expectMessage(page, "Contagem cancelada.");
+  }
+  await page.goto(newer);
+  await button("Trazer de volta").click();
+  await expectMessage(page, "A contagem voltou.");
+  await page.goto(older);
+  await button("Trazer de volta").click();
+  await expectMessage(
+    page,
+    `Já tem uma contagem fechada depois desta, de ${newerDay}. Para trazer esta de volta, cancele a outra antes.`,
+  );
 });
