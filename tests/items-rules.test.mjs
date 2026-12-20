@@ -543,7 +543,8 @@ test("every case of docs/unit-cases.md has a test here", () => {
     read("./items-rules.test.mjs") +
     read("./purchases-rules.test.mjs") +
     read("./purchases-checks.test.mjs") +
-    read("./inventory-rules.test.mjs");
+    read("./inventory-rules.test.mjs") +
+    read("./recipes-rules.test.mjs");
   const without = cases
     .map(([, id]) => id)
     .filter((id) => !tests.includes(`test("${id}. `));

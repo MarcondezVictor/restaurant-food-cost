@@ -1,6 +1,6 @@
 # Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
 
 ## Inputs
 
@@ -143,3 +143,19 @@ Eggs come in trays of 30 (`simulated`) and boxes of 12 trays. Yoghurt comes in b
 | 8e. Not counted             | nothing typed                                | —            | not counted, never 0                                            |
 | 8f. One place not counted   | 8 eggs in the cold room, the bar not counted | —            | no total, not 8 un; `missing`                                   |
 | 8g. Package corrected later | 8a, and then the box is corrected to 10      | 360 + 90 + 4 | still 454 un; the screen says that a box was 360 and now is 300 |
+
+## 9. Portions and yield
+
+A piece of meat costs R$ 40.00/kg and arrives with a weight that varies. It is trimmed and cut into portions: 10 kg of the piece, weighed before cleaning, yield 32 portions (`informed`).
+
+| Case                              | Input                                                                           | Calculation                   | Expected                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+| 9a. No loss on the piece          | —                                                                               | 400.00 ÷ 32                   | R$ 12.50 each; `informed`                                                           |
+| 9b. Loss on the piece             | 20% of loss registered on the piece                                             | 400.00 ÷ 32                   | R$ 12.50, not R$ 15.63: the trimming is already in the 32                           |
+| 9c. Loss of the piece unknown     | loss `missing`                                                                  | 400.00 ÷ 32                   | R$ 12.50; `informed`, not `missing`                                                 |
+| 9d. The same piece, already clean | 500 g clean in a stew, with the loss of 9b                                      | 0.5 × 40.00 ÷ 0.80            | R$ 25.00                                                                            |
+| 9e. Before and after cutting      | 10 kg on the shelf, then the 32 portions                                        | 10 × 40.00; 32 × 12.50        | R$ 400.00 both times                                                                |
+| 9f. Thrown away once ready        | 5% of the portions                                                              | 12.50 ÷ 0.95                  | R$ 13.16 in a dish; R$ 12.50 on the shelf                                           |
+| 9g. Portion kept by weight        | the 10 kg yield 8 kg clean                                                      | 400.00 ÷ 8                    | R$ 50.00/kg                                                                         |
+| 9h. Ladle corrected               | 2d, and then the ladle is weighed: 70 g (`real`)                                | 120 × 70 = 8,400; 64.80 ÷ 8.4 | R$ 7.71/kg; `informed`                                                              |
+| 9i. Mince that is counted         | 1.5 kg of the 10 kg became mince: the portions take 8.5 kg and the mince 1.5 kg | 340.00 ÷ 32; 60.00 ÷ 1.5      | R$ 10.625 a portion and R$ 40.00/kg of mince; R$ 400.00 on the shelf, not R$ 460.00 |

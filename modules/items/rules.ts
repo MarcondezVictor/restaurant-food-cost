@@ -193,7 +193,8 @@ function afterLoss(cost: Amount, loss: Input): Amount {
 }
 
 // Per base unit and before the loss of the item itself. The losses of the
-// inputs of a preparation always count, in stock too (ADR 0012, rule 6).
+// inputs of a preparation count in stock too (ADR 0012, rule 6), except the
+// ones that are already in its yield (rule 2).
 function createCosts(data: CostData, basis: CostBasis) {
   const done = new Map<string, Amount>();
 
@@ -212,9 +213,10 @@ function createCosts(data: CostData, basis: CostBasis) {
       (data.recipes.get(itemId)?.lines ?? []).map((line) => {
         const input = data.items.get(line.itemId);
         if (!input) return MISSING;
+        const cost = unit(line.itemId, inside);
         return multiplyAmounts(
           read(line.quantity, aboveZero),
-          afterLoss(unit(line.itemId, inside), input.loss),
+          line.beforeCleaning ? cost : afterLoss(cost, input.loss),
         );
       }),
     );
