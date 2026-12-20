@@ -19,17 +19,22 @@ import {
   getCountOfDay,
   getLines,
   getOpenCount,
+  getPendingBefore,
   getPlaces,
+  getStockTotal,
 } from "./queries.ts";
 import { outdatedPackages } from "./rules.ts";
 import { checkPlaceName, finishedMessage } from "./text.ts";
 import type {
   CountAnswer,
   CountConflict,
+  FinishResult,
   InventoryResult,
   SaveCountResult,
   StartResult,
+  UpdateCostsResult,
 } from "./types.ts";
+import { updatedMessage } from "./value.ts";
 
 const MODULE = "inventory.counts";
 const COMPANY_NOT_FOUND =
@@ -39,6 +44,8 @@ const PLACE_NOT_FOUND =
   "Esse lugar não está mais na lista. Atualize a tela e confira.";
 const CANCELLED =
   "Esta contagem foi cancelada. O que você contou continua neste celular.";
+const COUNT_CANCELLED =
+  "Esta contagem foi cancelada. Traga a contagem de volta para atualizar.";
 const UNREADABLE =
   "Não deu para ler o que você contou. Atualize a tela e tente de novo.";
 const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
@@ -63,6 +70,16 @@ const breaks = (
   error: { message: string; code?: string } | null,
   rule: string,
 ) => Boolean(error?.message.includes(rule));
+
+// A later count started from this one, so it stays. The database says its day.
+const usedBy = (
+  error: { message: string; details?: string } | null,
+  what: string,
+) =>
+  error && breaks(error, "a later count started from this one")
+    ? `Já tem uma contagem fechada depois desta, de ${formatDay(error.details!, today())}. ${what}`
+    : null;
+const CORRECT_INSTEAD = "Para corrigir um insumo, toque nele.";
 
 // ---------------------------------------------------------------------------
 // The count
@@ -183,14 +200,21 @@ export async function saveCount(input: unknown): Promise<SaveCountResult> {
   return { status: "ok", finished: count.finished, conflicts, lines };
 }
 
-// Input: { companyId, countId }. Closing one that is closed changes nothing.
-export async function finishCount(input: unknown): Promise<InventoryResult> {
-  const { companyId, countId } = readObject(input);
+// Input: { companyId, countId, isSure }. Closing one that is closed changes
+// nothing. It starts from the costs of the one before, so with an update to
+// make there it asks first, unless the person is sure.
+export async function finishCount(input: unknown): Promise<FinishResult> {
+  const { companyId, countId, isSure } = readObject(input);
   if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
   if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
 
   const access = await checkModule(MODULE, companyId);
   if (!access.ok) return failed(access.result.message);
+
+  if (isSure !== true) {
+    const before = await pendingBefore(companyId, countId);
+    if (before) return { status: "before", before };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -211,6 +235,94 @@ export async function finishCount(input: unknown): Promise<InventoryResult> {
   revalidate(companyId);
   return done(finishedMessage(await countNotCounted(companyId, countId)));
 }
+
+// Without this answer the count closes the same, and its screen says it later.
+async function pendingBefore(companyId: string, countId: string) {
+  try {
+    const count = await getCount(companyId, countId);
+    if (!count || count.finished || count.cancelled) return null;
+    const before = await getPendingBefore(companyId, count.date);
+    return before === "none" ? null : before;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The costs a closed count has stored
+// ---------------------------------------------------------------------------
+
+// Stores the costs of today in a closed count. With `itemId`, only that
+// preparation, with the recipe of today. Input: { companyId, countId, itemId }.
+// The numbers never come from here: the database calculates them.
+export async function updateCosts(input: unknown): Promise<UpdateCostsResult> {
+  const { companyId, countId, itemId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  if (itemId !== null && !isUuid(itemId)) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_valuations")
+    .insert({ company_id: companyId, count_id: countId, item_id: itemId })
+    .select("id")
+    .returns<{ id: string }[]>();
+  if (breaks(error, "only a closed count has costs")) {
+    const count = await getCount(companyId, countId);
+    revalidate(companyId);
+    return failed(count?.cancelled ? COUNT_CANCELLED : COUNT_NOT_FOUND);
+  }
+  if (error) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  // The database stores nothing when nothing is different.
+  if (data.length === 0)
+    return {
+      ...done("Esta contagem já está com os custos de hoje."),
+      id: null,
+    };
+  const total = await getStockTotal(companyId, countId).catch(() => null);
+  return {
+    ...done(total ? updatedMessage(total) : "Valor atualizado."),
+    id: data[0].id,
+  };
+}
+
+// Input: { companyId, id }: what updateCosts() stored.
+export async function undoCosts(input: unknown): Promise<InventoryResult> {
+  const { companyId, id } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(id)) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_valuations")
+    .update({ undone_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", companyId)
+    .select("id");
+  if (breaks(error, "these costs cannot be undone any more")) {
+    revalidate(companyId);
+    return failed(
+      "A contagem mudou depois disso, então não dá mais para desfazer. Veja como ficou.",
+    );
+  }
+  if (error || data?.length !== 1) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return done("Desfeito. O valor de antes voltou.");
+}
+
+// ---------------------------------------------------------------------------
+// Cancelling, and the day
+// ---------------------------------------------------------------------------
 
 // Input of both: { companyId, countId }. Each one is the undo of the other.
 export async function cancelCount(input: unknown): Promise<InventoryResult> {
@@ -245,6 +357,13 @@ async function setCancelled(
     return failed(
       "Já existe outra contagem desse dia. Cancele a outra antes de trazer esta de volta.",
     );
+  const used = usedBy(
+    error,
+    cancelledAt
+      ? CORRECT_INSTEAD
+      : "Para trazer esta de volta, cancele a outra antes.",
+  );
+  if (used) return failed(used);
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) return failed(COUNT_NOT_FOUND);
 
@@ -275,6 +394,13 @@ export async function changeDay(input: unknown): Promise<InventoryResult> {
     .is("cancelled_at", null)
     .select("id");
   if (error?.code === "23505") return failed(dayTaken(date));
+  const used = usedBy(error, CORRECT_INSTEAD);
+  if (used)
+    return failed(
+      error!.details < seen
+        ? `Tem uma contagem fechada entre esses dois dias, de ${formatDay(error!.details, today())}. Escolha um dia depois dela.`
+        : used,
+    );
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) {
     revalidate(companyId);

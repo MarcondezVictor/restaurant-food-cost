@@ -1,7 +1,8 @@
 "use client";
 
-// What a closed count is worth, above what was counted. It is calculated after
-// the count is already on the screen, in a space of about its own size.
+// What a closed count is worth, above what was counted, with what changed after
+// it closed. It comes after the count is already on the screen, all at once, in
+// a space of about its own size.
 import { Suspense, use } from "react";
 import { Button } from "@/components/ui/Button";
 import { NumberCard } from "@/components/ui/NumberCard";
@@ -15,11 +16,12 @@ import {
   inOrder,
   partialPhrase,
 } from "../value.ts";
+import { CostNotices, type CostProps } from "./CostNotices.tsx";
 
 export const NO_VALUE_NOW =
   "Não deu para calcular o valor do estoque agora. Atualize a tela para tentar de novo.";
 
-type Props = {
+type Props = CostProps & {
   value: StockValue;
   // "30/11"
   day: string;
@@ -45,8 +47,10 @@ export function StockTotalCard(props: Props) {
   );
 }
 
-function Card({ value, day, onOpen }: Props) {
+function Card({ value, day, onOpen, ...costs }: Props) {
   const total = use(value.total);
+  const changes = use(value.changes);
+  const before = use(value.before);
   if (!total) return <StatusLine tone="danger">{NO_VALUE_NOW}</StatusLine>;
   const card = {
     label: "Valor do estoque",
@@ -55,6 +59,7 @@ function Card({ value, day, onOpen }: Props) {
   const { status } = total;
   return (
     <div className="flex flex-col gap-2">
+      <CostNotices now={total} changes={changes} before={before} {...costs} />
       {total.value === null || status === "missing" ? (
         <NumberCard
           {...card}

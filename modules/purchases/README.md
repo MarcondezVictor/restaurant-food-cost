@@ -41,7 +41,7 @@ Columns and limits: `supabase/migrations/20261222000000_r13_purchases.sql`.
 
 Rules that later code must know:
 
-- **What a line cost is `cost_total`, in the view `purchase_line_costs`:** its net value plus its part of freight + charges − discount, in proportion to the net value. The rounding goes to the largest line. Stock value (R24) and food cost (R25) read it from there, never `net_total`.
+- **What a line cost is `cost_total`, in the view `purchase_line_costs`:** its net value plus its part of freight + charges − discount, in proportion to the net value. The rounding goes to the largest line. Stock value (R24) and food cost (R25) read it from there, never `net_total`. The day, the state and the quantity in base units come along, so the stock reads each line once.
 - **Nothing is shared while the invoice does not add up** (`adds_up`), because the wrong number may be the freight itself. It is calculated from the numbers and not from `state`.
 - **Cancelled invoices and lines that were taken out are not in the view**, so adding it up is safe. A line in doubt is in it: whoever reads decides.
 - **The part is calculated when it is read, never stored.** It depends only on the invoice, so a correction leaves nothing old behind, and the invoices from before the view have theirs too.

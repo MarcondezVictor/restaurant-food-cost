@@ -286,6 +286,7 @@ insert into seed_packages values
 do $$
 declare
   demo constant uuid := 'de300000-0000-4000-8000-000000000001';
+  stored jsonb;
   n int;
 begin
   -- Recipes made while trying the demo. They point to items and packages, so
@@ -315,6 +316,12 @@ begin
   where company_id = demo and id not in (select id from seed_purchases);
   get diagnostics n = row_count;
   insert into seed_changes values ('invoices deleted', n);
+
+  -- The costs the counts have stored. They are stored again at the end, with
+  -- everything else in its place.
+  select jsonb_agg(jsonb_build_array(v.count_id, v.count_date, v.costs, v.undone_at) order by v.count_date, v.created_at)
+  into stored from public.stock_valuations v where v.company_id = demo;
+  delete from public.stock_valuations where company_id = demo;
 
   -- Counts and places made while trying the demo. They point to items and
   -- packages, so they go first.
@@ -589,6 +596,19 @@ begin
   );
   get diagnostics n = row_count;
   insert into seed_changes values ('recipe lines written', n);
+
+  -- Each count starts from the costs of the one before, so one at a time.
+  delete from public.stock_valuations where company_id = demo;
+  insert into public.stock_valuations (company_id, count_id)
+  select demo, (select id from seed_counts order by count_date limit 1);
+  insert into public.stock_valuations (company_id, count_id)
+  select demo, (select id from seed_counts order by count_date offset 1 limit 1);
+  select count(*) into n from public.stock_valuations v
+  where v.company_id = demo and stored is distinct from (
+    select jsonb_agg(jsonb_build_array(o.count_id, o.count_date, o.costs, o.undone_at) order by o.count_date, o.created_at)
+    from public.stock_valuations o where o.company_id = demo
+  );
+  insert into seed_changes values ('costs stored', n);
 end $$;
 
 select string_agg(what || ': ' || n, ', ' order by what) from seed_changes;

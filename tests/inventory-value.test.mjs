@@ -5,12 +5,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   byWeight,
+  changedPhrase,
+  changePhrase,
   estimatedPhrase,
   groupName,
   inOrder,
   needsGroup,
   partialPhrase,
   pathOf,
+  ranOut,
+  recipePhrase,
+  updatedMessage,
+  updatePhrase,
   valueLine,
   whyPhrase,
 } from "../modules/inventory/value.ts";
@@ -180,4 +186,96 @@ test("each answer is given where it is asked", () => {
   assert.equal(path("no_yield"), `${item}/receita?passo=rende&de=insumo`);
   assert.equal(path("loss"), `${item}?passo=perda`);
   assert.equal(path("guess"), item);
+});
+
+test("how many costs changed after a count closed", () => {
+  assert.equal(
+    changedPhrase(12),
+    "O custo de 12 insumos mudou depois que esta contagem fechou.",
+  );
+  assert.equal(
+    changedPhrase(1, "a contagem de 31/10"),
+    "O custo de 1 insumo mudou depois que a contagem de 31/10 fechou.",
+  );
+});
+
+test("the update says what the total becomes, and what is out of it", () => {
+  const sum = (value, known = value) => ({ value, known });
+  const phrase = (now, next) => plain(updatePhrase(now, next));
+  assert.equal(
+    phrase(sum("17900.00"), sum("18420.50")),
+    "O estoque vai de R$ 17.900,00 para R$ 18.420,50.",
+  );
+  assert.equal(
+    phrase(sum("40.00"), sum("40.00")),
+    "O estoque continua em R$ 40,00.",
+  );
+  // With something out of one of them, they are not the same thing.
+  for (const [now, next] of [
+    [sum(null, "182.00"), sum(null, "191.00")],
+    [sum(null, "182.00"), sum("191.00")],
+    [sum("182.00"), sum(null, "191.00")],
+  ])
+    assert.equal(
+      phrase(now, next),
+      "O que dá para somar vai de R$ 182,00 para R$ 191,00.",
+    );
+  assert.equal(
+    phrase(sum(null, "182.00"), sum(null, "182.00")),
+    "O que dá para somar continua em R$ 182,00.",
+  );
+  assert.equal(
+    plain(updatedMessage(sum("18420.50"))),
+    "Valor atualizado. O estoque vale R$ 18.420,50.",
+  );
+  assert.equal(
+    plain(updatedMessage(sum(null, "191.00"))),
+    "Valor atualizado. O que dá para somar é R$ 191,00.",
+  );
+});
+
+test("what changed in one item, also when only the status did", () => {
+  const change = (then, unitCost, status = "real") =>
+    plain(changePhrase({ unitCost: then }, { unitCost, status }, "g"));
+  assert.equal(
+    change("0.062", "0.064"),
+    "Mudou depois que fechou: agora R$ 64,00 por quilo.",
+  );
+  assert.equal(
+    change(null, "0.0036"),
+    "Já dá para saber o custo: R$ 3,60 por quilo.",
+  );
+  assert.equal(
+    change("0.062", "0.062", "simulated"),
+    "Mudou depois que fechou: o custo agora é estimado.",
+  );
+  assert.equal(
+    change("0.062", "0.062"),
+    "Mudou depois que fechou: o custo agora é certo.",
+  );
+  assert.equal(
+    change("0.062", null, "missing"),
+    "Mudou depois que fechou: hoje não dá para saber o custo.",
+  );
+});
+
+test("the recipe of today, next to the one that is stored", () => {
+  const today = (then, unitCost, status = "informed") =>
+    plain(recipePhrase({ unitCost: then }, { unitCost, status }, "g"));
+  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12,00 por quilo.");
+  assert.equal(today(null, "0.012"), "Hoje daria R$ 12,00 por quilo.");
+  assert.equal(
+    today("0.012", "0.012", "simulated"),
+    "Hoje daria o mesmo, R$ 12,00 por quilo, mas estimado.",
+  );
+  assert.equal(
+    today("0.012", "0.012"),
+    "Hoje daria o mesmo, R$ 12,00 por quilo, e sem estimativa.",
+  );
+});
+
+test("what ran out, and what was not counted", () => {
+  assert.equal(ranOut({ quantity: "0.000000" }), true);
+  assert.equal(ranOut({ quantity: "5" }), false);
+  assert.equal(ranOut({ quantity: null }), false);
 });

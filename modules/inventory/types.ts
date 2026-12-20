@@ -52,6 +52,8 @@ export type StockCount = {
   readonly id: string;
   readonly date: string;
   readonly finished: boolean;
+  // The day it was closed.
+  readonly finishedOn: string | null;
   readonly cancelled: boolean;
 };
 
@@ -110,6 +112,15 @@ export type ListedCount = {
 
 export type InventoryResult =
   { status: "ok"; message: string } | { status: "error"; message: string };
+
+// `before`: not closed yet, the one it starts from has an update to make.
+export type FinishResult =
+  InventoryResult | { status: "before"; before: PendingCount };
+
+// `id`: what "Desfazer" takes back. null: there was nothing to update.
+export type UpdateCostsResult =
+  | { status: "ok"; message: string; id: string | null }
+  | { status: "error"; message: string };
 
 export type StartResult =
   | { status: "ok"; message: string | null; id: string }
@@ -189,11 +200,45 @@ export type ItemValue = {
   readonly why: ValueWhy | null;
 };
 
-// Both are asked for at the same time, and none waits for the other. null: it
+type UnitCost = { readonly unitCost: string; readonly status: DataStatus };
+
+// What is different today from the cost that is stored.
+export type ItemChange = {
+  readonly itemId: string;
+  // Another cost, or another status. Not this, it is only another reason, or
+  // the recipe of `today`.
+  readonly isChanged: boolean;
+  readonly unitCost: string | null;
+  readonly status: DataStatus;
+  readonly why: ValueWhy | null;
+  // Of a preparation whose recipe is another one now: what it would cost with
+  // that one.
+  readonly today: UnitCost | null;
+};
+
+export type CostChanges = {
+  // How many items have another cost or another status.
+  readonly changed: number;
+  // With all of them stored.
+  readonly total: Pick<StockTotal, "value" | "known">;
+  readonly items: readonly ItemChange[];
+};
+
+// The closed count right before another one, which starts from its costs.
+export type PendingCount = {
+  readonly id: string;
+  readonly date: string;
+  readonly changed: number;
+};
+
+// All are asked for at the same time, and none waits for the other. null: it
 // could not be calculated now.
 export type StockValue = {
   // Another one at each reading, so an old value never stays on the screen.
   readonly id: string;
   readonly total: Promise<StockTotal | null>;
   readonly items: Promise<readonly ItemValue[] | null>;
+  readonly changes: Promise<CostChanges | null>;
+  // "none": there is nothing to update in the one before.
+  readonly before: Promise<PendingCount | "none" | null>;
 };

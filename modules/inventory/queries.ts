@@ -7,17 +7,20 @@ import { getLinkedItems } from "@/modules/items/queries";
 import type { ItemGroup } from "@/modules/items/types";
 import { getOpenAnswers } from "@/modules/purchases/queries";
 import { toFraction } from "../items/fraction.ts";
-import { plain } from "../purchases/rules.ts";
+import { dayOf, plain } from "../purchases/rules.ts";
 import type {
+  CostChanges,
   CountData,
   ItemValue,
   ListedCount,
+  PendingCount,
   SavedLine,
   StockCount,
   StockPlace,
   StockTotal,
   StockValue,
   ValueReason,
+  ValueWhy,
 } from "./types.ts";
 import { pathOf } from "./value.ts";
 
@@ -215,6 +218,7 @@ export async function getCount(
         id: row.id,
         date: row.count_date,
         finished: row.finished_at !== null,
+        finishedOn: row.finished_at && dayOf(new Date(row.finished_at)),
         cancelled: row.cancelled_at !== null,
       }
     : null;
@@ -261,10 +265,11 @@ export async function getLines(
   }));
 }
 
-async function getLast(
+// The last closed count before a day.
+async function getClosedBefore(
   companyId: string,
   before: string,
-): Promise<CountData["last"]> {
+): Promise<CountRow | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("stock_counts")
@@ -277,7 +282,14 @@ async function getLast(
     .limit(1)
     .returns<CountRow[]>();
   check("last count", error);
-  const last = data?.[0];
+  return data?.[0] ?? null;
+}
+
+async function getLast(
+  companyId: string,
+  before: string,
+): Promise<CountData["last"]> {
+  const last = await getClosedBefore(companyId, before);
   return last
     ? { date: last.count_date, lines: await getLines(companyId, last.id) }
     : null;
@@ -378,9 +390,9 @@ export async function isCounted(
 // What a closed count is worth (README, section 5)
 // ---------------------------------------------------------------------------
 
-// With years of invoices it takes seconds, so nothing waits for it: not the
-// count, and neither of the two for the other. null: it has no value, because
-// it is open or cancelled.
+// Nothing waits for it: not the count, and none of them for the other. What is
+// stored is read at once; what would be different today is calculated. null: it
+// has no value, because it is open or cancelled.
 export function askStockValue(
   companyId: string,
   count: StockCount,
@@ -395,6 +407,8 @@ export function askStockValue(
     id: crypto.randomUUID(),
     total: orNull(getStockTotal(companyId, count.id)),
     items: orNull(getItemValues(companyId, count)),
+    changes: orNull(getCostChanges(companyId, count)),
+    before: orNull(getPendingBefore(companyId, count.date)),
   };
 }
 
@@ -409,7 +423,7 @@ type TotalRow = {
   estimated: number;
 };
 
-async function getStockTotal(
+export async function getStockTotal(
   companyId: string,
   countId: string,
 ): Promise<StockTotal | null> {
@@ -476,6 +490,32 @@ async function getItemValues(
   // Cut here, an item would disappear from the list.
   if (rows.length >= MAX_ROWS) throw new Error("too many stock values");
 
+  const whyOf = await explain(companyId, count, rows);
+  return rows.map((row) => ({
+    itemId: row.item_id,
+    group: row.item_group,
+    quantity: row.base_quantity,
+    unitCost: row.unit_cost,
+    value: row.value,
+    status: row.value_status,
+    why: whyOf(
+      row,
+      row.reason === "not_counted" ||
+        row.reason === "count_size" ||
+        // With a guess in the cost, the cost is itself an estimate.
+        (row.reason === "guess" && row.unit_cost_status !== "simulated"),
+    ),
+  }));
+}
+
+type Reasoned = { reason: ValueReason | null; reason_item_id: string | null };
+
+// Who has the answer, and where it is given.
+async function explain(
+  companyId: string,
+  count: StockCount,
+  rows: readonly Reasoned[],
+): Promise<(row: Reasoned, ofCount: boolean) => ValueWhy | null> {
   const asksInvoices = rows.some(
     ({ reason }) => reason === "purchase_size" || reason === "in_doubt",
   );
@@ -486,38 +526,105 @@ async function getItemValues(
     asksInvoices ? getOpenAnswers(companyId, count.date) : null,
   ]);
   const byId = new Map(items.map((one) => [one.id, one]));
-  return rows.map((row) => {
-    const { reason, reason_item_id: reasonId } = row;
+  return ({ reason, reason_item_id: reasonId }, ofCount) => {
     const item = reasonId === null ? undefined : byId.get(reasonId);
-    const ofCount =
-      reason === "not_counted" ||
-      reason === "count_size" ||
-      // With a guess in the cost, the cost is itself an estimate.
-      (reason === "guess" && row.unit_cost_status !== "simulated");
+    if (!reason || !item) return null;
     const size =
-      (reason === "purchase_size" && item && open?.sizes.get(item.id)) || null;
+      (reason === "purchase_size" && open?.sizes.get(item.id)) || null;
     return {
-      itemId: row.item_id,
-      group: row.item_group,
-      quantity: row.base_quantity,
-      unitCost: row.unit_cost,
-      value: row.value,
-      status: row.value_status,
-      why:
-        reason && item
-          ? {
-              reason,
-              ofCount,
-              item: { id: item.id, name: item.name, kind: item.kind },
-              size: size?.sentence ?? null,
-              path: ofCount
-                ? null
-                : pathOf(`/empresa/${companyId}`, reason, item.id, {
-                    step: size?.step ?? null,
-                    invoice: open?.doubts.get(item.id) ?? null,
-                  }),
-            }
-          : null,
+      reason,
+      ofCount,
+      item: { id: item.id, name: item.name, kind: item.kind },
+      size: size?.sentence ?? null,
+      path: ofCount
+        ? null
+        : pathOf(`/empresa/${companyId}`, reason, item.id, {
+            step: size?.step ?? null,
+            invoice: open?.doubts.get(item.id) ?? null,
+          }),
     };
-  });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// What is different today from what a closed count has stored
+// ---------------------------------------------------------------------------
+
+type ChangeRow = Reasoned & {
+  is_total: boolean;
+  item_id: string | null;
+  is_changed: boolean | null;
+  changed: number | null;
+  unit_cost: string | null;
+  unit_cost_status: DataStatus | null;
+  value: string | null;
+  known_value: string | null;
+  today_unit_cost: string | null;
+  today_status: DataStatus | null;
+};
+
+async function getCostChanges(
+  companyId: string,
+  count: StockCount,
+): Promise<CostChanges> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("stock_count_cost_changes", {
+      company_id: companyId,
+      count_id: count.id,
+    })
+    .select(
+      "is_total, item_id, is_changed, changed, unit_cost::text, unit_cost_status, value::text, known_value::text, reason, reason_item_id, today_unit_cost::text, today_status",
+    )
+    .returns<ChangeRow[]>();
+  check("cost changes", error);
+  const rows = (data as ChangeRow[] | null) ?? [];
+  // Cut here, a change would not be told.
+  if (rows.length >= MAX_ROWS) throw new Error("too many cost changes");
+  const total = rows.find((one) => one.is_total);
+  const items = rows.filter((one) => !one.is_total);
+  const whyOf = await explain(companyId, count, items);
+  return {
+    changed: total?.changed ?? 0,
+    total: { value: total?.value ?? null, known: total?.known_value ?? "0" },
+    items: items.map((row) => ({
+      itemId: row.item_id!,
+      isChanged: row.is_changed === true,
+      unitCost: row.unit_cost,
+      status: row.unit_cost_status ?? "missing",
+      why: whyOf(row, false),
+      // With no cost today, there is nothing better to store.
+      today:
+        row.today_unit_cost === null
+          ? null
+          : {
+              unitCost: row.today_unit_cost,
+              status: row.today_status ?? "missing",
+            },
+    })),
+  };
+}
+
+// The count a day starts from, when the costs it has stored are not the ones
+// of today. Only the one right before is looked at.
+export async function getPendingBefore(
+  companyId: string,
+  date: string,
+): Promise<PendingCount | "none"> {
+  const last = await getClosedBefore(companyId, date);
+  if (!last) return "none";
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("stock_count_cost_changes", {
+      company_id: companyId,
+      count_id: last.id,
+    })
+    .select("changed")
+    .eq("is_total", true)
+    .returns<{ changed: number }[]>();
+  check("cost changes of the count before", error);
+  const [total] = (data as { changed: number }[] | null) ?? [];
+  return total && total.changed > 0
+    ? { id: last.id, date: last.count_date, changed: total.changed }
+    : "none";
 }
