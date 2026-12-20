@@ -73,7 +73,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const fail = (message: string) => ({ ok: false, message }) as const;
 
 export const UNIT_LOCKED =
-  "Esse insumo já tem ou já teve embalagem, fornecedor ou contagem, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.";
+  "Esse insumo já tem ou já teve embalagem, fornecedor, contagem ou receita, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.";
 const UNREADABLE = "Não deu para ler essa resposta. Responda de novo.";
 const GONE = "Essa pergunta não vale mais para este insumo.";
 

@@ -36,6 +36,7 @@ export async function getItems(
         id: item.id,
         name: item.name,
         line: itemLine(item),
+        kind: item.kind,
         missing: missingOf(item),
       };
     })
@@ -59,25 +60,39 @@ export async function getBoughtItems(companyId: string): Promise<StoredItem[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-// All the items, or one, for the modules that point to them.
+// The ids go in the address of the request, which has a maximum size.
+const IDS_AT_ONCE = 100;
+
+// All the items, or the ones asked for, for the modules that point to them.
 export async function getLinkedItems(
   companyId: string,
-  itemId?: string,
+  wanted?: string | readonly string[],
 ): Promise<LinkedItem[]> {
+  const ids = typeof wanted === "string" ? [wanted] : wanted;
+  if (ids?.length === 0) return [];
+  if (ids && ids.length > IDS_AT_ONCE) {
+    const [first, rest] = await Promise.all([
+      getLinkedItems(companyId, ids.slice(0, IDS_AT_ONCE)),
+      getLinkedItems(companyId, ids.slice(IDS_AT_ONCE)),
+    ]);
+    return [...first, ...rest];
+  }
   const supabase = await createClient();
   let query = supabase
     .from("items")
     .select(ITEM_COLUMNS)
     .eq("company_id", companyId);
-  if (itemId !== undefined) query = query.eq("id", itemId);
+  if (ids) query = query.in("id", ids);
   const { data, error } = await query.returns<ItemRow[]>();
 
   if (error) throw new Error(`linked items query failed: ${error.message}`);
   return (data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
+    kind: row.kind,
     archived: row.archived_at !== null,
     baseUnit: row.base_unit,
+    loss: { value: row.loss_percent, status: row.loss_status },
     unitSizeUnit: row.unit_size_unit,
     unitSize:
       row.unit_size_status === null

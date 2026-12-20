@@ -24,7 +24,7 @@ export function yieldInBase(
 }
 
 export function toRecipe(
-  recipe: StoredRecipe,
+  recipe: Pick<StoredRecipe, "yield" | "yieldPackageId" | "lines">,
   packages: readonly ItemPackage[],
 ): Recipe {
   return {

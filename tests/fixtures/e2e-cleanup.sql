@@ -5,7 +5,7 @@
 --   - accounts whose e-mail starts with `e2e-` (never `pgtap-`, never others);
 --   - the E2E companies, whose ids start with `e2e00000-`;
 --   - invites and memberships that point to either of them, and the
---     counts, places, invoices, suppliers and items of those companies.
+--     counts, places, recipes, invoices, suppliers and items of those companies.
 -- Prints one line saying what it deleted. Running it twice deletes nothing
 -- the second time.
 -- Session temp table: psql runs in autocommit, and it is gone when psql exits.
@@ -41,6 +41,14 @@ begin
   where company_id::text like 'e2e00000-%';
   delete from public.stock_places
   where company_id::text like 'e2e00000-%';
+
+  -- A recipe points to items, and its yield to a package.
+  delete from public.recipe_lines
+  where company_id::text like 'e2e00000-%';
+  delete from public.recipes
+  where company_id::text like 'e2e00000-%';
+  get diagnostics n = row_count;
+  insert into e2e_deleted values ('recipes', n);
 
   -- A line of an invoice points to what a supplier sells.
   delete from public.purchase_lines

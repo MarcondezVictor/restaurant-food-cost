@@ -22,6 +22,11 @@ const EGGS = "e2e00000-0000-4000-8000-000000000701";
 const BOX = "e2e00000-0000-4000-8000-000000000711";
 const TRAY = "e2e00000-0000-4000-8000-000000000712";
 
+// Made in the house: a sauce, and portions cut from a piece.
+const SAUCE = `${LIST}/e2e00000-0000-4000-8000-000000000705`;
+const PORTION = `${LIST}/e2e00000-0000-4000-8000-000000000706`;
+const LETTUCE = "e2e00000-0000-4000-8000-000000000703";
+
 const SUPPLIERS = `/empresa/${T}/compras/fornecedores`;
 const SUPPLIER = `${SUPPLIERS}/e2e00000-0000-4000-8000-000000000721`;
 const PRODUCT = `${SUPPLIER}/e2e00000-0000-4000-8000-000000000731`;
@@ -108,6 +113,14 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${LIST}/${EGGS}?passo=embalagem`, null, false],
     [`${LIST}/${EGGS}?passo=tirar-${TRAY}`, null, false],
     [`${LIST}/${EGGS}?passo=embalagens-tiradas`, null, true],
+    [SAUCE, null, true],
+    [PORTION, null, true],
+    [`${SAUCE}/receita`, "Já pus tudo", false],
+    [`${SAUCE}/receita?passo=quanto-${LETTUCE}`, "Salvar", false],
+    [`${SAUCE}/receita?passo=rende`, "Salvar", false],
+    [`${SAUCE}/receita/insumo-novo`, "Continuar", false],
+    [`${PORTION}/receita?passo=rende`, "Salvar", false],
+    [`${PORTION}/receita?passo=pecas`, "Cadastrar insumo novo", false],
     [SUPPLIERS, "Cadastrar fornecedor", true],
     [`${SUPPLIERS}/novo`, "Salvar", false],
     [`${SUPPLIERS}/arquivados`, null, true],

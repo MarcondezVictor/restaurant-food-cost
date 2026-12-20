@@ -151,6 +151,15 @@ function Wizard(props: Props) {
         <BottomBar>
           {origin ? (
             <ButtonLink href={origin.next + answers.id}>Continuar</ButtonLink>
+          ) : answers.kind === "prepared" && !different ? (
+            <>
+              <ButtonLink href={`${place.href}/${answers.id}/receita`}>
+                Montar a receita
+              </ButtonLink>
+              <Button variant="secondary" onClick={() => go(newDraft())}>
+                Cadastrar outro
+              </Button>
+            </>
           ) : (
             <>
               <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>

@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
 import { ItemList } from "@/modules/items/components/ItemList";
-import { getItems } from "@/modules/items/queries";
+import { getItemsWithGaps } from "@/modules/recipes/queries";
 
 export default async function ItemsPage({
   params,
@@ -17,7 +17,7 @@ export default async function ItemsPage({
   const access = await requireModule("items.list", companyId);
   if (!access.allowed) return <WrongRolePage companyId={companyId} />;
 
-  const items = await getItems(companyId);
+  const items = await getItemsWithGaps(companyId);
 
   return (
     <ToastProvider>

@@ -3,14 +3,20 @@
 // shown: the API cuts a list at 1,000 rows without saying so.
 import { createClient } from "@/lib/supabase/server";
 import { getLinkedItems } from "@/modules/items/queries";
-import type { LinkedItem } from "@/modules/items/types";
+import type { LinkedItem, Purchase } from "@/modules/items/types";
 import {
   getProducts,
   getProductsOfItem,
   getSupplierNames,
 } from "@/modules/suppliers/queries";
 import { currentBase } from "./draft.ts";
-import { lastPrice, plain, toMoney, type PaidLine } from "./rules.ts";
+import {
+  lastPrice,
+  plain,
+  toMoney,
+  toPurchase,
+  type PaidLine,
+} from "./rules.ts";
 import { toFraction } from "../items/fraction.ts";
 import { extrasOf, toInvoiceProduct } from "./text.ts";
 import type {
@@ -28,6 +34,9 @@ import type {
 type Status = PaidLine["baseQuantityStatus"];
 
 const number = (value: number) => plain(toFraction(value)!);
+
+// What the API returns at most in one list (supabase/config.toml).
+const MAX_ROWS = 1000;
 
 // ---------------------------------------------------------------------------
 // Lists
@@ -290,6 +299,23 @@ async function getPaidRows(
     .returns<PaidRow[]>();
   if (error) throw new Error(`last purchases failed: ${error.message}`);
   return (data as PaidRow[] | null) ?? [];
+}
+
+// What each item cost on the last day it was bought, for the recipes. With
+// the freight and taxes, like the last price of the item.
+export async function getLastPurchases(
+  companyId: string,
+  itemIds: readonly string[],
+): Promise<Map<string, Purchase[]>> {
+  const rows = await getPaidRows(companyId, itemIds);
+  // Cut here, a price would disappear or be another one.
+  if (rows.length >= MAX_ROWS) throw new Error("too many last purchases");
+  return new Map(
+    [...Map.groupBy(rows, (one) => one.item_id)].map(([itemId, paid]) => [
+      itemId,
+      paid.map((row) => toPurchase(toPaidLine(row, "cost_total"))),
+    ]),
+  );
 }
 
 export type Paper = {

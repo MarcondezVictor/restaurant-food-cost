@@ -71,14 +71,16 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
 }
 
 // A question that is typed: its fields, and the buttons at the bottom of the
-// screen. `more` comes after "Continuar".
+// screen. `more` comes after the main one.
 export function TypedQuestion({
   onAnswer,
+  label = "Continuar",
   disabled,
   more,
   children,
 }: {
   onAnswer: () => unknown;
+  label?: string;
   disabled?: boolean;
   more?: React.ReactNode;
   children: React.ReactNode;
@@ -97,7 +99,7 @@ export function TypedQuestion({
       <BottomBar>
         {message}
         <Button onClick={onAnswer} disabled={disabled}>
-          Continuar
+          {label}
         </Button>
         {more}
       </BottomBar>
@@ -126,28 +128,38 @@ export function NumberQuestion({
   percent = false,
   before,
   check,
+  save,
+  read = understood,
   onAnswer,
   onUnknown,
+  children,
 }: {
   label: string;
   hint: string;
+  // May change while the question is open: the first one takes over when the
+  // one that was picked is gone.
   units: readonly MeasureUnit[];
   // A percentage: no unit to pick.
   percent?: boolean;
   // The answer given before, if any.
   before: NumberAnswer | null;
   check: (text: string, unit: MeasureUnit) => Checked<unknown>;
+  // What the main button says, when it is not "Continuar".
+  save?: string;
+  // What the app understood, when it is more than the number.
+  read?: (text: string, unit: MeasureUnit | "%") => string;
   // May return a promise: taps are ignored until it settles.
   onAnswer: (typed: TypedNumber) => unknown;
   // Without it there is no "Não sei" here.
   onUnknown?: () => unknown;
+  // One more thing to say about this number.
+  children?: React.ReactNode;
 }) {
   const armed = useArmed();
   const known = before?.known ? before : null;
   const [text, setText] = useState(known?.text ?? "");
-  const [unit, setUnit] = useState(
-    known && units.includes(known.unit) ? known.unit : units[0],
-  );
+  const [picked, setUnit] = useState(known?.unit ?? units[0]);
+  const unit = units.includes(picked) ? picked : units[0];
   const [guess, setGuess] = useState(known?.guess ?? false);
   const [error, setError] = useState<string>();
 
@@ -160,6 +172,7 @@ export function NumberQuestion({
   return (
     <TypedQuestion
       onAnswer={answer}
+      label={save}
       disabled={!armed}
       more={
         onUnknown && (
@@ -199,7 +212,7 @@ export function NumberQuestion({
           )
         }
       />
-      <Understood text={understood(text, percent ? "%" : unit)} />
+      <Understood text={read(text, percent ? "%" : unit)} />
       {/* Off at the start: the question says where to look. */}
       <Checkbox
         label="É um chute"
@@ -207,6 +220,7 @@ export function NumberQuestion({
         onChange={setGuess}
         disabled={!armed}
       />
+      {children}
     </TypedQuestion>
   );
 }

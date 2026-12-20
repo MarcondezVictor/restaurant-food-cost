@@ -296,9 +296,14 @@ begin
   where company_id = demo and id not in (select id from seed_recipes);
   get diagnostics n = row_count;
   insert into seed_changes values ('recipes deleted', n);
+  -- A yield in a package that goes away, or in another unit: a recipe keeps the
+  -- unit of its item, so the item could not go back to its own.
   update public.recipes
   set yield_quantity = null, yield_status = 'missing', yield_package_id = null, base_unit = null
-  where company_id = demo and yield_package_id not in (select id from seed_packages);
+  where company_id = demo and (
+    yield_package_id not in (select id from seed_packages)
+    or base_unit is distinct from (select s.base_unit from seed_recipes s where s.id = recipes.id)
+  );
 
   -- Invoices made while trying the demo. They point to products.
   delete from public.purchase_lines

@@ -10,7 +10,7 @@ import {
 } from "../items/fraction.ts";
 import type { Fraction } from "../items/fraction.ts";
 import { MEASURES, packageSize } from "../items/rules.ts";
-import { quantityPhrase } from "../items/summary.ts";
+import { missingInside } from "../items/summary.ts";
 import {
   countOf,
   formatAmount,
@@ -147,26 +147,10 @@ function missingOf(
     const sentence = missingSize(item, way.looseUnit);
     return sentence ? { sentence: `${sentence}.`, step: "peso" } : null;
   }
-  let id: string | null = way.packageId;
-  while (id !== null) {
-    const one = item.packages.find((other) => other.id === id);
-    if (!one) return null;
-    if (one.quantity.value === null) {
-      const inner = item.packages.find((other) => other.id === one.ofPackageId);
-      const phrase = quantityPhrase(
-        one.name,
-        inner?.name ?? null,
-        item.baseUnit,
-        "purchased",
-      );
-      return {
-        sentence: `Falta saber${inner && !nounOf(inner.name) ? ":" : ""} ${lowerFirst(phrase)}.`,
-        step: `quanto-${one.id}`,
-      };
-    }
-    id = one.ofPackageId;
-  }
-  return null;
+  const inside = missingInside(item, way.packageId, "purchased");
+  return (
+    inside && { sentence: inside.sentence, step: `quanto-${inside.packageId}` }
+  );
 }
 
 // "2 caixas", "1,5 kg".
