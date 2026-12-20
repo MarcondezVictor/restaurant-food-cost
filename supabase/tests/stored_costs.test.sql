@@ -84,20 +84,38 @@ create function pg_temp.recipe(name text, yields numeric, lines jsonb) returns v
     and l.recipe_id = (select r.id from public.recipes r where r.item_id = pg_temp.item(recipe.name));
 $$;
 
--- A quantity of a count, in litres, or in boxes.
+-- A quantity of a count, in litres, or in boxes. After closing, it is an
+-- adjustment, as save_count_lines writes it (count_adjustments.test.sql).
 create function pg_temp.stock(n int, name text, quantity numeric, box boolean default false) returns void language plpgsql as $$
 declare
   line uuid;
+  last public.stock_count_lines%rowtype;
+  sealed constant boolean := public.stock_count_is_sealed(pg_temp.count_id(n));
 begin
-  insert into public.stock_count_lines as l (company_id, count_id, item_id)
-  values (pg_temp.company(), pg_temp.count_id(n), pg_temp.item(stock.name))
-  on conflict on constraint stock_count_lines_key do update set removed_at = null
-  returning l.id into line;
+  if not sealed then
+    insert into public.stock_count_lines as l (company_id, count_id, item_id)
+    values (pg_temp.company(), pg_temp.count_id(n), pg_temp.item(stock.name))
+    on conflict (count_id, item_id, place_id) where replaces_id is null do update set removed_at = null
+    returning l.id into line;
+  else
+    -- The line and its amount, stored once, as at the end of a transaction.
+    set constraints public.stock_count_amounts_store_costs, public.stock_count_lines_store_costs deferred;
+    select * into last from public.stock_count_line_at(pg_temp.count_id(n), pg_temp.item(stock.name), null);
+    insert into public.stock_count_lines (company_id, count_id, item_id, replaces_id, reason)
+    values (pg_temp.company(), pg_temp.count_id(n), pg_temp.item(stock.name), last.id,
+      case when last.removed_at is null and exists (
+        select 1 from public.stock_count_amounts a where a.line_id = last.id and a.quantity is not null
+      ) then 'counted_wrong' else 'late' end::public.stock_adjustment_reason)
+    returning id into line;
+  end if;
   insert into public.stock_count_amounts (company_id, line_id, item_id, package_id, quantity)
   values (pg_temp.company(), line, pg_temp.item(stock.name),
     case when box then (select p.id from public.item_packages p where p.item_id = pg_temp.item(stock.name)) end,
     case when box then stock.quantity else stock.quantity * 1000 end)
   on conflict on constraint stock_count_amounts_key do update set quantity = excluded.quantity;
+  if sealed then
+    set constraints public.stock_count_amounts_store_costs, public.stock_count_lines_store_costs immediate;
+  end if;
 end;
 $$;
 -- Opened, counted and closed. `had`: {"name": litres}.
@@ -348,10 +366,11 @@ select is(pg_temp.worth(1, 'Encaixotado'), '40.00 real', 'answered: 2 boxes of 5
 
 select pg_temp.bought('Novo');
 select pg_temp.buy('Novo', '2026-10-01', 5, 20);
-insert into public.stock_count_lines (company_id, count_id, item_id) values (pg_temp.company(), pg_temp.count_id(1), pg_temp.item('Novo'));
-select is(pg_temp.worth(1, 'Novo'), '- missing, not_counted', '11l. registered after closing, and not counted: in the list');
+select throws_ok(
+  $$insert into public.stock_count_lines (company_id, count_id, item_id) values (pg_temp.company(), pg_temp.count_id(1), pg_temp.item('Novo'))$$,
+  '23514', 'a closed count is corrected with an adjustment', '11l. registered after closing: not in the count');
 select pg_temp.stock(1, 'Novo', 5);
-select is(pg_temp.worth(1, 'Novo'), '20.00 real', '11l. and with a cost once it is');
+select is(pg_temp.worth(1, 'Novo'), '20.00 real', '11l. answered later, it is, with a cost');
 
 delete from public.stock_valuations where count_id = pg_temp.count_id(1);
 select is(pg_temp.worth(1, 'Leite'), '- missing', 'with no stored cost, which cannot happen: missing, and still in the list');
