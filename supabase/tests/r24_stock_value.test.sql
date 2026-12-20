@@ -1,5 +1,5 @@
--- R24: stock_count_costs, stock_count_values and stock_count_value_totals, and
--- the line that cost R$ 0.00 in last_purchases. The cases of section 10 of
+-- R24: how the cost of a count is calculated, stock_count_values and
+-- stock_count_value_totals, and the line that cost R$ 0.00 in last_purchases. The cases of section 10 of
 -- docs/unit-cases.md and the ones of sections 4, 6 and 9 about the stock, by
 -- number. Who can and who cannot is at the end.
 begin;
@@ -113,9 +113,27 @@ create function pg_temp.piece(recipe text, ingredient text) returns void languag
   from public.recipes r where r.id = l.recipe_id and r.item_id = pg_temp.item(recipe) and l.item_id = pg_temp.item(ingredient);
 $$;
 
+-- The costs are stored when a count closes (#70, stored_costs.test.sql). Here
+-- each case changes the past on purpose, so they are stored again, from the
+-- oldest count to the newest, before they are read.
+create function pg_temp.store() returns void language plpgsql as $$
+declare closed uuid;
+begin
+  if current_user <> 'postgres' then return; end if;
+  delete from public.stock_valuations v where v.company_id = pg_temp.company();
+  for closed in select c.id from public.stock_counts c
+    where c.company_id = pg_temp.company() and c.finished_at is not null and c.cancelled_at is null
+    order by c.count_date
+  loop
+    insert into public.stock_valuations (company_id, count_id) values (pg_temp.company(), closed);
+  end loop;
+end;
+$$;
+
 -- "price status | value status | why: who". The price is per 1,000 (kg or L),
 -- and of one for what is counted in units.
 create function pg_temp.worth(count int, name text) returns text language sql as $$
+  select pg_temp.store();
   select coalesce(round(v.unit_cost * case i.base_unit when 'un' then 1 else 1000 end, 2)::text, '-') || ' ' || v.unit_cost_status
     || ' | ' || coalesce(v.value::text, '-') || ' ' || v.value_status
     || coalesce(' | ' || v.reason || ': ' || (select w.name from public.items w where w.id = v.reason_item_id), '')
@@ -124,6 +142,7 @@ create function pg_temp.worth(count int, name text) returns text language sql as
   where v.item_id = pg_temp.item(worth.name);
 $$;
 create function pg_temp.totals(count int) returns table (line text) language sql as $$
+  select pg_temp.store();
   select case when is_total then 'total' else coalesce(item_group::text, 'none') end
     || ' ' || coalesce(value::text, '-') || ' ' || value_status || ' ' || known_value
     || ' of ' || items || ': ' || not_counted || ' ' || no_value || ' ' || estimated
@@ -482,7 +501,7 @@ select is((select line from pg_temp.totals(8) where line ~ '^total'), 'total 121
 
 select pg_temp.stock(6, 'Leite A', 1000);
 create function pg_temp.reads(count int) returns text language sql as $$
-  select (select count(*) from public.stock_count_costs(pg_temp.company(), pg_temp.id('08aa', count)))::int
+  select (select count(*) from public.stock_count_kept(pg_temp.id('08aa', count)))::int
     || ' ' || (select count(*) from public.stock_count_values(pg_temp.company(), pg_temp.id('08aa', count)))
     || ' ' || (select count(*) from public.stock_count_value_totals(pg_temp.company(), pg_temp.id('08aa', count)));
 $$;
@@ -498,8 +517,8 @@ create function pg_temp.sign_in(user_id text) returns void language sql as $$
 $$;
 select is(
   (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'stock_count_%'
-     and proname in ('stock_count_costs', 'stock_count_values', 'stock_count_value_totals') and not prosecdef),
-  3::bigint, 'the three read with the rights of the person');
+     and proname in ('stock_count_values', 'stock_count_value_totals') and not prosecdef),
+  2::bigint, 'both read with the rights of the person');
 
 set local role authenticated;
 select pg_temp.sign_in('7e570000-0000-0000-0011-000000000001');
@@ -517,7 +536,6 @@ select pg_temp.sign_in('7e570000-0000-0000-0033-000000000001');
 select is(pg_temp.reads(7), '0 0 0', 'nor somebody with no company');
 
 set local role anon;
-select throws_ok($$select * from public.stock_count_costs(null, null)$$, '42501', null, 'anon: costs refused');
 select throws_ok($$select * from public.stock_count_values(null, null)$$, '42501', null, 'anon: values refused');
 select throws_ok($$select * from public.stock_count_value_totals(null, null)$$, '42501', null, 'anon: totals refused');
 reset role;

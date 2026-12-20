@@ -554,10 +554,11 @@ select is(pg_temp.leave(6, 3, now()), 1, 'the item leaves the place');
 select is(pg_temp.save(25, null, pg_temp.ans(6, 'loose:300')), 'saved finished 6:placed', 'a late answer with no place: asked');
 select is(pg_temp.total(25, 6), 'true|300|real', '300, not 600');
 
--- The day.
-select is(pg_temp.rows_of($$update public.stock_counts set count_date = '2026-03-09' where id = pg_temp.id('08aa', 22)$$), 1, 'the day can be corrected');
+-- The day. Until when, of a closed one: stored_costs.test.sql.
+select is(pg_temp.rows_of($$update public.stock_counts set count_date = '2026-03-18' where id = pg_temp.id('08aa', 25)$$), 1, 'the day can be corrected');
+select pg_temp.start(26, '2026-03-20');
 select throws_ok(
-  $$update public.stock_counts set count_date = '2026-03-01' where id = pg_temp.id('08aa', 22)$$,
+  $$update public.stock_counts set count_date = '2026-03-18' where id = pg_temp.id('08aa', 26)$$,
   '23505', null, 'but not to the day of another count');
 
 -- A place with no name, and the same name twice.
