@@ -90,6 +90,7 @@ export async function getLinkedItems(
     id: row.id,
     name: row.name,
     kind: row.kind,
+    group: row.item_group,
     archived: row.archived_at !== null,
     baseUnit: row.base_unit,
     loss: { value: row.loss_percent, status: row.loss_status },

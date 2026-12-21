@@ -32,6 +32,12 @@ const EXPECTED = {
     manager: "wrong-role",
     chef: "wrong-role",
   },
+  "cmv.period": {
+    owner: "allow",
+    admin: "allow",
+    manager: "wrong-role",
+    chef: "wrong-role",
+  },
   "items.list": {
     owner: "allow",
     admin: "allow",
@@ -79,6 +85,7 @@ test("the home per role lists only the modules that role may open", () => {
       "purchases.list",
       "suppliers.list",
       "inventory.counts",
+      "cmv.period",
       "items.list",
       "core.invites",
     ],
@@ -89,6 +96,7 @@ test("the home per role lists only the modules that role may open", () => {
       "purchases.list",
       "suppliers.list",
       "inventory.counts",
+      "cmv.period",
       "items.list",
       "core.invites",
     ],

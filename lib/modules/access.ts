@@ -4,6 +4,7 @@
 import type { MemberRole } from "../../modules/core/types.ts";
 
 export type ModuleId =
+  | "cmv.period"
   | "core.invites"
   | "inventory.counts"
   | "items.list"
@@ -47,6 +48,13 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "estoque",
     roles: ["owner", "admin"],
     tab: { label: "Estoque", icon: "stock" },
+  },
+  {
+    id: "cmv.period",
+    name: "Custo da comida",
+    path: "custo",
+    roles: ["owner", "admin"],
+    tab: null,
   },
   {
     id: "items.list",

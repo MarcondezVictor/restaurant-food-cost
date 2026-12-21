@@ -20,10 +20,11 @@ import {
   getLines,
   getOpenCount,
   getPendingBefore,
+  getPlaceItems,
   getPlaces,
   getStockTotal,
 } from "./queries.ts";
-import { outdatedPackages } from "./rules.ts";
+import { FINISHED, outdatedPackages } from "./rules.ts";
 import { checkPlaceName, finishedMessage } from "./text.ts";
 import type {
   CorrectionResult,
@@ -326,6 +327,59 @@ export async function undoCosts(input: unknown): Promise<InventoryResult> {
 // ---------------------------------------------------------------------------
 // Corrections of a closed count
 // ---------------------------------------------------------------------------
+
+// There was none of an item that has no line in a closed count: it was
+// registered or archived in between. Input: { companyId, countId, itemId }.
+export async function answerNone(input: unknown): Promise<CorrectionResult> {
+  const { companyId, countId, itemId } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  if (!isUuid(itemId)) return failed(UNREADABLE);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const [count, lines, kept, [item]] = await Promise.all([
+    getCount(companyId, countId),
+    getLines(companyId, countId),
+    getPlaceItems(companyId),
+    getLinkedItems(companyId, itemId),
+  ]);
+  if (!count?.finished || !item) return failed(COUNT_NOT_FOUND);
+  if (count.cancelled) return failed(COUNT_CANCELLED);
+  const ANSWERED = `${item.name} já está nesta contagem. Veja como ficou.`;
+  if (lines.some((one) => one.itemId === itemId)) {
+    revalidate(companyId);
+    return failed(ANSWERED);
+  }
+
+  // None at all, so one of its places says it for all of them.
+  const spot = {
+    itemId,
+    placeId: kept.find((one) => one.itemId === itemId)?.placeId ?? null,
+  };
+  const supabase = await createClient();
+  const { data: reply, error } = await supabase.rpc("save_count_lines", {
+    company_id: companyId,
+    count_id: countId,
+    place_id: spot.placeId,
+    answers: [
+      { item_id: itemId, unit: item.baseUnit, answer: FINISHED, seen: null },
+    ],
+  });
+  const data = reply as Reply | null;
+  if (error || data?.result !== "saved") return failed(TRY_AGAIN);
+  const line = (await getLines(companyId, countId)).find((one) =>
+    isSameSpot(one, spot),
+  );
+  revalidate(companyId);
+  if (data.conflicts.length > 0 || !line) return failed(ANSWERED);
+  return {
+    status: "ok",
+    message: `${item.name}: não tinha em ${formatDay(count.date, today())}.`,
+    lineId: line.id,
+  };
+}
 
 // Takes out the newest correction of a line, and the one before is worth again.
 // Input: { companyId, countId, lineId }: lineId is what saveCount() wrote.
