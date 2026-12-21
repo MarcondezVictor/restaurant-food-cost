@@ -5,7 +5,8 @@
 --   - accounts whose e-mail starts with `e2e-` (never `pgtap-`, never others);
 --   - the E2E companies, whose ids start with `e2e00000-`;
 --   - invites and memberships that point to either of them, and the
---     counts, places, recipes, invoices, suppliers and items of those companies.
+--     food cost entries, counts, places, recipes, invoices, suppliers and items
+--     of those companies.
 -- Prints one line saying what it deleted. Running it twice deletes nothing
 -- the second time.
 -- Session temp table: psql runs in autocommit, and it is gone when psql exits.
@@ -27,6 +28,12 @@ begin
      or user_id in (select id from auth.users where email like 'e2e-%');
   get diagnostics n = row_count;
   insert into e2e_deleted values ('memberships', n);
+
+  -- What was not sold points to items, and the answer about it to a count.
+  delete from public.stock_outflow_confirmations
+  where company_id::text like 'e2e00000-%';
+  delete from public.stock_outflows
+  where company_id::text like 'e2e00000-%';
 
   -- The costs a count has stored, and who closed it, point to accounts.
   delete from public.stock_valuations

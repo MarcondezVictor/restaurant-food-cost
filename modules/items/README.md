@@ -85,7 +85,7 @@ Rules that later code must know:
 
   If a food cost that was already reported must not move, R25 stores the result of the period, not the group of each line.
 
-Still open, for R25 and #72: what is made in the house moves money between the groups with nobody entering a transfer. Lemons of R$ 100.00 (food) that became juice (beverage), still in stock at the end, show food at 100.00 and beverage at −100.00. The total is right. Either what is made in the house counts as a transfer, or its stock is split by the group of what went in it.
+What is made in the house keeps its own group (#72). Lemons of R$ 100.00 (food) that became juice (beverage), still in stock at the end, show food at 100.00 and beverage at −100.00 until somebody enters the lemons as a transfer to the bar. The total is right, and the app says when a transfer is missing (`modules/cmv/README.md`, section 4).
 
 ### Saving at the same time
 
