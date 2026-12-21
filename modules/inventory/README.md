@@ -77,6 +77,23 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 - **Each reason leads to its answer** (`pathOf()` and `whyPhrase()` in `value.ts`). A guessed size is never offered as a question: the count keeps the size it was saved with, so what ends that estimate is correcting the count line.
 - **The rule is only here.** `modules/items/rules.ts` calculates recipes at the last purchase, and no average.
 
+### What left the stock (#73)
+
+Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 12 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
+
+| Function             | One row for                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `stock_count_period` | Each item of the period that ends in a closed count: opening, bought, closing, used, value |
+| `stock_count_usage`  | The same, with the period before it next to it                                             |
+
+- **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. Invoices follow section 3: one on the day of a count came before it.
+- **used = opening + bought − closing**, in the base unit, with the counts as they are now (adjustments included) and the invoices of today. An invoice entered after closing counts at once.
+- **The money is used × the cost stored by the closing count** (AGENTS.md, section 7). It changes only when that count is updated, so the screen shows the same notice as the count.
+- **No number** when either side was not counted, an item had no line in one of the counts, or a size is not known: `used_quantity` is empty and `reason` says why (`not_counted`, `count_size`, `purchase_size`). `bought_quantity` is empty too when one of the purchases has a size that is not known, and 0 when nothing was bought.
+- **A line in doubt counts**, and the result is `simulated` (`in_doubt`): the goods came in, and the number may be wrong.
+- **A bought item with less used than nothing** (`more_than_bought`, `simulated`): an invoice is missing, or a count is wrong. **A preparation** is not bought and what was made is not written down, so its number is only how much its stock changed. Less than nothing is normal there, and its ingredients are already in their own lines.
+- **Read every row in pages** or by item: the API cuts a list at 1,000 rows.
+
 ## 6. Saving
 
 `save_count_lines` runs with the rights of the person (`security invoker`). It takes the answers of one place, each with the base unit it was typed in (`unit`) and the answer that was on the screen before (`seen`).
@@ -110,5 +127,5 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 
 ## 8. In and out of this stage
 
-In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing and adjustments with a reason (#70).
-Out: food cost (R25), old counts (R26), halves of a package by eye.
+In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing and adjustments with a reason (#70), and what left the stock between two counts (#73).
+Out: food cost (R25), old counts (R26), halves of a package by eye. The screen of what left the stock comes in the second PR of #73.
