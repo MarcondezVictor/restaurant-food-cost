@@ -29,7 +29,7 @@ Nobody deletes.
 
 Migration: `supabase/migrations/20261231000000_food_cost.sql`. Cases: section 13 of [`docs/unit-cases.md`](../../docs/unit-cases.md).
 
-- `stock_outflows`: what left the stock and was not sold. A `kind`, a day, and either a value at cost or an ingredient and how much of it left the stock, before cleaning. No names and no free text. An entry never changes: it is taken out (`removed_at`), and may come back.
+- `stock_outflows`: what left the stock and was not sold. A `kind`, a day, and either a value at cost or an ingredient and how much of it left the stock, before cleaning. No names and no free text. The id comes from the phone, so the same entry sent twice is refused (23505) and counts once. An entry never changes: it is taken out (`removed_at`), and may come back.
 - `stock_outflow_confirmations`: "É só isso", or "Não teve nada", for the period that ends in a count. A trigger writes the two days of the period, and the answer is worth only while they are the same: a count cancelled, or of another day, brings the question back. One active answer for each count.
 
 | Function              | One row for                                                                                    |
@@ -48,7 +48,7 @@ Rules that later code must know:
 - **An ingredient that was entered** is worth its quantity × the average cost stored by the closing count, with the status of that cost. With no cost, neither the entry nor the sold has a value.
 - **The group is always the one of the item today** (#71). A transfer goes from it to the other one. If the item is corrected to the group where it went, the transfer moves nothing.
 - **What is made in the house keeps its own group.** The ingredient that crossed is a transfer: lemons (food) that became juice (beverage) are entered as "da cozinha para o bar" in the period the juice was made. Then the cost is on the bar when the juice is used.
-- **When a transfer is missing** (`food_cost_crossings`): `is_certain` when some of the preparation was made for sure, because there is more of it, or of something made of it, than what was there could give. Then food and beverage are `simulated` until the transfer is entered, and "É só isso" does not end it. When it was only in the stock, nobody knows if some was made, and it is a reminder. A transfer of that ingredient in that direction answers, or one entered as a value.
+- **When a transfer is missing** (`food_cost_crossings`): `is_certain` when some of the preparation was made for sure, because there is more of it, or of something made of it, than what was there could give. A preparation whose opening quantity is not known, like one registered in the week, is read as having had none (13w). If there was some and nobody counted it, the warning may ask too much, until that count is answered. Then food and beverage are `simulated` until the transfer is entered, and "É só isso" does not end it. When it was only in the stock, nobody knows if some was made, and it is a reminder. A transfer of that ingredient in that direction answers, or one entered as a value.
 - **Too much was entered:** a bought ingredient with more entered than what left the stock (`used_quantity` of #73), or a group with a sold below zero. The number is shown, and is `simulated`.
 - **With an item of no value, `consumed_value` is empty.** `known_value` is the sum of the rest, for a sentence that says what is out of it. `in_opening` and `in_closing` say if the item has a line in each count: one registered after the opening count has none, and "Não tinha" is a late zero there (`save_count_lines`).
 - **`opening_value` and `closing_value` are what the counts show,** so an item with no line in a count takes nothing from them.
@@ -60,6 +60,7 @@ Rules that later code must know:
 
 - **Made and used up between two counts leaves no trace:** `food_cost_crossings` does not see it.
 - **An ingredient moved in one period and used in a preparation in the next** asks for the transfer again. It is entered when the preparation is made.
+- **A recipe corrected in the week can ask for a transfer that did not happen,** and "É só isso" does not end it. 5 kg of juice became 5 kg of syrup, and then the recipe changes from 1 kg to 2 kg of juice for each kg: the app concludes that 5 kg more of juice were made. Food and beverage stay `simulated`, and the total is right.
 - **A preparation made of something that is "Outra coisa"** (charcoal in smoked meat) carries that cost: the week it is made shows less, and the week it is used shows the same amount more. Nothing is lost.
 - **Staff meals are what a person says.** Taking them from the POS and the recipes needs E3.
 

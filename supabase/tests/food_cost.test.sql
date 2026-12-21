@@ -392,6 +392,22 @@ select is(pg_temp.crossings(2), 'Limão > Suco to_bar maybe missing', '13j. 6 kg
 select pg_temp.syrup(1, 0);
 select is(pg_temp.crossings(2), 'Limão > Suco to_bar certain missing', '13j. with 1 kg of juice, another one was made');
 
+-- The juice is registered in the week it is made for the first time.
+select pg_temp.new_case();
+select pg_temp.bought('Limão');
+select pg_temp.buy('Limão', '2026-10-25', 20, 100);
+select pg_temp.count(1, '2026-11-01', '{"Limão": 20}');
+select pg_temp.made('Suco', 1, '{"Limão": 1}', 'beverage');
+select pg_temp.count(2, '2026-11-08', '{"Limão": 0, "Suco": 20}');
+select pg_temp.confirm(2);
+select is(pg_temp.crossings(2), 'Limão > Suco to_bar certain missing', '13w. not in the opening count: it was made for sure');
+select is(pg_temp.sold(2, 'food'), '100.00 simulated', '13w. so food is an estimate');
+select pg_temp.stock(1, 'Suco', 0);
+select is(pg_temp.crossings(2), 'Limão > Suco to_bar certain missing', '13w. "Não tinha" says the same');
+select is(pg_temp.sold(2, 'food') || ', ' || pg_temp.sold(2, 'beverage'), '100.00 simulated, -100.00 simulated', '13w. and changes nothing in food');
+select pg_temp.took('to_bar', '2026-11-04', 'Limão', 20);
+select is(pg_temp.sold(2, 'food') || ', ' || pg_temp.sold(2, 'beverage'), '0.00 real, 0.00 informed', '13w. with the lemon entered, it is over');
+
 -- The other way, and things that ask for nothing.
 select pg_temp.new_case();
 select pg_temp.bought('Vinho', 'beverage'), pg_temp.bought('Tomate'), pg_temp.bought('Carvão', 'other');
@@ -627,7 +643,7 @@ select is(
   (select count(*) from information_schema.role_column_grants g
    where g.table_schema = 'public' and g.table_name in ('stock_outflows', 'stock_outflow_confirmations')
      and g.grantee = 'authenticated' and g.privilege_type = 'INSERT'
-     and g.column_name in ('id', 'created_at', 'created_by', 'removed_at', 'undone_at', 'opening_date', 'closing_date')),
+     and g.column_name in ('created_at', 'created_by', 'removed_at', 'undone_at', 'opening_date', 'closing_date')),
   0::bigint, 'nobody says when, who, or which days');
 select ok(
   not has_table_privilege('authenticated', 'public.stock_outflows', 'delete')
@@ -687,6 +703,14 @@ select lives_ok($$select pg_temp.confirm(2)$$, 'and answers');
 select is(
   (select o.created_by from public.stock_outflows o where o.company_id = pg_temp.company() and o.kind = 'to_bar'),
   pg_temp.id('0011', 2), 'with who did it');
+-- The reply was lost, and the phone sends the same one again.
+create function pg_temp.sends() returns void language sql as $$
+  insert into public.stock_outflows (id, company_id, kind, outflow_date, item_group, value)
+  values (pg_temp.id('0caa', 1), pg_temp.company(), 'staff_meal', '2026-11-03', 'food', 300);
+$$;
+select lives_ok($$select pg_temp.sends()$$, 'the phone says the id of an entry');
+select throws_ok($$select pg_temp.sends()$$, '23505', null, 'the same one twice: refused');
+select is(pg_temp.sold(2, 'total'), '3700.00 informed', 'and counted once');
 select throws_ok($$update public.stock_outflows set value = 1$$, '42501', null, 'an entry never changes');
 select throws_ok($$delete from public.stock_outflows$$, '42501', null, 'nor is deleted');
 

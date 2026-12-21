@@ -487,7 +487,8 @@ declare
   u_into uuid[];
   u_items uuid[];
   u_rates numeric[];
-  -- Preparation → how much more there is at the end. Left out when not known.
+  -- Preparation → how much more there is at the end. Left out when nobody
+  -- knows how much there is.
   changed jsonb;
   -- Preparation → the least that was made.
   made jsonb := '{}';
@@ -521,12 +522,14 @@ begin
   from stored s
   cross join lateral pg_catalog.jsonb_array_elements(s.recipe -> 'uses') as u;
 
-  select coalesce(pg_catalog.jsonb_object_agg(t.item_id, t.base_quantity - o.base_quantity), '{}')
+  -- Not known at the start is read as nothing: a preparation registered in the
+  -- week has no line there. If there was some and nobody counted it, this asks
+  -- for a transfer too many, until the count is answered.
+  select coalesce(pg_catalog.jsonb_object_agg(t.item_id, t.base_quantity - coalesce(o.base_quantity, 0)), '{}')
   into changed
   from public.stock_count_item_totals t
-  join public.stock_count_item_totals o on o.count_id = days.opening_id and o.item_id = t.item_id
-  where t.count_id = closing and t.item_id = any (u_into)
-    and t.base_quantity is not null and o.base_quantity is not null;
+  left join public.stock_count_item_totals o on o.count_id = days.opening_id and o.item_id = t.item_id
+  where t.count_id = closing and t.item_id = any (u_into) and t.base_quantity is not null;
 
   -- Made = the change of the stock + what went in other preparations, and never
   -- less than nothing. Each pass reaches one recipe further down. A stored
@@ -757,7 +760,8 @@ revoke all on table public.stock_outflows from public, anon, authenticated, serv
 revoke all on table public.stock_outflow_confirmations from public, anon, authenticated, service_role;
 
 grant select on table public.stock_outflows to authenticated;
-grant insert (company_id, kind, outflow_date, item_group, value, item_id, base_unit, quantity)
+-- The id comes from the phone: sent again after a lost reply, it is refused.
+grant insert (id, company_id, kind, outflow_date, item_group, value, item_id, base_unit, quantity)
   on table public.stock_outflows to authenticated;
 grant update (removed_at) on table public.stock_outflows to authenticated;
 
