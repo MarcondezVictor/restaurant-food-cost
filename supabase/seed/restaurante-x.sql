@@ -5,15 +5,15 @@
 -- Puts the demo company back to the seed state, touching ONLY rows whose
 -- company_id is the demo id (de300000-...-0001): the company itself, its
 -- memberships, its invites, its items and their packages, its suppliers, what
--- they sell, their invoices, its places, its counts and its recipes. Never
--- e2e- or pgtap- data, never another company. Prints one line saying what
--- changed; running it twice changes nothing the second time.
+-- they sell, their invoices, its places, its counts, its recipes and what was
+-- not sold. Never e2e- or pgtap- data, never another company. Prints one line
+-- saying what changed; running it twice changes nothing the second time.
 --
 --   Restaurante X (de300000-0000-4000-8000-000000000001)
 --     demo-dono@restaurante-x.test   owner
 --     demo-admin@restaurante-x.test  admin
---     16 items, their packages, 4 suppliers, 19 invoices, 3 places, 2 counts
---     and 4 recipes, all invented
+--     16 items, their packages, 4 suppliers, 19 invoices, 3 places, 3 counts,
+--     4 recipes, and 3 things that left the stock and were not sold, all invented
 
 select set_config('seed.owner_id', :'owner_id', false);
 select set_config('seed.admin_id', :'admin_id', false);
@@ -269,6 +269,17 @@ create temp table seed_count_fixes (
 insert into seed_count_fixes values
   ('de300000-0000-4000-8000-000000001019', 'de300000-0000-4000-8000-000000001018', 'counted_wrong', '2026-12-14 10:00-03');
 
+-- What left the stock and was not sold (#72), in the week of the third count.
+-- Nobody said yet that this is everything.
+create temp table seed_outflows (
+  id uuid, kind public.stock_outflow_kind, outflow_date date, item_group public.item_group,
+  value numeric, item_id uuid, base_unit public.base_unit, quantity numeric
+);
+insert into seed_outflows values
+  ('de300000-0000-4000-8000-000000001201', 'staff_meal', '2026-12-18', 'food', 180.00, null, null, null),
+  ('de300000-0000-4000-8000-000000001202', 'staff_meal', '2026-12-19', null, null, 'de300000-0000-4000-8000-000000000101', 'un', 12),
+  ('de300000-0000-4000-8000-000000001203', 'to_bar', '2026-12-17', null, null, 'de300000-0000-4000-8000-000000000102', 'ml', 2000);
+
 -- Recipes (R19). One inside another, and a piece of 10 kg: 8.5 kg became
 -- portions and 1.5 kg became mince, which is counted too.
 create temp table seed_recipes (
@@ -334,6 +345,15 @@ begin
     yield_package_id not in (select id from seed_packages)
     or base_unit is distinct from (select s.base_unit from seed_recipes s where s.id = recipes.id)
   );
+
+  -- What was entered while trying the demo. It points to items and counts.
+  delete from public.stock_outflow_confirmations where company_id = demo;
+  get diagnostics n = row_count;
+  insert into seed_changes values ('answers deleted', n);
+  delete from public.stock_outflows
+  where company_id = demo and id not in (select id from seed_outflows);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('outflows deleted', n);
 
   -- Invoices made while trying the demo. They point to products.
   delete from public.purchase_lines
@@ -644,6 +664,16 @@ begin
   );
   get diagnostics n = row_count;
   insert into seed_changes values ('recipe lines written', n);
+
+  insert into public.stock_outflows (
+    id, company_id, kind, outflow_date, item_group, value, item_id, base_unit, quantity, created_at
+  )
+  select id, demo, kind, outflow_date, item_group, value, item_id, base_unit, quantity, outflow_date + time '18:00'
+  from seed_outflows
+  on conflict (id) do update set removed_at = null
+  where stock_outflows.removed_at is not null;
+  get diagnostics n = row_count;
+  insert into seed_changes values ('outflows written', n);
 
   -- Each count starts from the costs of the one before, so one at a time.
   delete from public.stock_valuations where company_id = demo;

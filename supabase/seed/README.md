@@ -60,6 +60,8 @@ All are closed, with the unit costs they stored then: the seed calculates them l
 
 Between the last two (#73): Ovo adds up, Cogumelo has 500 g more than came in, Molho branco is made in the house, and Leite, Pão de hambúrguer and Banana have no number (not counted before, and the weight of one).
 
+Between the same two (#72, ids from `…1201`): a staff meal of R$ 180.00, 12 eggs that the staff ate, and 2 L of Leite that went to the bar. Nobody said yet that this is everything.
+
 Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
 
 | Recipe            | Shows                                                                         |
@@ -78,7 +80,7 @@ Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
 
 ## Running it twice
 
-The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product, invoice, place, count or recipe other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
+The second run says `nothing changed`. Each run puts the demo company back to this state: it deletes the invites of the demo company, any membership in it other than the two above, and any item, package, supplier, product, invoice, place, count, recipe or outflow other than the ones above. Changed or archived ones go back. It touches only rows of the demo company, never `e2e-` or `pgtap-` data.
 
 ## Numbers
 
