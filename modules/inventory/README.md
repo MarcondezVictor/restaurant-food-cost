@@ -89,7 +89,7 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 - **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. Invoices follow section 3: one on the day of a count came before it.
 - **used = opening + bought − closing**, in the base unit, with the counts as they are now (adjustments included) and the invoices of today. An invoice entered after closing counts at once.
 - **The money is used × the cost stored by the closing count** (AGENTS.md, section 7). It changes only when that count is updated, so the screen shows the same notice as the count.
-- **No number** when either side was not counted, an item had no line in one of the counts, or a size is not known: `used_quantity` is empty and `reason` says why (`not_counted`, `count_size`, `purchase_size`).
+- **No number** when either side was not counted, an item had no line in one of the counts, or a size is not known: `used_quantity` is empty and `reason` says why (`not_counted`, `count_size`, `purchase_size`). `bought_quantity` is empty too when one of the purchases has a size that is not known, and 0 when nothing was bought.
 - **A line in doubt counts**, and the result is `simulated` (`in_doubt`): the goods came in, and the number may be wrong.
 - **A bought item with less used than nothing** (`more_than_bought`, `simulated`): an invoice is missing, or a count is wrong. **A preparation** is not bought and what was made is not written down, so its number is only how much its stock changed. Less than nothing is normal there, and its ingredients are already in their own lines.
 - **Read every row in pages** or by item: the API cuts a list at 1,000 rows.

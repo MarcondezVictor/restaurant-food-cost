@@ -96,7 +96,9 @@ begin
     select
       n.item_id, i.kind,
       o.base_quantity as opening_quantity, o.base_quantity_status as opening_status,
-      coalesce(b.quantity, 0) as bought_quantity, b.status as bought_status,
+      -- One size not known: empty, never the smaller sum of the others.
+      case when not coalesce(b.size_unknown, false) then coalesce(b.quantity, 0) end as bought_quantity,
+      b.status as bought_status,
       coalesce(b.in_doubt, false) as in_doubt,
       t.base_quantity as closing_quantity, t.base_quantity_status as closing_status,
       (k.entry ->> 'unit_cost')::numeric as unit_cost,

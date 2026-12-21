@@ -60,7 +60,7 @@ begin
   values (pg_temp.id('05aa', n), pg_temp.company(), pg_temp.supplier(), day, cost, 'checked');
   insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value, in_doubt)
   select pg_temp.company(), pg_temp.id('05aa', n), pg_temp.supplier(), 1, s.id, quantity * pg_temp.k(buy.name), cost, doubt
-  from public.supplier_items s where s.item_id = pg_temp.item(buy.name);
+  from public.supplier_items s where s.item_id = pg_temp.item(buy.name) and s.package_id is null;
   return pg_temp.id('05aa', n);
 end;
 $$;
@@ -128,10 +128,10 @@ create function pg_temp.before(n int, name text) returns text language sql as $$
   from public.stock_count_usage(pg_temp.company(), pg_temp.count_id(n)) u
   where u.item_id = pg_temp.item(before.name);
 $$;
--- "opening + bought − closing".
+-- "opening + bought − closing", with "?" for what is not known.
 create function pg_temp.sum(n int, name text) returns text language sql as $$
-  select trim_scale(u.opening_quantity / pg_temp.k(sum.name)) || ' + ' || trim_scale(u.bought_quantity / pg_temp.k(sum.name))
-    || ' - ' || trim_scale(u.closing_quantity / pg_temp.k(sum.name))
+  select coalesce(trim_scale(u.opening_quantity / pg_temp.k(sum.name))::text, '?') || ' + ' || coalesce(trim_scale(u.bought_quantity / pg_temp.k(sum.name))::text, '?')
+    || ' - ' || coalesce(trim_scale(u.closing_quantity / pg_temp.k(sum.name))::text, '?')
   from public.stock_count_usage(pg_temp.company(), pg_temp.count_id(n)) u
   where u.item_id = pg_temp.item(sum.name);
 $$;
@@ -227,17 +227,45 @@ select is(
    from public.stock_count_usage(pg_temp.company(), pg_temp.count_id(3)) u limit 1),
   '10 7', '12i. with the days of each');
 
--- In a package of unknown size, on either side.
+-- In a box of unknown size, in an invoice and in the count of either side.
 select pg_temp.new_case();
 select pg_temp.bought('Leite');
-insert into public.item_packages (company_id, item_id, name, quantity, quantity_status)
-values (pg_temp.company(), pg_temp.item('Leite'), 'Caixa', null, 'missing');
-update public.supplier_items set package_id = (select id from public.item_packages where item_id = pg_temp.item('Leite')), loose_unit = null
-where item_id = pg_temp.item('Leite');
+insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
+values (pg_temp.id('02aa', 1), pg_temp.company(), pg_temp.item('Leite'), 'Caixa', null, 'missing');
+insert into public.supplier_items (id, company_id, supplier_id, item_id, package_id)
+values (pg_temp.id('04bb', 1), pg_temp.company(), pg_temp.supplier(), pg_temp.item('Leite'), pg_temp.id('02aa', 1));
+create function pg_temp.buy_boxes(day date, boxes int) returns void language plpgsql as $$
+declare n bigint := nextval('ids');
+begin
+  insert into public.purchases (id, company_id, supplier_id, invoice_date, total, state)
+  values (pg_temp.id('05aa', n), pg_temp.company(), pg_temp.supplier(), day, 20, 'checked');
+  insert into public.purchase_lines (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
+  values (pg_temp.company(), pg_temp.id('05aa', n), pg_temp.supplier(), 1, pg_temp.id('04bb', 1), boxes, 20);
+end;
+$$;
+
 select pg_temp.count(1, '2026-11-01', '{"Leite": 1}');
-select pg_temp.buy('Leite', '2026-11-03', 2, 20);
+select pg_temp.buy('Leite', '2026-11-03', 10, 100);
+select pg_temp.buy_boxes('2026-11-04', 2);
 select pg_temp.count(2, '2026-11-08', '{"Leite": 1}');
 select is(pg_temp.used(2, 'Leite'), '- kg, - missing, purchase_size', 'bought in a box of unknown size: no number');
+select is(pg_temp.sum(2, 'Leite'), '1 + ? - 1', '10 kg loose and 2 boxes: what came in is not known, and not 10 kg');
+
+select pg_temp.buy_boxes('2026-11-10', 2);
+select pg_temp.count(3, '2026-11-15', '{"Leite": 1}');
+select is(pg_temp.sum(3, 'Leite'), '1 + ? - 1', 'only boxes: not known, and not 0');
+
+insert into public.stock_counts (id, company_id, count_date) values (pg_temp.count_id(4), pg_temp.company(), '2026-11-22');
+insert into public.stock_count_lines (id, company_id, count_id, item_id)
+values (pg_temp.id('09aa', 1), pg_temp.company(), pg_temp.count_id(4), pg_temp.item('Leite'));
+insert into public.stock_count_amounts (company_id, line_id, item_id, package_id, quantity)
+values (pg_temp.company(), pg_temp.id('09aa', 1), pg_temp.item('Leite'), pg_temp.id('02aa', 1), 2);
+update public.stock_counts set finished_at = now() where id = pg_temp.count_id(4);
+select pg_temp.count(5, '2026-11-29', '{"Leite": 1}');
+select is(pg_temp.used(4, 'Leite'), '- kg, - missing, count_size', 'counted in that box in the closing count: no number');
+select is(pg_temp.sum(4, 'Leite'), '1 + 0 - ?', 'and nothing bought is 0');
+select is(pg_temp.used(5, 'Leite'), '- kg, - missing, count_size', 'nor in the opening count');
+select is(pg_temp.sum(5, 'Leite'), '? + 0 - 1', 'with the side that is not known');
 
 -- An open, and a cancelled, count give nothing.
 select pg_temp.new_case();
