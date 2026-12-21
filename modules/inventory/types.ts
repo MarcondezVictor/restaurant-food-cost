@@ -271,6 +271,42 @@ export type PendingCount = {
   readonly changed: number;
 };
 
+// What left the stock of one item between two counts, in base units.
+export type ItemUsage = {
+  readonly itemId: string;
+  readonly name: string;
+  readonly unit: BaseUnit;
+  readonly kind: ItemKind;
+  readonly group: ItemGroup | null;
+  // null: not counted, or in a package of unknown size.
+  readonly opening: string | null;
+  readonly closing: string | null;
+  // null: a purchase of unknown size, never a smaller number.
+  readonly bought: string | null;
+  // opening + bought - closing. null: one of them is not known.
+  readonly used: string | null;
+  readonly unitCost: string | null;
+  readonly value: string | null;
+  readonly status: DataStatus;
+  readonly why: ValueWhy | null;
+  // The same in the period before. null: there was none.
+  readonly before: {
+    readonly used: string | null;
+    readonly value: string | null;
+    readonly status: DataStatus;
+    readonly reason: ValueReason | null;
+  } | null;
+};
+
+export type StockUsage = {
+  // The count that starts the period, and the day of the one that ends it.
+  readonly from: { readonly id: string; readonly date: string };
+  readonly to: string;
+  // The day the period before started. null: there was none.
+  readonly before: string | null;
+  readonly items: readonly ItemUsage[];
+};
+
 // All are asked for at the same time, and none waits for the other. null: it
 // could not be calculated now.
 export type StockValue = {
@@ -281,4 +317,6 @@ export type StockValue = {
   readonly changes: Promise<CostChanges | null>;
   // "none": there is nothing to update in the one before.
   readonly before: Promise<PendingCount | "none" | null>;
+  // "none": it is the first count, so no period ends in it.
+  readonly usage: Promise<StockUsage | "none" | null>;
 };

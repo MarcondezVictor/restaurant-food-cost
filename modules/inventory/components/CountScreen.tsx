@@ -79,6 +79,8 @@ import { Reason } from "./Reason.tsx";
 import { RecipeChange } from "./RecipeChange.tsx";
 import { StockTotalCard } from "./StockTotalCard.tsx";
 import { StockValues } from "./StockValues.tsx";
+import { UsageItem } from "./UsageItem.tsx";
+import { UsageList } from "./UsageList.tsx";
 import {
   OFFLINE as NOTHING_CHANGED,
   useCancelCount,
@@ -105,8 +107,13 @@ const COUNT_STEP = /^contar-([0-9a-f-]{36})-([0-9a-f-]{36}|sem)$/;
 const PLACE_STEP = /^lugar-([0-9a-f-]{36}|sem)$/;
 const NAME_STEP = /^nome-([0-9a-f-]{36})$/;
 const ITEM_STEP = /^item-([0-9a-f-]{36})$/;
-// What each item is worth. A correction opened from there goes back to it.
+// What each item is worth, and what left the stock. A correction opened from
+// there goes back to it.
 const VALUE_STEP = "valor";
+const USAGE_STEP = "saiu";
+const USAGE_ITEM_STEP = /^saiu-([0-9a-f-]{36})$/;
+const goesBack = (from: string | null) =>
+  from !== null && (from === VALUE_STEP || USAGE_ITEM_STEP.test(from));
 const RECIPE_STEP = /^receita-([0-9a-f-]{36})$/;
 // The count before this one has an update to make.
 const BEFORE_STEP = "antes";
@@ -294,7 +301,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   ) {
     const spot = { itemId: item.id, placeId };
     const before = answerOf(lines.find((one) => isSameSpot(one, spot)));
-    const back = from === VALUE_STEP ? VALUE_STEP : null;
+    const back = goesBack(from) ? from : null;
     // A closed count is corrected one answer at a time, and over an answer it
     // asks why first. Where there was none, it just comes in.
     if (count.finished) {
@@ -551,7 +558,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           label: "Voltar",
           onClick: () =>
             close(
-              from === "terminar" || from === VALUE_STEP
+              from === "terminar" || goesBack(from)
                 ? from
                 : isOpen && hasPlaces
                   ? `lugar-${placeId ?? "sem"}`
@@ -591,8 +598,8 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         <Frame
           title={spots[0].item.name}
           back={
-            from === VALUE_STEP
-              ? { label: "Voltar", onClick: () => close(VALUE_STEP) }
+            goesBack(from)
+              ? { label: "Voltar", onClick: () => close(from) }
               : toStart
           }
           screen={`item ${spots[0].item.id}`}
@@ -637,6 +644,37 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           {...costs}
         />
       );
+    if (wanted === USAGE_STEP && value)
+      return (
+        <UsageList
+          value={value}
+          back={toStart}
+          onOpen={(id) => open(`saiu-${id}`)}
+          {...costs}
+        />
+      );
+    const usedId = USAGE_ITEM_STEP.exec(wanted)?.[1];
+    if (usedId && value) {
+      const counted = entriesOf(usedId);
+      return (
+        <UsageItem
+          value={value}
+          itemId={usedId}
+          base={`/empresa/${companyId}`}
+          dayOf={costs.dayOf}
+          back={{ label: "Voltar", onClick: () => close(USAGE_STEP) }}
+          onCount={
+            counted.length === 0
+              ? null
+              : () =>
+                  counted.length === 1
+                    ? openEntry(counted[0], wanted)
+                    : open(`item-${usedId}`, wanted)
+          }
+          onUpdate={() => close(USAGE_STEP)}
+        />
+      );
+    }
     const recipeOf = items.find(
       (one) => one.id === RECIPE_STEP.exec(wanted)?.[1],
     );
@@ -682,6 +720,11 @@ function Editor({ companyId, userId, today, data, value }: Props) {
             onOpen={() => open(VALUE_STEP)}
             {...costs}
           />
+        )}
+        {value && data.last && (
+          <Button variant="secondary" onClick={() => open(USAGE_STEP)}>
+            O que saiu desde {formatDay(data.last.date, today)}
+          </Button>
         )}
         {problem}
         {draft.answers.length > 0 && !count.cancelled && (
