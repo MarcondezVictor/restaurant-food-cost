@@ -49,9 +49,9 @@ No real e-mail is sent. Supabase Auth delivers to the local Mailpit (`http://127
 - No retries and no longer waits to hide a flaky step: fix it or remove it and say why in the PR.
 - To control time, hold or abort the request (`page.route`) or move the page clock (`page.clock`), never a fixed wait.
 - To prove the server decides who may write, record the request a screen sends and send it again with other cookies: `tests/e2e/replay.ts` (`capture`, `replay`, `withExtraKeys`).
-- `r3-access`, `undo-invite`, `items`, `item-changes`, `layout`, `suppliers`, `purchases`, `counts` and `recipes` have their own company and accounts (`e2e-z-`, `e2e-w-`, `e2e-i-`, `e2e-j-`, `e2e-l-`, `e2e-f-`, `e2e-n-`, `e2e-c-`, `e2e-r-`), so each runs alone (`npx playwright test undo-invite`). `r2-flow` uses `e2e-dono@` and friends.
+- `r3-access`, `undo-invite`, `items`, `item-changes`, `layout`, `suppliers`, `purchases`, `counts`, `recipes` and `food-cost` have their own company and accounts (`e2e-z-`, `e2e-w-`, `e2e-i-`, `e2e-j-`, `e2e-l-`, `e2e-f-`, `e2e-n-`, `e2e-c-`, `e2e-r-`, `e2e-k-`), so each runs alone (`npx playwright test undo-invite`; for the food cost, `food-cost.spec`, because the folder of the project has the same name). `r2-flow` uses `e2e-dono@` and friends.
 
-The full run signs in 32 times. The local Auth allows 100 sign-ins per 5 minutes per IP (`sign_in_sign_ups` and `token_verifications` in `supabase/config.toml`), so two full runs in a row still fit. A local Supabase that was started before the limit went up keeps 30 until `npx supabase stop` and `npx supabase start`.
+The full run signs in 34 times. The local Auth allows 100 sign-ins per 5 minutes per IP (`sign_in_sign_ups` and `token_verifications` in `supabase/config.toml`), so two full runs in a row still fit. A local Supabase that was started before the limit went up keeps 30 until `npx supabase stop` and `npx supabase start`.
 
 ## Output
 

@@ -1,9 +1,11 @@
 import { BottomBar } from "@/components/ui/BottomBar";
 import { ButtonLink } from "@/components/ui/Button";
+import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
+import { OUTFLOWS } from "@/modules/cmv/text";
 import { CountList } from "@/modules/inventory/components/CountList";
 import { OpenCount } from "@/modules/inventory/components/OpenCount";
 import { getCounts, getOpenCount } from "@/modules/inventory/queries";
@@ -45,6 +47,14 @@ export default async function StockPage({
             : "Nenhuma contagem ainda. Duas contagens e as compras entre elas mostram o custo da comida."
         }
       />
+      <Rows label="Sem ser vendido">
+        <Row href={`/empresa/${companyId}/custo/lancamentos`}>
+          <RowTitle
+            title={OUTFLOWS}
+            line="O que saiu do estoque e não foi vendido."
+          />
+        </Row>
+      </Rows>
       <TextLink href={`${path}/canceladas`}>Ver canceladas</TextLink>
       <BottomBar>
         <ButtonLink href={open ? `${path}/${open.id}` : `${path}/contar`}>

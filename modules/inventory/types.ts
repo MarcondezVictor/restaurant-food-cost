@@ -309,14 +309,18 @@ export type StockUsage = {
 
 // All are asked for at the same time, and none waits for the other. null: it
 // could not be calculated now.
-export type StockValue = {
+export type StockValue = CostState & {
+  readonly items: Promise<readonly ItemValue[] | null>;
+  // "none": it is the first count, so no period ends in it.
+  readonly usage: Promise<StockUsage | "none" | null>;
+};
+
+// If the costs a closed count has stored are still the ones of today.
+export type CostState = {
   // Another one at each reading, so an old value never stays on the screen.
   readonly id: string;
   readonly total: Promise<StockTotal | null>;
-  readonly items: Promise<readonly ItemValue[] | null>;
   readonly changes: Promise<CostChanges | null>;
   // "none": there is nothing to update in the one before.
   readonly before: Promise<PendingCount | "none" | null>;
-  // "none": it is the first count, so no period ends in it.
-  readonly usage: Promise<StockUsage | "none" | null>;
 };

@@ -12,6 +12,7 @@ import { chainsOf } from "./counting.ts";
 import type {
   AdjustmentReason,
   CostChanges,
+  CostState,
   CountData,
   ItemValue,
   ListedCount,
@@ -319,7 +320,8 @@ async function getLast(
     : null;
 }
 
-async function getTotals(
+// Each item in all of its places.
+export async function getTotals(
   companyId: string,
   countId: string,
 ): Promise<CountData["totals"]> {
@@ -344,7 +346,7 @@ async function getTotals(
   }));
 }
 
-async function getPlaceItems(
+export async function getPlaceItems(
   companyId: string,
 ): Promise<CountData["placeItems"]> {
   const supabase = await createClient();
@@ -379,7 +381,13 @@ export async function getCountData(
     getLast(companyId, count.date),
     count.finished ? getTotals(companyId, countId) : [],
   ]);
-  const counted = new Set(lines.map((one) => one.itemId));
+  // In a closed one, also what the count before had and was archived since: if
+  // there was some left, only here it can be said.
+  const counted = new Set(
+    [...lines, ...(count.finished && last ? last.lines : [])].map(
+      (one) => one.itemId,
+    ),
+  );
   return {
     count,
     lines,
@@ -422,20 +430,29 @@ export function askStockValue(
   count: StockCount,
 ): StockValue | null {
   if (!count.finished || count.cancelled) return null;
-  const orNull = <T>(call: Promise<T>) =>
-    call.catch((error: unknown) => {
-      console.error(error);
-      return null;
-    });
   return {
-    id: crypto.randomUUID(),
-    total: orNull(getStockTotal(companyId, count.id)),
+    ...askCostState(companyId, count),
     items: orNull(getItemValues(companyId, count)),
-    changes: orNull(getCostChanges(companyId, count)),
-    before: orNull(getPendingBefore(companyId, count.date)),
     usage: orNull(getUsage(companyId, count)),
   };
 }
+
+const orNull = <T>(call: Promise<T>) =>
+  call.catch((error: unknown) => {
+    console.error(error);
+    return null;
+  });
+
+// What the notice of a changed cost needs (CostNotices).
+export const askCostState = (
+  companyId: string,
+  count: StockCount,
+): CostState => ({
+  id: crypto.randomUUID(),
+  total: orNull(getStockTotal(companyId, count.id)),
+  changes: orNull(getCostChanges(companyId, count)),
+  before: orNull(getPendingBefore(companyId, count.date)),
+});
 
 type TotalRow = {
   is_total: boolean;
@@ -545,7 +562,7 @@ async function getItemValues(
 type Reasoned = { reason: ValueReason | null; reason_item_id: string | null };
 
 // Who has the answer, and where it is given.
-async function explain(
+export async function explain(
   companyId: string,
   count: StockCount,
   rows: readonly Reasoned[],

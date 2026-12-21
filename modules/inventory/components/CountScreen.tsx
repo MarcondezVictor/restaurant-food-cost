@@ -8,7 +8,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Back } from "@/components/ui/BackHeader";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { StatusLine } from "@/components/ui/StatusLine";
 import { useToast } from "@/components/ui/Toast";
@@ -108,12 +108,14 @@ const PLACE_STEP = /^lugar-([0-9a-f-]{36}|sem)$/;
 const NAME_STEP = /^nome-([0-9a-f-]{36})$/;
 const ITEM_STEP = /^item-([0-9a-f-]{36})$/;
 // What each item is worth, and what left the stock. A correction opened from
-// there goes back to it.
+// there goes back to it, and so does one opened from the food cost, which is
+// the screen of the count that ends the period.
 const VALUE_STEP = "valor";
 const USAGE_STEP = "saiu";
 const USAGE_ITEM_STEP = /^saiu-([0-9a-f-]{36})$/;
 const goesBack = (from: string | null) =>
   from !== null && (from === VALUE_STEP || USAGE_ITEM_STEP.test(from));
+const FOOD_COST = /^custo-([0-9a-f-]{36})$/;
 const RECIPE_STEP = /^receita-([0-9a-f-]{36})$/;
 // The count before this one has an update to make.
 const BEFORE_STEP = "antes";
@@ -193,6 +195,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     );
   const wanted = params.get("passo") ?? "";
   const from = params.get("de");
+
+  const costOf = (id: string) => `/empresa/${companyId}/custo/${id}`;
+  const costId = FOOD_COST.exec(from ?? "")?.[1];
+  // Where a correction of a closed count was opened from.
+  const comeBack = () =>
+    costId
+      ? router.replace(costOf(costId))
+      : close(goesBack(from) ? from : null);
 
   // --- what is on the screen ------------------------------------------------
 
@@ -301,11 +311,10 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   ) {
     const spot = { itemId: item.id, placeId };
     const before = answerOf(lines.find((one) => isSameSpot(one, spot)));
-    const back = goesBack(from) ? from : null;
     // A closed count is corrected one answer at a time, and over an answer it
     // asks why first. Where there was none, it just comes in.
     if (count.finished) {
-      if (isSameAnswer(before, typed)) return close(back);
+      if (isSameAnswer(before, typed)) return comeBack();
       if (before !== null && !fix) {
         setFixing({ item, placeId, answer: typed });
         return close(FIX_STEP, from);
@@ -321,10 +330,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     keepConflicts(waiting.current.filter((one) => !isSameSpot(one, spot)));
     if (!count.finished) return goOn(next, item.id, placeId);
 
-    close(back);
+    // From the food cost, only what was saved goes back: what was not is said
+    // here.
+    if (!costId) comeBack();
+    else close();
     const saved = await send();
     const newest = saved?.find((one) => isSameSpot(one, spot));
     if (!newest) return;
+    if (costId) router.replace(costOf(costId));
     toast({
       message: before ? "Contagem corrigida." : "Entrou na contagem.",
       undo:
@@ -420,7 +433,20 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   const problem = notice !== null && (
     <StatusLine tone="danger">{notice}</StatusLine>
   );
-  const [, itemId, atPlace] = COUNT_STEP.exec(wanted) ?? [];
+  // An item with a single answer, or with none, has no place to pick.
+  const picked = ITEM_STEP.exec(wanted)?.[1];
+  const spotsOf = picked ? entriesOf(picked) : [];
+  const [, itemId, atPlace] =
+    COUNT_STEP.exec(
+      picked && count.finished && spotsOf.length < 2
+        ? stepOf(
+            picked,
+            spotsOf[0]?.placeId ??
+              data.placeItems.find((one) => one.itemId === picked)?.placeId ??
+              null,
+          )
+        : wanted,
+    ) ?? [];
   const counting = count.cancelled
     ? undefined
     : items.find((one) => one.id === itemId);
@@ -557,13 +583,15 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         back={{
           label: "Voltar",
           onClick: () =>
-            close(
-              from === "terminar" || goesBack(from)
-                ? from
-                : isOpen && hasPlaces
-                  ? `lugar-${placeId ?? "sem"}`
-                  : null,
-            ),
+            count.finished
+              ? comeBack()
+              : close(
+                  from === "terminar"
+                    ? from
+                    : hasPlaces
+                      ? `lugar-${placeId ?? "sem"}`
+                      : null,
+                ),
         }}
         onDone={(typed) => answer(counting, placeId, typed)}
         onSkip={
@@ -592,14 +620,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   // --- closed or cancelled --------------------------------------------------
 
   if (!isOpen) {
-    const spots = entriesOf(ITEM_STEP.exec(wanted)?.[1] ?? "");
+    const spots = spotsOf;
     if (spots.length > 0 && !count.cancelled)
       return (
         <Frame
           title={spots[0].item.name}
           back={
-            goesBack(from)
-              ? { label: "Voltar", onClick: () => close(from) }
+            costId || goesBack(from)
+              ? { label: "Voltar", onClick: comeBack }
               : toStart
           }
           screen={`item ${spots[0].item.id}`}
@@ -655,7 +683,6 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       );
     const usedId = USAGE_ITEM_STEP.exec(wanted)?.[1];
     if (usedId && value) {
-      const counted = entriesOf(usedId);
       return (
         <UsageItem
           value={value}
@@ -664,12 +691,9 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           dayOf={costs.dayOf}
           back={{ label: "Voltar", onClick: () => close(USAGE_STEP) }}
           onCount={
-            counted.length === 0
-              ? null
-              : () =>
-                  counted.length === 1
-                    ? openEntry(counted[0], wanted)
-                    : open(`item-${usedId}`, wanted)
+            items.some((one) => one.id === usedId)
+              ? () => open(`item-${usedId}`, wanted)
+              : null
           }
           onUpdate={() => close(USAGE_STEP)}
         />
@@ -722,9 +746,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           />
         )}
         {value && data.last && (
-          <Button variant="secondary" onClick={() => open(USAGE_STEP)}>
-            O que saiu desde {formatDay(data.last.date, today)}
-          </Button>
+          <>
+            <ButtonLink variant="secondary" href={costOf(countId)}>
+              Custo da comida desde {formatDay(data.last.date, today)}
+            </ButtonLink>
+            <Button variant="secondary" onClick={() => open(USAGE_STEP)}>
+              O que saiu desde {formatDay(data.last.date, today)}
+            </Button>
+          </>
         )}
         {problem}
         {draft.answers.length > 0 && !count.cancelled && (

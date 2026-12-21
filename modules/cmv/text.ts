@@ -1,0 +1,259 @@
+// The food cost in kitchen language: the sentences of each number, of what is
+// missing, and of what was entered. The numbers come from the database (README,
+// section 4). Pure: only relative imports, so `node --test` loads it.
+import { compare, toFraction } from "../items/fraction.ts";
+import { formatAmount, lowerFirst } from "../items/text.ts";
+import { itemsCount } from "../inventory/text.ts";
+import { signedMoney } from "../inventory/usage.ts";
+import { whyPhrase } from "../inventory/value.ts";
+import { ZERO } from "../purchases/rules.ts";
+import { formatDay, formatMoney, listOf } from "../purchases/text.ts";
+import { isTransfer, sourceOf } from "./entry.ts";
+import type {
+  CostGroup,
+  CostItem,
+  Crossing,
+  FoodCost,
+  GroupCost,
+  NewOutflow,
+  Outflow,
+  OutflowKind,
+  Period,
+  Side,
+} from "./types.ts";
+
+export type View = "total" | CostGroup;
+
+const sign = (value: string) => compare(toFraction(value)!, ZERO);
+export const isNone = (value: string) => sign(value) === 0;
+
+// ---------------------------------------------------------------------------
+// What is entered
+// ---------------------------------------------------------------------------
+
+export const KIND_TEXT: Record<OutflowKind, { label: string; line: string }> = {
+  staff_meal: {
+    label: "Comida da equipe",
+    line: "O que a equipe comeu e bebeu: cozinha, salão, gerentes e músicos.",
+  },
+  courtesy: {
+    label: "Cortesia",
+    line: "O que o cliente comeu ou bebeu de graça.",
+  },
+  to_bar: {
+    label: "Da cozinha para o bar",
+    line: "Comida que foi para a bebida, como limão no suco.",
+  },
+  to_kitchen: {
+    label: "Do bar para a cozinha",
+    line: "Bebida que foi para a comida, como vinho no molho.",
+  },
+};
+
+export const OUTFLOWS = "Comida da equipe, cortesia e trocas";
+export const NOT_WASTE = "O que estragou não entra aqui.";
+export const AT_COST = "Quanto custou para a casa, não o preço do cardápio.";
+
+const WHERE: Partial<Record<OutflowKind, string>> = {
+  to_bar: "foi para o bar",
+  to_kitchen: "foi para a cozinha",
+};
+
+export const amountQuestion = (kind: OutflowKind, name: string) =>
+  `Quanto de ${lowerFirst(name)} ${WHERE[kind] ?? "saiu do estoque"}?`;
+
+export const costQuestion = (kind: OutflowKind, group: CostGroup | null) =>
+  isTransfer(kind)
+    ? `Quanto custou o que ${WHERE[kind]}?`
+    : `Quanto custou a ${group === "beverage" ? "bebida" : "comida"}?`;
+
+// "12 unidades de Ovo", "Bebida", "Só o valor".
+export function outflowLine({ item, from, kind }: Outflow): string {
+  if (item)
+    return `${formatAmount(toFraction(item.quantity)!, item.unit)} de ${lowerFirst(item.name)}`;
+  if (isTransfer(kind)) return "Só o valor";
+  return from === "beverage" ? "Bebida" : "Comida";
+}
+
+// After saving. `name`: of the ingredient.
+export function enteredMessage(one: NewOutflow, name: string | null): string {
+  const what =
+    "value" in one
+      ? formatMoney(one.value)
+      : `${formatAmount(toFraction(one.quantity)!, one.unit)} de ${lowerFirst(name!)}`;
+  return `Lançado: ${lowerFirst(KIND_TEXT[one.kind].label)}, ${what}.`;
+}
+
+export const outflowsCount = (count: number) =>
+  count === 1 ? "1 lançamento" : `${count} lançamentos`;
+
+// With the period answered, a hole there would not be noticed.
+export const takenOutMessage = (isConfirmed: boolean) =>
+  isConfirmed
+    ? "Lançamento tirado. Esse período continua como “já lançou tudo”."
+    : "Lançamento tirado.";
+
+// ---------------------------------------------------------------------------
+// The number
+// ---------------------------------------------------------------------------
+
+export const VIEWS: Record<View, { label: string; what: string }> = {
+  total: { label: "Total", what: "a comida e a bebida" },
+  food: { label: "Comida", what: "a comida" },
+  beverage: { label: "Bebida", what: "a bebida" },
+};
+
+export const soldMeaning = (view: View, from: string, to: string) =>
+  `Quanto custou ${VIEWS[view].what} que saiu para venda, de ${from} a ${to}. O que estragou ou se perdeu ainda está aqui dentro.`;
+
+// "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 807,34."
+export function missingPhrase({
+  consumed,
+  known,
+  noValue,
+}: Pick<GroupCost, "consumed" | "known" | "noValue">): string {
+  if (consumed !== null || noValue === 0)
+    return "Falta o custo de um insumo que você lançou.";
+  const said = `Falta o valor de ${itemsCount(noValue)}.`;
+  return isNone(known)
+    ? said
+    : `${said} Sem ${noValue === 1 ? "ele" : "eles"}, o que saiu do estoque soma ${signedMoney(known)}.`;
+}
+
+// What crossed is of both groups.
+export const isOf = (
+  view: View,
+  { kind, from }: Pick<Outflow, "kind" | "from">,
+) => view === "total" || isTransfer(kind) || from === view;
+
+// More went out without a sale than what left the stock.
+export const isTooMuch = (cost: FoodCost, view: View): boolean => {
+  const one = view === "total" ? cost.total : cost.groups[view];
+  return (
+    (one?.sold != null && sign(one.sold) < 0) ||
+    cost.outflows.some((other) => other.isTooMuch && isOf(view, other))
+  );
+};
+
+// After "Estimado: ". What a person can do now comes first, and each one is
+// asked below the number.
+export function soldReason(cost: FoodCost, view: View): string {
+  if (isTooMuch(cost, view))
+    return "saiu mais sem venda do que o estoque perdeu. Confira os lançamentos.";
+  if (view !== "total" && cost.crossings.some((one) => one.isCertain))
+    return "falta lançar uma troca entre a cozinha e o bar. Veja abaixo.";
+  if (!cost.isConfirmed)
+    return "falta dizer se tudo foi lançado. Responda abaixo.";
+  const open = cost.items.filter(({ gap }) => gap.kind === "no_group").length;
+  if (open > 0)
+    return `falta dizer se ${itemsCount(open)} ${open === 1 ? "é" : "são"} comida ou bebida. Veja abaixo.`;
+  const one = view === "total" ? cost.total : cost.groups[view];
+  return one && one.estimated > 0
+    ? `o valor de ${itemsCount(one.estimated)} não é certo. Veja abaixo o motivo.`
+    : "o custo de um insumo lançado não é certo.";
+}
+
+// What moved between the two groups, in one of them. null: nothing.
+export function transferLine(
+  view: View,
+  transfer: string | null,
+): { label: string; isIn: boolean; value: string | null } | null {
+  if (view === "total" || (transfer !== null && isNone(transfer))) return null;
+  if (transfer === null)
+    return {
+      label: "Trocas entre cozinha e bar",
+      isIn: true,
+      value: null,
+    };
+  const isIn = sign(transfer) > 0;
+  const other = view === "food" ? "bar" : "cozinha";
+  return {
+    label: isIn
+      ? `Veio ${other === "bar" ? "do bar" : "da cozinha"}`
+      : `Foi para ${other === "bar" ? "o bar" : "a cozinha"}`,
+    isIn,
+    value: isIn ? transfer : transfer.replace("-", ""),
+  };
+}
+
+export const notItemsPhrase = (value: string): string | null =>
+  sign(value) > 0
+    ? `${formatMoney(value)} em compras que não são insumos ficaram de fora.`
+    : null;
+
+export const NOT_THE_LIST =
+  "Pode não bater com a soma de “O que saiu do estoque”: aqui conta também o dinheiro do que a casa fez e ainda está guardado, e uma nota que entrou depois da contagem.";
+
+// ---------------------------------------------------------------------------
+// What is missing or uncertain
+// ---------------------------------------------------------------------------
+
+export const dayOfSide = (period: Period, side: Side) =>
+  side === "opening" ? period.opening : period.closing;
+
+// "Tinha" on the first day, "ficou" on the last one.
+export const NO_LINE: Record<
+  Side,
+  { step: string; ask: string; yes: string; no: string; why: string }
+> = {
+  opening: {
+    step: "tinha",
+    ask: "Tinha",
+    yes: "Tinha",
+    no: "Não tinha",
+    why: "foi cadastrado depois dela, ou estava fora da lista",
+  },
+  closing: {
+    step: "ficou",
+    ask: "Ficou",
+    yes: "Ficou",
+    no: "Não ficou",
+    why: "saiu da lista antes dela",
+  },
+};
+
+export function gapPhrase(
+  { itemId, isMissing, gap }: CostItem,
+  period: Period,
+  today: string,
+): string {
+  switch (gap.kind) {
+    case "no_line": {
+      const day = formatDay(dayOfSide(period, gap.side), today);
+      return `Não estava na contagem de ${day}. Toque para dizer se ${gap.side === "opening" ? "tinha" : "ficou"}.`;
+    }
+    case "count": {
+      const day = formatDay(dayOfSide(period, gap.side), today);
+      return gap.isSize
+        ? `Falta o tamanho da embalagem contada em ${day}. Toque para responder.`
+        : `Não foi contado em ${day}. Toque para contar.`;
+    }
+    case "no_group":
+      return "Falta dizer se é comida ou bebida. Toque para responder.";
+    case "why":
+      return gap.why
+        ? whyPhrase(
+            { itemId, status: isMissing ? "missing" : "simulated" },
+            gap.why,
+          )
+        : "Falta o custo. Toque para ver.";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// A transfer that was not entered
+// ---------------------------------------------------------------------------
+
+const IS: Record<CostGroup, string> = { food: "comida", beverage: "bebida" };
+
+// "Suco de limão é bebida e leva Limão, que é comida."
+export function crossingPhrase({ name, into, kind }: Crossing): string {
+  const from = sourceOf(kind)!;
+  const to = from === "food" ? "beverage" : "food";
+  const many = into.length > 1;
+  return `${listOf(into)} ${many ? "são" : "é"} ${IS[to]} e ${many ? "levam" : "leva"} ${name}, que é ${IS[from]}.`;
+}
+
+// Nobody knows if some was made in the period.
+export const maybePhrase = (one: Crossing) =>
+  `${crossingPhrase(one)} Se foi feito neste período, lance o que ${WHERE[one.kind]}.`;

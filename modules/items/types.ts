@@ -96,6 +96,8 @@ export type LinkedItem = {
   readonly id: string;
   readonly name: string;
   readonly kind: ItemKind;
+  // null: nobody said if it is food or beverage.
+  readonly group: ItemGroup | null;
   readonly archived: boolean;
   readonly baseUnit: BaseUnit;
   readonly loss: Input;

@@ -1,6 +1,6 @@
 # Food cost
 
-Owner: repository owner. Route and registry id: with the screens (#72, part B).
+Owner: repository owner. Route: `/empresa/[companyId]/custo`. Registry id: `cmv.period`. No tab of its own: it opens from Estoque and from a closed count.
 
 ## 1. Goal
 
@@ -56,15 +56,31 @@ Rules that later code must know:
 - **Calculated when it is read.** A food cost that was reported and must not move is stored by R25.
 - **Time:** 0.3 s with two years of invented data (200 items, 20 of them preparations, 103 counts, 30,000 invoice lines, 2,000 entries).
 
-## 5. Limits accepted
+## 5. Screens
+
+| Route under `custo` | What it does                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `[countId]`         | The sum of the period that ends in this count, and what is still to answer                 |
+| `lancar`            | One entry, one question on each step, kept in the address. `?de=<countId>` goes back to it |
+| `lancamentos`       | What was entered since the last closed count, to use during the week                       |
+
+- **What is missing comes with its tap.** An item with no line in one of the counts is asked about: "Não tinha" writes a late zero (`answerNone` of `inventory`), and "Tinha" opens the count. Every correction opened from here (`?de=custo-<countId>`) comes back here, with its undo.
+- **The question of the period** is one tap, with undo. A transfer missing for sure is asked apart, and one that nobody knows about is a reminder inside the question.
+- **A group with no item in it is not shown:** a house with no beverage would always see it as missing.
+- **The day of an entry** is today. Opened from a period that ended, it is the last day of it. A day of another period says that it counts there.
+- **During the week an ingredient has no money:** the count that closes the period gives it the cost.
+- **An entry taken out of a period already answered** says that the answer stays.
+
+## 6. Limits accepted
 
 - **Made and used up between two counts leaves no trace:** `food_cost_crossings` does not see it.
 - **An ingredient moved in one period and used in a preparation in the next** asks for the transfer again. It is entered when the preparation is made.
 - **A recipe corrected in the week can ask for a transfer that did not happen,** and "É só isso" does not end it. 5 kg of juice became 5 kg of syrup, and then the recipe changes from 1 kg to 2 kg of juice for each kg: the app concludes that 5 kg more of juice were made. Food and beverage stay `simulated`, and the total is right.
 - **A preparation made of something that is "Outra coisa"** (charcoal in smoked meat) carries that cost: the week it is made shows less, and the week it is used shows the same amount more. Nothing is lost.
 - **Staff meals are what a person says.** Taking them from the POS and the recipes needs E3.
+- **An ingredient that ran out before it was archived** is still asked about, once: "Ficou?".
 
-## 6. In and out of this stage
+## 7. In and out of this stage
 
-In: the two tables and the calculation (#72, part A). Next: the screens (part B).
+In: the two tables, the calculation and the screens (#72).
 Out: sales and percentage (R25), waste with a reason (#75), actual against theoretical (#76).
