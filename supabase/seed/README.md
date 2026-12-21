@@ -54,8 +54,11 @@ Places (`…0701` to `…0703`): Câmara fria, Estoque seco and Bar, with Leite 
 | ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `…0801` | 2026-11-22 | Complete. Ovo in caixa, bandeja and loose, and Leite in three places                                                                           |
 | `…0802` | 2026-12-13 | Partial: Pão de hambúrguer, and Leite in the Bar, were not counted. Cogumelo is "Acabou", and Molho branco has 3 conchas, so it is `simulated` |
+| `…0803` | 2026-12-20 | Complete, a week after a period of three, so what left the stock is compared per day                                                           |
 
-Both are closed, with the unit costs they stored then: the seed calculates them last, from the older count to the newer one.
+All are closed, with the unit costs they stored then: the seed calculates them last, from the oldest count to the newest one.
+
+Between the last two (#73): Ovo adds up, Cogumelo has 500 g more than came in, Molho branco is made in the house, and Leite, Pão de hambúrguer and Banana have no number (not counted before, and the weight of one).
 
 Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
 

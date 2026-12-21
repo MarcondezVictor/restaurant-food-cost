@@ -4,6 +4,7 @@
 // once, every warning, and the roles that may not write. Self-contained: its
 // own company (Restaurante C) and e2e-c- accounts. Selectors by role, label and
 // visible text; no fixed waits.
+import { readFileSync } from "node:fs";
 import {
   expect,
   request,
@@ -1316,4 +1317,206 @@ test("C-19. A count comes back only while no later one started without it", asyn
     page,
     `Já tem uma contagem fechada depois desta, de ${newerDay}. Para trazer esta de volta, cancele a outra antes.`,
   );
+});
+
+// Three closed counts, 14 and then 7 days apart. Of milk, 42 L went out in the
+// first period and 24 L in the second. In the second, cheese has 1 kg more than
+// came in, banana was not counted, and 19 spices take the list past its 20.
+function makePeriods(): string {
+  const item = (end: number) => row(String(1000 + end));
+  const [first, second, third] = [row("3001"), row("3002"), row("3003")];
+  cancelAll();
+  query(`
+    begin;
+    update public.purchases set cancelled_at = now()
+      where company_id = '${C}' and cancelled_at is null;
+    insert into public.items (id, company_id, name, kind, item_group, base_unit, unit_size_status, loss_percent, loss_status)
+      select ('e2e00000-0000-4000-8000-0000000031' || lpad(n::text, 2, '0'))::uuid, '${C}',
+        'Tempero ' || lpad(n::text, 2, '0'), 'purchased', 'food', 'un', 'missing', 0, 'informed'
+      from generate_series(1, 19) as n;
+    insert into public.supplier_items (id, company_id, supplier_id, item_id, loose_unit)
+      select ('e2e00000-0000-4000-8000-0000000032' || lpad(n::text, 2, '0'))::uuid, '${C}', '${row("2001")}',
+        ('e2e00000-0000-4000-8000-0000000031' || lpad(n::text, 2, '0'))::uuid, 'un'
+      from generate_series(1, 19) as n;
+    insert into public.purchases (id, company_id, supplier_id, invoice_date, total, state)
+    values
+      ('${row("3301")}', '${C}', '${row("2001")}', current_date - 26, 109, 'checked'),
+      ('${row("3302")}', '${C}', '${row("2001")}', current_date - 20, 410, 'checked'),
+      ('${row("3303")}', '${C}', '${row("2001")}', current_date - 8, 149, 'checked');
+    insert into public.purchase_lines
+      (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
+    values
+      ('${C}', '${row("3301")}', '${row("2001")}', 1, '${row("2204")}', 10, 40),
+      ('${C}', '${row("3301")}', '${row("2001")}', 2, '${row("2209")}', 1000, 50),
+      ('${C}', '${row("3302")}', '${row("2001")}', 1, '${row("2204")}', 40, 160),
+      ('${C}', '${row("3302")}', '${row("2001")}', 2, '${row("2209")}', 5000, 250),
+      ('${C}', '${row("3303")}', '${row("2001")}', 1, '${row("2204")}', 20, 80),
+      ('${C}', '${row("3303")}', '${row("2001")}', 2, '${row("2209")}', 1000, 50);
+    insert into public.purchase_lines
+      (company_id, purchase_id, supplier_id, position, supplier_item_id, quantity, value)
+      select '${C}', p.id::uuid, '${row("2001")}', n + 2,
+        ('e2e00000-0000-4000-8000-0000000032' || lpad(n::text, 2, '0'))::uuid, 1, 1
+      from generate_series(1, 19) as n,
+        unnest(array['${row("3301")}', '${row("3303")}']) as p(id);
+    create temp table counted (
+      id uuid default gen_random_uuid(), count_id uuid, item_id uuid, package_id uuid, quantity numeric
+    ) on commit drop;
+    insert into counted (count_id, item_id, package_id, quantity)
+    values
+      ('${first}', '${item(4)}', '${row("1104")}', 10),
+      ('${first}', '${item(9)}', null, 1000),
+      ('${second}', '${item(1)}', null, 5),
+      ('${second}', '${item(4)}', '${row("1104")}', 8),
+      ('${second}', '${item(6)}', null, 1000),
+      ('${second}', '${item(9)}', null, 2000),
+      ('${third}', '${item(1)}', null, null),
+      ('${third}', '${item(4)}', '${row("1104")}', 4),
+      ('${third}', '${item(6)}', null, 500),
+      ('${third}', '${item(9)}', null, 4000);
+    insert into counted (count_id, item_id, quantity)
+      select c.id::uuid, i.id, 1
+      from public.items i, unnest(array['${first}', '${second}', '${third}']) as c(id)
+      where i.company_id = '${C}' and i.name like 'Tempero %';
+    -- One at a time: only one is open, and each starts from the costs of the
+    -- one before.
+    do $$
+    declare
+      one record;
+    begin
+      for one in
+        select * from (values
+          ('${first}'::uuid, current_date - 24),
+          ('${second}'::uuid, current_date - 10),
+          ('${third}'::uuid, current_date - 3)
+        ) as c(id, day) order by day
+      loop
+        insert into public.stock_counts (id, company_id, count_date) values (one.id, '${C}', one.day);
+        insert into public.stock_count_lines (id, company_id, count_id, item_id)
+          select l.id, '${C}', one.id, l.item_id from counted l where l.count_id = one.id;
+        insert into public.stock_count_amounts (company_id, line_id, item_id, package_id, quantity)
+          select '${C}', l.id, l.item_id, l.package_id, l.quantity
+          from counted l where l.count_id = one.id and l.quantity is not null;
+        update public.stock_counts set finished_at = now() where id = one.id;
+      end loop;
+    end $$;
+    commit;`);
+  return third;
+}
+
+test("C-20. What left the stock: what does not add up first, each number opens its place, and the file", async () => {
+  const closed = makePeriods();
+  const address = `${STOCK}/${closed}`;
+  const [older, from, to] = [row("3001"), row("3002"), closed].map(dayOfCount);
+  const used = (name: string) =>
+    page.getByRole("listitem").filter({ hasText: name }).first();
+
+  // The number of the card, and not one of the sum below it.
+  const result = (text: string) =>
+    expect(page.getByRole("paragraph").filter({ hasText: text })).toBeVisible();
+
+  // The first one has nothing to start from.
+  await page.goto(`${STOCK}/${row("3001")}`);
+  await has("Valor do estoque");
+  await expect(button(/^O que saiu/)).toHaveCount(0);
+
+  await page.goto(address);
+  startCounting();
+  await tap(button(`O que saiu desde ${from}`));
+  await asks("O que saiu do estoque");
+  expect(count).toEqual({ taps: 1, fields: 0, next: 0 });
+  await has(`De ${from} a ${to} · 7 dias`);
+  await has(`Comparado com ${older} a ${from} · 14 dias`);
+  await has(
+    "1 insumo tem mais no estoque do que podia ter. Falta uma nota, ou uma contagem está errada.",
+  );
+  await expect(rows("Conferir")).toHaveCount(1);
+  await expect(used("Queijo")).toContainText("1 kg a mais do que podia ter");
+  await expect(rows("O que saiu")).toHaveCount(20);
+  // The most expensive first, compared per day.
+  await expect(rows("O que saiu").first()).toContainText("Leite");
+  await expect(used("Leite")).toContainText("24 L");
+  await expect(used("Leite")).toContainText("R$ 96,00");
+  await expect(used("Leite")).toContainText(
+    "Por dia: 3,43 L agora, 3 L antes.",
+  );
+  await expect(used("Molho branco")).toContainText("500 g a menos no estoque");
+  await has("Mais 1 insumo. Procure pelo nome.");
+  await expectNoSideScroll(page, "usage");
+
+  // The search looks at every one, also past the 20.
+  await expect(used("Tempero 19")).toHaveCount(0);
+  await field("Procurar pelo nome").fill("tempero 19");
+  await expect(rows("Achados")).toHaveCount(1);
+  await expect(used("Tempero 19")).toContainText("1 unidade");
+  await field("Procurar pelo nome").fill("xyz");
+  await has("Nenhum insumo com esse nome.");
+  await field("Procurar pelo nome").fill("");
+
+  // Each number opens the place where it is corrected.
+  await used("Queijo").getByRole("button").click();
+  await asks("Queijo");
+  await has("A conta não fecha");
+  await expect(rows("A conta")).toHaveCount(3);
+  await expect(rows("A conta").nth(0)).toContainText("2 kg");
+  await expect(rows("A conta").nth(1)).toContainText("Entrou: 1 kg");
+  await expectNoSideScroll(page, "usage of one item");
+  await expect(rows("A conta").nth(0).getByRole("link")).toHaveAttribute(
+    "href",
+    `${STOCK}/${row("3002")}?passo=item-${row("1009")}`,
+  );
+  await expect(rows("A conta").nth(1).getByRole("link")).toHaveAttribute(
+    "href",
+    `${HOME}/compras/lancar`,
+  );
+  await rows("A conta").nth(2).getByRole("button").click();
+  await field("Quantos quilos").fill("1");
+  await button("Salvar").click();
+  await asks("Por que mudou?");
+  await button("Contei errado").click();
+  await asks("Queijo");
+  await result("2 kg");
+  await expect(page.getByText("A conta não fecha")).toHaveCount(0);
+  await button("Voltar").click();
+  await asks("O que saiu do estoque");
+  await expect(rows("Conferir")).toHaveCount(0);
+  await expect(used("Queijo")).toContainText("R$ 100,00");
+
+  // What nobody counted is counted from here, and has no cost: no invoice.
+  await has(/^5 insumos sem número: não foram contados/);
+  await button("Ver o que falta").click();
+  await expect(used("Banana")).toContainText(`Não foi contado em ${to}.`);
+  await used("Banana").getByRole("button").click();
+  await rows("A conta").nth(2).getByRole("button").click();
+  await asks("Quanto tem de banana?");
+  await field("Quantas unidades").fill("3");
+  await button("Salvar").click();
+  await asks("Banana");
+  await result("2 unidades");
+  await expect(rows("O motivo")).toContainText("Falta uma nota.");
+  await button("Voltar").click();
+
+  // The file is made on the phone, with no internet.
+  await page.context().setOffline(true);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Baixar para o Excel").click(),
+  ]);
+  await page.context().setOffline(false);
+  const days = query(
+    `select count_date from public.stock_counts where id in ('${row("3002")}', '${closed}') order by count_date`,
+  );
+  expect(file.suggestedFilename()).toBe(
+    `saiu-do-estoque-${days[0]}-a-${days[1]}.csv`,
+  );
+  const lines = readFileSync(await file.path(), "utf8").split("\r\n");
+  expect(lines[0]).toMatch(/^\uFEFFInsumo;Grupo;Unidade;/);
+  // Every one, and not only the 20: 27 items, the head and the last break.
+  expect(lines).toHaveLength(29);
+  expect(lines[1]).toMatch(/^Queijo;Comida;kg;2;1;1;2;50;100;/);
+  expect(lines[2]).toMatch(/^Leite;Comida;L;8;20;4;24;4;96;Real;42;168;Real$/);
+
+  // The period before is the first one: nothing to compare with.
+  await page.goto(`${STOCK}/${row("3002")}`);
+  await button(`O que saiu desde ${older}`).click();
+  await has("É o primeiro período. No próximo já dá para comparar.");
 });

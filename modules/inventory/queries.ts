@@ -20,6 +20,7 @@ import type {
   StockCount,
   StockPlace,
   StockTotal,
+  StockUsage,
   StockValue,
   ValueReason,
   ValueWhy,
@@ -432,6 +433,7 @@ export function askStockValue(
     items: orNull(getItemValues(companyId, count)),
     changes: orNull(getCostChanges(companyId, count)),
     before: orNull(getPendingBefore(companyId, count.date)),
+    usage: orNull(getUsage(companyId, count)),
   };
 }
 
@@ -575,6 +577,93 @@ async function explain(
             invoice: open?.doubts.get(item.id) ?? null,
           }),
     };
+  };
+}
+
+// ---------------------------------------------------------------------------
+// What left the stock since the count before
+// ---------------------------------------------------------------------------
+
+type UsageRow = Reasoned & {
+  item_id: string;
+  item_group: ItemGroup | null;
+  opening_quantity: string | null;
+  bought_quantity: string | null;
+  closing_quantity: string | null;
+  used_quantity: string | null;
+  unit_cost: string | null;
+  value: string | null;
+  value_status: DataStatus;
+  previous_opening_date: string | null;
+  previous_used_quantity: string | null;
+  previous_value: string | null;
+  // Empty: the item was not in that period.
+  previous_value_status: DataStatus | null;
+  previous_reason: ValueReason | null;
+};
+
+async function getUsage(
+  companyId: string,
+  count: StockCount,
+): Promise<StockUsage | "none"> {
+  const from = await getClosedBefore(companyId, count.date);
+  if (!from) return "none";
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("stock_count_usage", { company_id: companyId, count_id: count.id })
+    .select(
+      "item_id, item_group, opening_quantity::text, bought_quantity::text, closing_quantity::text, used_quantity::text, unit_cost::text, value::text, value_status, reason, reason_item_id, previous_opening_date, previous_used_quantity::text, previous_value::text, previous_value_status, previous_reason",
+    )
+    .returns<UsageRow[]>();
+  check("stock usage", error);
+  const rows = (data as UsageRow[] | null) ?? [];
+  // Cut here, an item would disappear from the list and from the file.
+  if (rows.length >= MAX_ROWS) throw new Error("too many items used");
+
+  // Also the ones archived since, which the count no longer has.
+  const [items, whyOf] = await Promise.all([
+    getLinkedItems(
+      companyId,
+      rows.map((one) => one.item_id),
+    ),
+    explain(companyId, count, rows),
+  ]);
+  const byId = new Map(items.map((one) => [one.id, one]));
+  const before = rows[0]?.previous_opening_date ?? null;
+  return {
+    from: { id: from.id, date: from.count_date },
+    to: count.date,
+    before,
+    items: rows.flatMap((row) => {
+      const item = byId.get(row.item_id);
+      if (!item) return [];
+      return {
+        itemId: item.id,
+        name: item.name,
+        unit: item.baseUnit,
+        kind: item.kind,
+        group: row.item_group,
+        opening: row.opening_quantity,
+        bought: row.bought_quantity,
+        closing: row.closing_quantity,
+        used: row.used_quantity,
+        unitCost: row.unit_cost,
+        value: row.value,
+        status: row.value_status,
+        why: whyOf(
+          row,
+          row.reason === "not_counted" || row.reason === "count_size",
+        ),
+        before: before
+          ? {
+              used: row.previous_used_quantity,
+              value: row.previous_value,
+              status: row.previous_value_status ?? "missing",
+              reason: row.previous_reason,
+            }
+          : null,
+      };
+    }),
   };
 }
 

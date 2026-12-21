@@ -121,6 +121,7 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 - **What a place shows** comes from `groupsOf()` in `counting.ts`: what is saved, with the draft over it. It is the same list that closing writes down.
 - **What it is worth** (`StockTotalCard`, and `?passo=valor` for each item) is only on a closed count. What has no value or is an estimate comes first, and an answer given in the count goes back to that list.
 - **What changed after it closed** (`CostNotices`) comes above the value: first the count before, and then this one, with "Atualizar o valor". `?passo=receita-…` is a preparation whose recipe is another one now. `?passo=antes` comes before closing, when the count before has an update to make.
+- **What left the stock** (`UsageList`, `?passo=saiu`, and `UsageItem` for one item) is on a closed count that has another before it. `usage.ts` has the sentences, the order and the file. "Conferir" comes first: the bought items with more than there could be. Then the 20 that cost the most, and the search finds the others. Between periods of different lengths, it compares per day. Each number of the sum opens the place where it is corrected, and a correction made in this count comes back to it. The file for Excel has every item and is made on the phone, with no request.
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
 - **Correcting a closed count** asks "Por que mudou?" over an answer (`Reason`, `?passo=motivo`), never over nothing counted. "Outro motivo" asks for a few words, with no names. It is saved at once, with "Desfazer" in the message. The line then says what it was at closing, when and by whom it changed, and why (`correctionPhrase()` in `text.ts`). An older correction is undone on the screen of that item, newest first. A package size of today in a closed count is one tap, also with undo.
@@ -128,4 +129,4 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 ## 8. In and out of this stage
 
 In: places, counts by hand, closing, correcting, cancelling, the value of a closed count (R24), its unit costs stored at closing and adjustments with a reason (#70), and what left the stock between two counts (#73).
-Out: food cost (R25), old counts (R26), halves of a package by eye. The screen of what left the stock comes in the second PR of #73.
+Out: food cost (R25), old counts (R26), halves of a package by eye.
