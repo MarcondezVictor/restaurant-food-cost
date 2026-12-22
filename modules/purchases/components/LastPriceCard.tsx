@@ -39,7 +39,7 @@ export function LastPriceCard({
       )}
       {waiting && (
         <div>
-          <p className="text-warn">
+          <p className="text-simulated">
             Tem uma compra de {formatDay(waiting.date, today)} para conferir.
             Ela ainda não conta neste preço.
           </p>

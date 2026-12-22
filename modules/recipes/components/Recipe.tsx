@@ -37,7 +37,7 @@ export function Recipe({
         </p>
         <StatusBadge status={card.status} />
       </div>
-      {card.estimated && <p className="text-warn">{card.estimated}</p>}
+      {card.estimated && <p className="text-simulated">{card.estimated}</p>}
       {card.whole && <p>{card.whole}</p>}
       {card.missing.length > 0 && (
         <Rows label="O que falta">

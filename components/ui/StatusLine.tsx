@@ -12,7 +12,7 @@ export function StatusLine({
   return (
     <p
       role={tone === "danger" ? "alert" : "status"}
-      className={`text-body ${tone === "danger" ? "text-danger" : "text-ok"}`}
+      className={`text-body ${tone === "danger" ? "text-missing" : "text-real"}`}
     >
       {children}
     </p>

@@ -156,12 +156,12 @@ export function ClosedCount({
                       {detail}
                       {historyOf(entries)}
                       {unknown && (
-                        <span className="block text-warn">
+                        <span className="block text-simulated">
                           {unknownSize(unknown.name)} Toque para responder.
                         </span>
                       )}
                       {isOutdated && (
-                        <span className="block text-warn">
+                        <span className="block text-simulated">
                           A embalagem mudou depois. Toque para ver.
                         </span>
                       )}

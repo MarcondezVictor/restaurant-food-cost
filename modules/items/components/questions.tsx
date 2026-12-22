@@ -53,7 +53,7 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
           onClick={() => {
             if (armed && !option.off) option.pick();
           }}
-          className="flex min-h-13 w-full flex-col justify-center rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg data-off:border-border data-off:text-muted aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          className="flex min-h-13 w-full flex-col justify-center rounded-control border border-control px-4 py-2 text-left text-body break-words text-fg data-off:border-border data-off:text-muted aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {option.label}
           {option.line && (

@@ -40,12 +40,12 @@ export function OutflowList({
               {formatDay(one.date, today)} · {outflowLine(one)}
             </span>
             {one.isTooMuch && (
-              <span className="text-caption text-warn">
+              <span className="text-caption text-simulated">
                 É mais do que saiu do estoque. Confira.
               </span>
             )}
             {isClosed && one.value === null && (
-              <span className="text-caption text-warn">
+              <span className="text-caption text-simulated">
                 Falta o custo deste insumo.
               </span>
             )}

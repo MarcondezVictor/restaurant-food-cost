@@ -9,18 +9,17 @@ export type ButtonVariant =
   "primary" | "secondary" | "danger" | "link" | "dangerLink";
 
 const BASE =
-  "inline-flex items-center rounded-control text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-80";
+  "inline-flex items-center rounded-control text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-80";
 
-// Accent is only for the primary button (one per screen). The others are
-// outlined.
+// The primary button (one per screen) is ink. The others are outlined.
 const FULL = "min-h-13 w-full justify-center gap-2 px-4 font-semibold";
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: `${FULL} bg-accent text-accent-fg`,
+  primary: `${FULL} bg-fg text-fg-inverse`,
   secondary: `${FULL} border border-control text-fg`,
-  danger: `${FULL} border border-danger text-danger`,
+  danger: `${FULL} border border-missing text-missing`,
   // For what is done now and then: looks like a link inside the content.
   link: "min-h-tap text-fg underline",
-  dangerLink: "min-h-tap text-danger underline",
+  dangerLink: "min-h-tap text-missing underline",
 };
 
 export function buttonClasses(variant: ButtonVariant = "primary"): string {

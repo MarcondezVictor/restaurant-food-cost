@@ -2,7 +2,7 @@
 
 Track what every dish really costs, from the purchase invoice to the actual food cost between two stock counts, with less work than the POS.
 
-> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the dark design system, data status and the synthetic seed work end to end. Ingredients are registered one question at a time (E1), and each supplier has the list of what it sells and gets its invoices typed in (E2, in progress). The stock is counted on the phone, place by place (E4, in progress). Roadmap below.
+> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the design system, data status and the synthetic seed work end to end. Ingredients are registered one question at a time (E1), and each supplier has the list of what it sells and gets its invoices typed in (E2, in progress). The stock is counted on the phone, place by place (E4, in progress). Roadmap below.
 
 ## The problem
 
@@ -73,7 +73,7 @@ Built with an AI-assisted workflow: I define the requirements, architecture deci
 
 | Stage | Delivers                                                                  |
 | ----- | ------------------------------------------------------------------------- |
-| E0    | Repository, auth, companies, roles, dark design system, synthetic seed    |
+| E0    | Repository, auth, companies, roles, design system, synthetic seed         |
 | E1    | Ingredients, units, setup wizard                                          |
 | E2    | Suppliers, catalog, invoice XML upload, manual entry                      |
 | E3    | Dish recipes, sales import, theoretical food cost                         |

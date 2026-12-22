@@ -320,7 +320,7 @@ function PieceForm({
       ))}
       <div aria-live="polite" className="flex flex-col gap-2">
         {cut?.heavier && (
-          <p className="text-warn">
+          <p className="text-simulated">
             As porções pesam mais que a peça. Confira os dois números.
           </p>
         )}

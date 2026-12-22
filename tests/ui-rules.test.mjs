@@ -14,7 +14,7 @@ import {
   showToast,
   singleFlight,
   STATUS_LABELS,
-  STATUS_TONES,
+  STATUS_CLASSES,
   stepValue,
   SUBMIT_START_MS,
   withFraction,
@@ -167,20 +167,29 @@ test("the timer of an old toast never closes the new one", () => {
 
 // --- status -----------------------------------------------------------------
 
-test("every data status has a Portuguese label and a tone", () => {
+test("every data status has a Portuguese label and its own color", () => {
   assert.deepEqual(
     Object.keys(STATUS_LABELS).sort(),
     [...DATA_STATUSES].sort(),
   );
-  assert.deepEqual(Object.keys(STATUS_TONES).sort(), [...DATA_STATUSES].sort());
+  assert.deepEqual(
+    Object.keys(STATUS_CLASSES).sort(),
+    [...DATA_STATUSES].sort(),
+  );
   assert.deepEqual(STATUS_LABELS, {
     real: "Real",
     informed: "Informado",
     simulated: "Estimado",
     missing: "Falta",
   });
-  assert.equal(STATUS_TONES.simulated, "warn");
-  assert.equal(STATUS_TONES.missing, "danger");
+  assert.deepEqual(STATUS_CLASSES.simulated, {
+    text: "text-simulated",
+    dot: "bg-simulated",
+  });
+  assert.deepEqual(STATUS_CLASSES.missing, {
+    text: "text-missing",
+    dot: "bg-missing",
+  });
 });
 
 // --- /dev/ui ----------------------------------------------------------------

@@ -11,7 +11,7 @@ export function Done() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="shrink-0 text-ok"
+      className="shrink-0 text-real"
     >
       <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>

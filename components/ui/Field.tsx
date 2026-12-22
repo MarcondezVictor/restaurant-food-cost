@@ -58,7 +58,7 @@ export function Field({
     <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className={hideLabel ? "sr-only" : "text-body font-semibold"}
+        className={hideLabel ? "sr-only" : "text-label font-semibold"}
       >
         {label}
       </label>
@@ -85,17 +85,17 @@ export function Field({
           onChange={
             onChange ? (event) => onChange(event.target.value) : undefined
           }
-          className={`min-h-13 w-full min-w-0 rounded-control border bg-surface text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-60 ${
+          className={`min-h-13 w-full min-w-0 rounded-control border bg-surface text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60 ${
             display === "code"
-              ? "text-center text-title tracking-[0.4em]"
+              ? "text-center text-section tracking-[0.4em]"
               : "text-body"
-          } ${icon ? "pr-3 pl-11" : "px-3"} ${error ? "border-danger" : "border-control"}`}
+          } ${icon ? "pr-3 pl-11" : "px-3"} ${error ? "border-missing" : "border-control"}`}
           {...input}
         />
         {beside}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-body text-danger">
+        <p id={errorId} role="alert" className="text-body text-missing">
           {error}
         </p>
       )}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<style>.f{fill:#141414}.s{stroke:#141414}@media (prefers-color-scheme:dark){.f{fill:#F6F4EF}.s{stroke:#F6F4EF}}</style>
+<mask id="g"><rect width="64" height="64" fill="#fff"/><ellipse cx="32" cy="38" rx="12.5" ry="20.5" fill="#000"/></mask>
+<g class="f"><g mask="url(#g)"><ellipse cx="20" cy="38" rx="14" ry="18"/><ellipse cx="44" cy="38" rx="14" ry="18"/></g><ellipse cx="32" cy="38" rx="11" ry="19"/></g>
+<path d="M33 19V12l6-5" fill="none" class="s" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

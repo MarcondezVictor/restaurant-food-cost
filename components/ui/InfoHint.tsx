@@ -15,7 +15,7 @@ export function InfoHint({
     <details className="group relative">
       <summary
         aria-label={`O que é ${label}?`}
-        className="inline-flex size-tap cursor-pointer list-none items-center justify-center rounded-full border border-control text-body font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg group-open:border-fg [&::-webkit-details-marker]:hidden"
+        className="inline-flex size-tap cursor-pointer list-none items-center justify-center rounded-full border border-control text-body font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand group-open:border-fg [&::-webkit-details-marker]:hidden"
       >
         i
       </summary>

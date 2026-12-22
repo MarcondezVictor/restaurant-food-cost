@@ -1,42 +1,65 @@
 @import "tailwindcss";
 
-/* Design system tokens (R4). Tailwind's default colors, type sizes and radii
-   are turned off, so only these exist (AGENTS.md: theme tokens only).
-   components/ui/tokens.ts mirrors the colors; a test keeps the two equal. */
+/* Design system tokens: the Pumpkin kit (#81), light theme. Tailwind's
+   default colors, type sizes and radii are turned off, so only these exist
+   (AGENTS.md: theme tokens only). components/ui/tokens.ts mirrors the colors
+   and sizes; a test keeps them equal and checks contrast. The dark theme
+   comes later with the same names. */
 @theme {
-  /* Colors */
+  /* Neutrals: about 90% of any screen */
   --color-*: initial;
-  --color-bg: #0a0a0b;
-  --color-surface: #18181b;
-  --color-border: #3f3f46; /* decorative only: card outlines, dividers */
-  --color-control: #71717a; /* outline of anything you tap: fields, chips, +/- */
-  --color-fg: #f4f4f5;
-  --color-muted: #a1a1aa;
-  --color-accent: #fbbf24;
-  --color-accent-fg: #0a0a0b;
-  --color-ok: #86efac;
-  --color-warn: #fdba74;
-  --color-danger: #fca5a5;
+  --color-surface: #ffffff; /* cards, inputs, tables */
+  --color-hover: #faf8f4; /* row under the mouse */
+  --color-bg: #f6f4ef; /* page */
+  --color-sidebar: #eeebe4; /* side menu */
+  --color-border: #e0dcd3; /* decorative lines only: card outlines, dividers */
+  --color-control: #8e887c; /* outline of anything you tap; disabled text */
+  --color-muted: #5f5b54; /* captions, secondary text */
+  --color-fg: #141414; /* text and the primary button */
+  --color-fg-inverse: #ffffff; /* text on the primary button */
+
+  /* Brand: pumpkin, about 5%. Marks where you are; never on numbers. */
+  --color-brand-50: #fdf1e8; /* active menu item background */
+  --color-brand-100: #fadbc4; /* text selection */
+  --color-brand: #d9480f; /* marks: current tab, focus ring (not for text) */
+  --color-brand-text: #a8380a; /* links */
+
+  /* Data status: always a dot and a word */
+  --color-real: #15803d;
+  --color-real-bg: #e8f3ec;
+  --color-informed: #475569;
+  --color-informed-bg: #eef0f3;
+  --color-simulated: #8a6100;
+  --color-simulated-bg: #f7efd9;
+  --color-missing: #b42318;
+  --color-missing-bg: #fbeae8;
 
   /* Type scale in rem: every size follows the root font size, so a future
-     "texto grande" setting scales every screen through one value.
-     16 px is the smallest body text; caption (14 px) is for captions only. */
+     "texto grande" setting scales every screen through one value. Nothing
+     is smaller than caption (13 px); body text is 16 px. */
   --text-*: initial;
-  --text-caption: 0.875rem;
-  --text-caption--line-height: 1.25rem;
-  --text-body: 1rem;
+  --text-caption: 0.8125rem; /* 13/18 */
+  --text-caption--line-height: 1.125rem;
+  --text-label: 0.875rem; /* 14/20, weight 600 */
+  --text-label--line-height: 1.25rem;
+  --text-body: 1rem; /* 16/24 */
   --text-body--line-height: 1.5rem;
-  --text-subtitle: 1.25rem;
+  --text-subtitle: 1.25rem; /* 20/28, weight 600 */
   --text-subtitle--line-height: 1.75rem;
-  --text-title: 1.75rem;
-  --text-title--line-height: 2.25rem;
-  --text-number: 2.25rem;
-  --text-number--line-height: 2.5rem;
+  --text-section: 1.75rem; /* 28/36, serif for section titles */
+  --text-section--line-height: 2.25rem;
+  --text-page: 2.5rem; /* 40/48, serif for page titles */
+  --text-page--line-height: 3rem;
+  --text-display: 3.5rem; /* 56/64, sans 700: the big number */
+  --text-display--line-height: 4rem;
 
   /* Spacing: Tailwind's scale is one base step (--spacing, 0.25rem). Named
-     sizes for the two that carry a rule. */
+     sizes for the ones that carry a rule. */
   --spacing-tap: 2.75rem; /* 44 px: smallest height of anything you tap */
-  --spacing-gutter: 1rem; /* 16 px: screen side margin */
+  --spacing-gutter: 2.5rem; /* 40 px: content side margin on the computer */
+  --spacing-sidebar: 16.5rem; /* 264 px side menu; collapsed 4rem */
+  --spacing-list: 22.5rem; /* 360 px list column in list + detail */
+  --container-content: 75rem; /* 1200 px: widest content */
 
   /* Radius */
   --radius-*: initial;
@@ -45,14 +68,34 @@
   --radius-full: 9999px; /* badges, round buttons */
 }
 
-/* Inter comes from next/font in app/layout.tsx as --font-inter. */
+/* Fonts from next/font/google in app/layout.tsx. Young Serif only for page
+   and section titles; Public Sans for everything else, numbers included. */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   background-color: var(--color-bg);
+}
+
+/* Below 1024 px the phone layout stays as it was (16 px side margin) until
+   the phone gets its own layout. */
+@media (width < 64rem) {
+  :root {
+    --spacing-gutter: 1rem;
+  }
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
+
+/* What has the keyboard focus, when a component sets no outline of its own. */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 /* Where the bars are (#57). An inner screen draws its own header in place of

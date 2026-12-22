@@ -67,8 +67,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 const TONES: Record<ToastTone, string> = {
-  ok: "border-ok",
-  danger: "border-danger",
+  ok: "border-real",
+  danger: "border-missing",
 };
 
 // Sits above the main button and the tab bar (globals.css). The live region
@@ -99,7 +99,7 @@ export function ToastView({
                 toast.undo?.();
                 onClose(toast.id);
               }}
-              className="inline-flex min-h-tap shrink-0 items-center rounded-control px-3 font-semibold text-fg underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+              className="inline-flex min-h-tap shrink-0 items-center rounded-control px-3 font-semibold text-fg underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Desfazer
             </button>
@@ -108,7 +108,7 @@ export function ToastView({
             type="button"
             aria-label="Fechar aviso"
             onClick={() => onClose(toast.id)}
-            className="inline-flex size-tap shrink-0 items-center justify-center rounded-control text-subtitle text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+            className="inline-flex size-tap shrink-0 items-center justify-center rounded-control text-subtitle text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             ×
           </button>

@@ -1,18 +1,38 @@
 # Design system and layout plan
 
-Status: plan for right after the MVP gate (milestone "D1 · Design system and brand"). Until then, new screens use the tokens that exist and add no new look. ADR 0009 (theme tokens only) still holds.
+Status: the brand is in (#81, milestone "D1 · Design system and brand"); the desktop frame (#85) and the motion work come next, in the order at the end. ADR 0009 (theme tokens only) still holds.
 
 ## Why the app looks generic today
 
 A model picks the most common choice in its training data: Inter or Roboto, purple gradients, every block in the same card ([Anthropic, Improving frontend design through Skills](https://claude.com/blog/improving-frontend-design-through-skills)). The fix is to decide the identity once, write it as tokens, and have every screen use the tokens.
 
-| Generic sign                         | In this app                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Inter, Roboto, Space Grotesk         | One display face with character for titles and big numbers, one legible sans with tabular figures |
-| Purple gradient, frosted glass, glow | Near-black background, one strong amber accent, color only where it means something               |
-| Every block in an identical card     | Lists with dividers for items; a card only for an object (an invoice, a count)                    |
-| Emoji as icons, gradient text        | One stroke icon set, always with a label                                                          |
-| Animation everywhere                 | Motion only where it tells what changed, where it came from, or what is happening                 |
+| Generic sign                         | In this app                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Inter, Roboto, Space Grotesk         | A serif with character for page and section titles, one legible sans with tabular figures for the rest |
+| Purple gradient, frosted glass, glow | Warm paper, black ink, pumpkin only where it points at something                                       |
+| Every block in an identical card     | Lists with dividers for items; a card only for an object (an invoice, a count)                         |
+| Emoji as icons, gradient text        | One stroke icon set, always with a label                                                               |
+| Animation everywhere                 | Motion only where it tells what changed, where it came from, or what is happening                      |
+
+## Brand
+
+Name and logo are placeholders (owner, 2026-12-23): **Pumpkin**, a black pumpkin and the word "pumpkin". The idea is a kitchen recipe card: light paper, black ink, the pumpkin color only where it points at something. The visual reference (kit and screens) is the canvas "Pumpkin: kit de marca e telas".
+
+| Part   | Rule                                                                                                                                                                                                                                                                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type   | Young Serif 400 only for page titles (`text-page`, 40/48 on the computer; `text-section` on the phone) and section titles (`text-section`, 28/36). Public Sans 400, 600 and 700 for everything else, numbers included, always with `tabular-nums` (set on `<body>`). A date in a title keeps the serif, with its lining figures (`lining-nums`) |
+| Sizes  | 56 display (sans 700), 40 page, 28 section, 20 subtitle, 16 body, 14 label, 13 caption. Nothing under 13 px                                                                                                                                                                                                                                     |
+| Ink    | `fg` #141414 for text and the primary button; `fg-inverse` on it. `muted` for captions                                                                                                                                                                                                                                                          |
+| Paper  | `bg` #F6F4EF page, `surface` #FFFFFF cards and inputs, `hover` row under the mouse, `sidebar` side menu. `border` is decorative only; `control` outlines what you tap                                                                                                                                                                           |
+| Brand  | `brand` #D9480F marks where you are (current tab, focus ring), never text and never a number. `brand-text` #A8380A for links. `brand-50` the current menu item, `brand-100` text selection                                                                                                                                                      |
+| Status | `real`, `informed`, `simulated`, `missing`, always a dot and a word (`StatusBadge`). Their `-bg` tints carry ink, never their own color (real on `real-bg` is 4.41:1). Errors use `missing`                                                                                                                                                     |
+| Logo   | `public/brand/` (ink, and white for the dark theme later). Never stretched, recolored or rotated; clear space of at least the height of the "n". Icons, share image and manifest: `app/` and `public/`                                                                                                                                          |
+
+Contrast is a unit test (`tests/design-tokens.test.mjs`): 4.5:1 for text, 3:1 for outlines and marks.
+
+## Theme
+
+Light, on the computer and on the phone, for now (owner, 2026-12-21). The dark theme comes later for both, as a second set of values for the same token names (ADR 0009), not new class names.
 
 ## Principles
 
@@ -27,9 +47,8 @@ A model picks the most common choice in its training data: Inter or Roboto, purp
 
 ## Tokens to add
 
-- Motion: `--duration-fast: 150ms`, `--duration-base: 220ms`, `--duration-slow: 300ms`, `--ease-out: cubic-bezier(0.2, 0, 0, 1)`. One `@media (prefers-reduced-motion: reduce)` block sets the durations to 0.
-- Type: `--font-display` and `--font-sans`. Every number uses `font-variant-numeric: tabular-nums`, so columns line up and a changing number does not jitter.
-- Depth in the dark theme: lighter surfaces sit closer (`bg` → `surface` → `surface-raised`), no shadows.
+- Motion (#80): `--duration-fast: 150ms`, `--duration-base: 220ms`, `--duration-slow: 300ms`, `--ease-out: cubic-bezier(0.2, 0, 0, 1)`. One `@media (prefers-reduced-motion: reduce)` block sets the durations to 0.
+- Type and tabular numbers: done with the brand (#81).
 
 ## Components to add
 
@@ -59,12 +78,14 @@ Start with CSS transitions on the tokens. Motion (formerly Framer Motion) only f
 The same tabs (five at most, `tabsFor`) in two frames, so no screen is built twice:
 
 - **Phone (default):** company header, one column, tab bar at the bottom. Home starts with the week's number and its status badge, then "Fazer agora".
-- **Desktop (`lg:`, 1024 px and up):** the tabs become a sidebar, search moves to the top, and list screens become list + detail side by side. Tables only here; on the phone the same data is a list with the number on the right.
+- **Desktop (`lg:`, 1024 px and up), first (#85):** a side menu of 264 px (`sidebar`; collapses to 64 px) with the logo on top and groups that open and close; list screens become a list column of 360 px (`list`) + detail. Content has a 40 px margin (`gutter`) and is at most 1200 px wide (`max-w-content`). Tables only here; on the phone the same data is a list with the number on the right.
+- Below 1024 px the phone layout stays as it is until it gets its own design.
 
 ## Order
 
-1. Motion tokens, reduced motion, tabular numbers.
-2. Brand: try two or three type pairs on a real phone, pick one, replace Inter, settle the accent and surfaces.
-3. `Skeleton`, `ProgressButton`, sliding pill, switch.
-4. `Menu`; `HoldButton` with #70.
-5. Desktop frame, before the pilot (with the PWA).
+1. Brand, light theme and tabular numbers (#81).
+2. Desktop frame (#85).
+3. Motion tokens and reduced motion (#80).
+4. `Skeleton`, `ProgressButton` (#82).
+5. `Menu` and `HoldButton` (#84), with the first screen that needs a "…" menu.
+6. Sliding pill and switch (#83), with the phone layout.

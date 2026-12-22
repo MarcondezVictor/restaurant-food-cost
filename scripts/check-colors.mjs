@@ -1,7 +1,7 @@
 // Fails when a color is written outside the design tokens (R4, AGENTS.md:
 // theme tokens only). Colors live in app/globals.css (@theme) and in its
 // mirror components/ui/tokens.ts; everywhere else a screen uses a token class
-// such as `bg-surface` or `text-danger`.
+// such as `bg-surface` or `text-missing`.
 //
 // Run: node scripts/check-colors.mjs   (part of `npm run verify`)
 import { readdirSync, readFileSync } from "node:fs";
@@ -74,7 +74,7 @@ export function checkColors(root) {
       const text = readFileSync(join(root, file), "utf8");
       for (const { line, value } of findColorLiterals(text)) {
         problems.push(
-          `${file}:${line}  "${value}" is a color outside the tokens; use a token class (bg-surface, text-danger, ...) or add the token to app/globals.css and components/ui/tokens.ts`,
+          `${file}:${line}  "${value}" is a color outside the tokens; use a token class (bg-surface, text-missing, ...) or add the token to app/globals.css and components/ui/tokens.ts`,
         );
       }
     }
