@@ -1,12 +1,14 @@
 // One task per screen (AGENTS.md 9.7): a title that says what the screen
-// does, then its content. Phone width, 16 px side margin; the title in the serif face. An inner screen
+// does, then its content. Phone width, 16 px side margin; the title in the
+// serif face. On the computer the column sits at the left, 40 px from the
+// side menu, until each screen gets its own layout there. An inner screen
 // says where `back` goes; without it the company header stays.
 import { BackHeader, type Back } from "./BackHeader.tsx";
 import { Logo } from "./Logo.tsx";
 
 // It fills the height, so a BottomBar at its end sits at the bottom.
 export const MAIN =
-  "mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-gutter pt-5 pb-6";
+  "mx-auto flex w-full max-w-md flex-1 lg:mx-0 flex-col gap-4 px-gutter pt-5 pb-6";
 
 export function Screen({
   title,

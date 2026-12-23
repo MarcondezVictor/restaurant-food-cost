@@ -1,6 +1,7 @@
 "use client";
 
-// Bottom bar of a company: up to 5 tabs, icon and label, the current one in
+// Bottom bar of a company, on the phone (the computer has the side menu,
+// SideMenu.tsx): up to 5 tabs, icon and label, the current one in
 // the brand color (it marks where you are). The tabs come from the
 // module registry per role (lib/modules/access.ts, tabsFor); there is no
 // generic menu. With fewer than 2 tabs, nothing is drawn.
@@ -32,6 +33,26 @@ const ICONS: Record<TabIcon, React.ReactNode> = {
   ),
 };
 
+// The icon of a tab, also used by the side menu when it is collapsed.
+export function TabGlyph({ icon }: { icon: TabIcon }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      {ICONS[icon]}
+    </svg>
+  );
+}
+
 export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
   const pathname = usePathname();
   if (tabs.length < 2) return null;
@@ -41,7 +62,7 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
     <nav
       aria-label="Telas"
       data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-10 h-16 border-t border-border bg-bg"
+      className="fixed inset-x-0 bottom-0 z-10 h-16 border-t border-border bg-bg lg:hidden"
     >
       <ul className="mx-auto flex h-full w-full max-w-md">
         {tabs.slice(0, 5).map((tab) => {
@@ -55,19 +76,7 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
                   active ? "font-semibold text-brand-text" : "text-muted"
                 }`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  {ICONS[tab.icon]}
-                </svg>
+                <TabGlyph icon={tab.icon} />
                 {tab.label}
               </Link>
             </li>

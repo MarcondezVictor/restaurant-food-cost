@@ -5,6 +5,8 @@ import {
   decideAccess,
   MODULES,
   currentTab,
+  MENU_GROUPS,
+  menuFor,
   moduleHref,
   modulesFor,
   tabsFor,
@@ -175,4 +177,83 @@ test("the current tab is the most specific one", () => {
   );
   assert.equal(currentTab(tabs, "/entrar"), null);
   assert.equal(currentTab(tabs, `/empresa/${COMPANY}x`), null);
+});
+
+test("the side menu: the modules of the role by group, with the tab first", () => {
+  const at = (path) => `/empresa/${COMPANY}/${path}`;
+  const ownerMenu = [
+    {
+      id: "purchases",
+      label: "Compras",
+      links: [
+        { label: "Notas", href: at("compras") },
+        { label: "Fornecedores", href: at("compras/fornecedores") },
+      ],
+    },
+    {
+      id: "stock",
+      label: "Estoque",
+      links: [{ label: "Contagens", href: at("estoque") }],
+    },
+    {
+      id: "menu",
+      label: "Cardápio",
+      links: [{ label: "Insumos", href: at("insumos") }],
+    },
+    {
+      id: "team",
+      label: "Equipe",
+      links: [{ label: "Convites", href: at("convites") }],
+    },
+  ];
+  assert.deepEqual(menuFor("owner", COMPANY), ownerMenu);
+  assert.deepEqual(menuFor("admin", COMPANY), ownerMenu);
+  // No tab bar, no side menu.
+  assert.deepEqual(menuFor("manager", COMPANY), []);
+  assert.deepEqual(menuFor("chef", COMPANY), []);
+});
+
+test("the side menu and the tab bar lead to the same screens", () => {
+  for (const role of MEMBER_ROLES) {
+    const tabs = tabsFor(role, COMPANY);
+    const menu = menuFor(role, COMPANY);
+    // Each tab after Início opens one group, in the same order.
+    assert.deepEqual(
+      tabs.slice(1).map((tab) => tab.href),
+      menu.map((group) => group.links[0].href),
+    );
+    // Every link of the menu is a module the role may open.
+    const allowed = modulesFor(role).map((entry) => moduleHref(entry, COMPANY));
+    for (const group of menu) {
+      for (const link of group.links) assert.ok(allowed.includes(link.href));
+    }
+    // And every module with a line in the menu is there.
+    if (menu.length > 0) {
+      assert.equal(
+        menu.flatMap((group) => group.links).length,
+        modulesFor(role).filter((entry) => entry.menu).length,
+      );
+    }
+  }
+});
+
+test("every module in the menu has a group that exists and a short name", () => {
+  // A tab is always in the menu: it opens its group.
+  for (const entry of MODULES.filter((one) => one.tab)) assert.ok(entry.menu);
+  for (const entry of MODULES.filter((one) => one.menu)) {
+    assert.ok(entry.menu.group in MENU_GROUPS);
+    assert.ok(entry.menu.label.length > 0 && entry.menu.label.length <= 16);
+  }
+});
+
+test("the current menu link is the most specific one", () => {
+  const links = menuFor("owner", COMPANY).flatMap((group) => group.links);
+  assert.equal(
+    currentTab(links, `/empresa/${COMPANY}/compras/fornecedores/x`)?.label,
+    "Fornecedores",
+  );
+  assert.equal(
+    currentTab(links, `/empresa/${COMPANY}/compras/nota/x`)?.label,
+    "Notas",
+  );
 });

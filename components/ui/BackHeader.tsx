@@ -36,7 +36,7 @@ export function BackHeader({ back, note }: { back: Back; note?: string }) {
       data-back
       className="sticky top-0 z-10 border-b border-border bg-bg"
     >
-      <div className="mx-auto flex min-h-14 w-full max-w-md items-center justify-between gap-3 px-gutter">
+      <div className="mx-auto flex min-h-14 w-full max-w-md lg:mx-0 items-center justify-between gap-3 px-gutter">
         {"href" in back ? (
           <Link href={back.href} className={BACK}>
             {content}

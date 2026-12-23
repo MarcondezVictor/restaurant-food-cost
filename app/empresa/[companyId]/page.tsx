@@ -1,6 +1,6 @@
 import { Screen } from "@/components/ui/Screen";
 import { TextLink } from "@/components/ui/TextLink";
-import { decideAccess, modulesFor } from "@/lib/modules/access";
+import { decideAccess, modulesFor, tabsFor } from "@/lib/modules/access";
 import { requireMember } from "@/lib/modules/guard";
 import { SignOutButton } from "@/modules/core/components/SignOutButton";
 import { getMyMemberships } from "@/modules/core/queries";
@@ -58,7 +58,10 @@ export default async function CompanyHome({
       {memberships.length > 1 && (
         <TextLink href="/">Trocar de empresa</TextLink>
       )}
-      <SignOutButton />
+      {/* On the computer the side menu has it, when there is one. */}
+      <SignOutButton
+        phoneOnly={tabsFor(membership.role, companyId).length > 0}
+      />
     </Screen>
   );
 }

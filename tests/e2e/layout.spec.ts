@@ -242,3 +242,83 @@ test("L-04. The search has a name, and the way back returns to the same list", a
   await expect(page).toHaveURL(/mostrar=falta$/);
   await expect(button("Mostrar todos")).toBeVisible();
 });
+
+test("L-05. On the computer the side menu takes the place of the bars, by mouse and by keyboard", async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(LIST);
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  const link = (name: string) => menu.getByRole("link", { name, exact: true });
+
+  // The same screens as the tab bar, by group; no tab bar, no company header.
+  await expect(tabBar(page)).toBeHidden();
+  await expect(header(page)).toBeHidden();
+  await expect(
+    page.getByText("Restaurante T", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  for (const name of [
+    "Início",
+    "Notas",
+    "Fornecedores",
+    "Contagens",
+    "Insumos",
+    "Convites",
+  ])
+    await expect(link(name)).toBeVisible();
+  await expect(link("Insumos")).toHaveAttribute("aria-current", "page");
+  await expectClear("computer list");
+
+  // A click goes there and marks it.
+  await link("Fornecedores").click();
+  await expect(page).toHaveURL(new RegExp(`${SUPPLIERS}$`));
+  await expect(link("Fornecedores")).toHaveAttribute("aria-current", "page");
+  await expect(link("Insumos")).not.toHaveAttribute("aria-current");
+
+  // A group closes and opens from the keyboard.
+  const purchases = menu.getByText("Compras", { exact: true });
+  await purchases.focus();
+  await page.keyboard.press("Enter");
+  await expect(link("Notas")).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(link("Notas")).toBeVisible();
+
+  // Collapsed from the keyboard: icons only, with their names, and it stays
+  // so after a reload.
+  await page.getByRole("button", { name: "Recolher menu" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
+  await expect(
+    page.getByText("Restaurante T", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(0);
+  for (const name of ["Início", "Compras", "Estoque", "Insumos", "Equipe"])
+    await expect(link(name)).toBeVisible();
+  await expect(link("Compras")).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeVisible();
+  await expectClear("computer collapsed");
+
+  // Before the page's scripts load, the button still works (a form).
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await page.reload();
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(
+    page.getByRole("button", { name: "Recolher menu" }),
+  ).toBeVisible();
+  await expect(link("Fornecedores")).toBeVisible();
+  await page.unroute("**/_next/static/**/*.js");
+
+  // The toast starts after the menu and covers nothing; the main button is
+  // in sight.
+  await page.goto(`${LIST}/${EGGS}`);
+  await button("Arquivar insumo").click();
+  await expectMessage(page, "“Ovo” arquivado.");
+  await expectClear("computer with toast");
+  await button("Desfazer").click();
+  await expectMessage(page, "“Ovo” voltou.");
+  await page.goto(LIST);
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("link", { name: "Cadastrar insumo", exact: true })
+      .or(button("Cadastrar insumo")),
+  ).toBeInViewport({ ratio: 1 });
+});

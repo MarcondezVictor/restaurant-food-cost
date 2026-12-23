@@ -4,7 +4,13 @@
 // validate input, check session and role, write and confirm, revalidate,
 // return a message in Portuguese.
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  MENU_COOKIE,
+  MENU_COOKIE_OPTIONS,
+  menuValue,
+} from "@/components/ui/rules";
 import { requireUser, SIGN_IN_PATH } from "@/lib/auth";
 import { checkModule } from "@/lib/modules/guard";
 import { createClient } from "@/lib/supabase/server";
@@ -116,6 +122,21 @@ export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect(SIGN_IN_PATH);
+}
+
+// The side menu on the computer, collapsed or open (components/ui/SideMenu.tsx).
+// Only a cookie of this browser, no data: the page answers by drawing the
+// menu again. This path runs when the button is pressed before the page
+// hydrates; after, the page writes the same cookie itself.
+export async function setMenuCollapsed(formData: FormData): Promise<void> {
+  const value = formData.get("collapsed");
+  if (value !== "true" && value !== "false") return;
+  await requireUser();
+  (await cookies()).set(
+    MENU_COOKIE,
+    menuValue(value === "true"),
+    MENU_COOKIE_OPTIONS,
+  );
 }
 
 // ---------------------------------------------------------------------------
