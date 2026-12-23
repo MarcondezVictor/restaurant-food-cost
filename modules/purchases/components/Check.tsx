@@ -287,7 +287,7 @@ function Question({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-1 rounded-card border border-warn bg-surface px-4 py-3">
+    <section className="flex flex-col gap-1 rounded-card border border-simulated bg-surface px-4 py-3">
       <h2 className="font-semibold break-words">{title}</h2>
       {line && <p className="break-words">{line}</p>}
       {children && (

@@ -4,8 +4,8 @@ import { useEffect, useId, useRef } from "react";
 import { Button } from "./Button.tsx";
 
 // Confirms a destructive action, never `window.confirm`. Native <dialog> with
-// showModal(): focus stays inside, Esc and "Cancelar" close it. No accent:
-// the confirm button is danger, the cancel button is secondary.
+// showModal(): focus stays inside, Esc and "Cancelar" close it. No brand
+// color: the confirm button is danger, the cancel button is secondary.
 export function Dialog({
   open,
   title,
@@ -47,7 +47,7 @@ export function Dialog({
       }}
       aria-labelledby={titleId}
       aria-describedby={messageId}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-control bg-surface p-4 text-fg backdrop:bg-bg/80"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-control bg-surface p-4 text-fg backdrop:bg-fg/40"
     >
       <h2 id={titleId} className="text-subtitle font-semibold">
         {title}

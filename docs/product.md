@@ -15,7 +15,7 @@ Give the owner of an independent restaurant a reliable food cost (CMV) with **le
 
 ## Shared pieces (E0)
 
-Companies and RLS, auth and roles, module guard, data status, change log, dark design system, synthetic seed (Restaurante X), verify + CI.
+Companies and RLS, auth and roles, module guard, data status, change log, design system, synthetic seed (Restaurante X), verify + CI.
 
 ## Modules
 

@@ -163,7 +163,7 @@ export function WhatCame({
 
 function Came() {
   return (
-    <span className="text-ok">
+    <span className="text-real">
       <svg
         viewBox="0 0 24 24"
         width="22"

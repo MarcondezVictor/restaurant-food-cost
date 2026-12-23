@@ -28,10 +28,10 @@ type StepperProps = {
 };
 
 const ROUND_BUTTON =
-  "inline-flex size-tap shrink-0 items-center justify-center rounded-full border border-control text-subtitle font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex size-tap shrink-0 items-center justify-center rounded-full border border-control text-subtitle font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60";
 
 const FRACTION_CHIP =
-  "inline-flex min-h-tap min-w-tap items-center justify-center rounded-control border border-control px-3 text-body text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-tap min-w-tap items-center justify-center rounded-control border border-control px-3 text-body text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60";
 
 // + and − for small changes; tap the number to type it when it is far from
 // the previous value (48 items must not cost 47 taps, section 9.8).
@@ -104,7 +104,7 @@ export function Stepper({
                 event.currentTarget.blur();
               }
             }}
-            className="min-h-tap w-full min-w-0 rounded-control border border-control bg-surface text-center text-number font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg disabled:opacity-60"
+            className="min-h-tap w-full min-w-0 rounded-control border border-control bg-surface text-center text-section font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
           />
           {unit && (
             <span className="shrink-0 text-body text-muted">{unit}</span>

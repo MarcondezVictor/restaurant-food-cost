@@ -43,11 +43,11 @@ export function NumberCard(props: NumberCardProps) {
       {props.status === "missing" ? (
         <p className="text-subtitle text-muted">Sem valor ainda</p>
       ) : (
-        <p className="text-number font-semibold break-words">{props.value}</p>
+        <p className="text-page font-bold break-words">{props.value}</p>
       )}
       <p className="text-body text-fg">{meaning}</p>
       {props.status === "simulated" && (
-        <p className="text-body text-warn">Estimado: {props.reason}</p>
+        <p className="text-body text-simulated">Estimado: {props.reason}</p>
       )}
     </section>
   );

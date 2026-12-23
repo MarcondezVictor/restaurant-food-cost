@@ -194,13 +194,13 @@ export function Amount({
           </div>
         )}
         {unplaced && !answer && (
-          <p className="text-warn">
+          <p className="text-simulated">
             Já contado sem lugar: {answerText(unplaced, item)}. Se você
             continuar, isso passa para {placeName} e não soma duas vezes.
           </p>
         )}
         {elsewhere.map((other) => (
-          <p key={other.name} className="text-warn">
+          <p key={other.name} className="text-simulated">
             {other.answer
               ? `Já contado em ${other.name}: ${answerText(other.answer, item)}. `
               : `Também está em ${other.name}. `}
@@ -261,7 +261,7 @@ export function Amount({
         )}
         {unknown && (
           <div>
-            <p className="text-warn">
+            <p className="text-simulated">
               {unknownSize(unknown.name)} Pode contar assim mesmo e responder
               depois.
             </p>
@@ -277,7 +277,7 @@ export function Amount({
             const said = outdatedPhrase(one, item);
             return (
               <div key={one.packageId}>
-                <p className="text-warn">
+                <p className="text-simulated">
                   Foi contado quando 1 {said.name} tinha {said.then}. Hoje tem{" "}
                   {said.now}.
                 </p>

@@ -449,7 +449,7 @@ function Much({
           </Button>
         </div>
         {isOutside && (
-          <p className="text-warn">
+          <p className="text-simulated">
             Esse dia é de outro período, e vai contar no custo dele.
           </p>
         )}

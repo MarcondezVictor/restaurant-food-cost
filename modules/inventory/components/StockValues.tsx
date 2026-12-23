@@ -186,17 +186,17 @@ function ValueRow({
           <>
             {line}
             {isChanged && (
-              <span className="block text-warn">
+              <span className="block text-simulated">
                 {changePhrase(one, change!, item.baseUnit)}
               </span>
             )}
             {recipe ? (
-              <span className="block text-warn">
+              <span className="block text-simulated">
                 A receita mudou depois que fechou.{" "}
                 {recipePhrase(one, recipe, item.baseUnit)} Toque para ver.
               </span>
             ) : (
-              reason && <span className="block text-warn">{reason}</span>
+              reason && <span className="block text-simulated">{reason}</span>
             )}
           </>
         }

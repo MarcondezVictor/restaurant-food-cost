@@ -86,7 +86,7 @@ export function SupplierScreen({
                 one.missing && (
                   <Link
                     href={`/empresa/${companyId}/insumos/${one.itemId}?passo=peso`}
-                    className="relative z-10 -my-1.5 inline-flex min-h-14 items-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg"
+                    className="relative z-10 -my-1.5 inline-flex min-h-14 items-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                   >
                     <StatusBadge status="missing" />
                     <span className="sr-only">

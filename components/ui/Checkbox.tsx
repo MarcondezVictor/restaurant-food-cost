@@ -12,7 +12,7 @@ export function Checkbox({
   disabled?: boolean;
 }) {
   return (
-    <label className="group relative inline-flex min-h-tap cursor-pointer items-center gap-3 self-start rounded-control pr-2 text-body text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg">
+    <label className="group relative inline-flex min-h-tap cursor-pointer items-center gap-3 self-start rounded-control pr-2 text-body text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
       <input
         type="checkbox"
         checked={checked}

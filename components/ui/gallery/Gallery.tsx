@@ -68,7 +68,9 @@ export function Gallery({ textSize }: { textSize?: string }) {
     <ToastProvider>
       <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-gutter pt-8 pb-40">
         <header className="flex flex-col gap-2">
-          <h1 className="text-title font-semibold">Peças da tela</h1>
+          <h1 className="font-serif text-section lining-nums lg:text-page">
+            Peças da tela
+          </h1>
           <p className="text-body text-muted">
             Todos os componentes, em todos os estados. Dados fictícios do
             Restaurante X.

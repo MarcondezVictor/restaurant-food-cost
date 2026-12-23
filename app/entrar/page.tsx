@@ -7,7 +7,7 @@ export default async function SignInPage() {
   if (await getCurrentUser()) redirect("/");
 
   return (
-    <Screen title="Entrar">
+    <Screen title="Entrar" logo>
       <p className="text-muted">
         Digite seu e-mail. Vamos mandar um código de 6 números, sem senha.
       </p>

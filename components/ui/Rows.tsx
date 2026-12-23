@@ -22,7 +22,7 @@ export function Rows({
 
 // The link or button covers the whole row through ::after.
 const TARGET =
-  "flex min-h-tap min-w-0 flex-1 flex-col justify-center text-left text-body outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-fg";
+  "flex min-h-tap min-w-0 flex-1 flex-col justify-center text-left text-body outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand";
 
 export function Row({
   end,

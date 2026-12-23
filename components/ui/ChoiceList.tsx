@@ -1,7 +1,7 @@
 // Pick one option by tapping a chip instead of typing (AGENTS.md section
 // 9.3). Native radio inputs: works inside a form, with or without JavaScript.
-// The picked chip is light on dark, never accent (accent is only for the
-// primary button and the current tab).
+// The picked chip is paper on ink, never the brand color (that only marks
+// where you are).
 // Uncontrolled (defaultValue) or controlled (value + onChange).
 import { useId } from "react";
 
@@ -40,13 +40,13 @@ export function ChoiceList({
       aria-describedby={errorId}
       disabled={disabled}
     >
-      <legend className="mb-2 text-body font-semibold">{label}</legend>
+      <legend className="mb-2 text-label font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label
             key={option.value}
-            className={`relative inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
-              error ? "border-danger" : "border-control"
+            className={`relative inline-flex min-h-tap cursor-pointer items-center rounded-control border px-4 text-body text-fg has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+              error ? "border-missing" : "border-control"
             }`}
           >
             <input
@@ -69,7 +69,7 @@ export function ChoiceList({
         ))}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-body text-danger">
+        <p id={errorId} role="alert" className="text-body text-missing">
           {error}
         </p>
       )}

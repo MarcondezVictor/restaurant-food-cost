@@ -1,7 +1,7 @@
 "use client";
 
 // Bottom bar of a company: up to 5 tabs, icon and label, the current one in
-// accent (one of the two places accent is used). The tabs come from the
+// the brand color (it marks where you are). The tabs come from the
 // module registry per role (lib/modules/access.ts, tabsFor); there is no
 // generic menu. With fewer than 2 tabs, nothing is drawn.
 import Link from "next/link";
@@ -51,8 +51,8 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full min-h-tap flex-col items-center justify-center gap-0.5 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg ${
-                  active ? "font-semibold text-accent" : "text-muted"
+                className={`flex h-full min-h-tap flex-col items-center justify-center gap-0.5 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
+                  active ? "font-semibold text-brand-text" : "text-muted"
                 }`}
               >
                 <svg

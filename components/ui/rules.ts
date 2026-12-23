@@ -202,25 +202,17 @@ export const STATUS_LABELS: Record<DataStatus, string> = {
   missing: "Falta",
 };
 
-export type StatusTone = "ok" | "neutral" | "warn" | "danger";
-
-export const STATUS_TONES: Record<DataStatus, StatusTone> = {
-  real: "ok",
-  informed: "neutral",
-  simulated: "warn",
-  missing: "danger",
-};
-
-// The badge's outline and text per tone, as whole class names so Tailwind
-// finds them. Here (not in StatusBadge.tsx) so the unit tests can check the
-// contrast of the colors the badge really uses
-// (tests/design-tokens.test.mjs).
-export const STATUS_TONE_CLASSES: Record<StatusTone, string> = {
-  ok: "border-ok text-ok",
-  neutral: "border-control text-fg",
-  warn: "border-warn text-warn",
-  danger: "border-danger text-danger",
-};
+// The badge's word and dot per status (Pumpkin kit: always a dot and a
+// word, never color alone), as whole class names so Tailwind finds them.
+// Here (not in StatusBadge.tsx) so the unit tests can check the contrast of
+// the colors the badge really uses (tests/design-tokens.test.mjs).
+export const STATUS_CLASSES: Record<DataStatus, { text: string; dot: string }> =
+  {
+    real: { text: "text-real", dot: "bg-real" },
+    informed: { text: "text-informed", dot: "bg-informed" },
+    simulated: { text: "text-simulated", dot: "bg-simulated" },
+    missing: { text: "text-missing", dot: "bg-missing" },
+  };
 
 // --- /dev/ui: the component gallery -----------------------------------------
 

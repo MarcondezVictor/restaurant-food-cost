@@ -11,9 +11,8 @@ import { join } from "node:path";
 import test from "node:test";
 import {
   DATA_STATUSES,
+  STATUS_CLASSES,
   STATUS_LABELS,
-  STATUS_TONE_CLASSES,
-  STATUS_TONES,
 } from "../components/ui/rules.ts";
 import { COLORS, TAP_PX, TEXT_PX } from "../components/ui/tokens.ts";
 import { checkColors, findColorLiterals } from "../scripts/check-colors.mjs";
@@ -39,13 +38,31 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// Every text color on every background it is drawn on. Badges, errors and
-// the current tab sit on cards (surface) and on the screen (bg).
+// Every text color on every background it is drawn on: the page (bg),
+// cards and inputs (surface) and a row under the mouse (hover). The side
+// menu (sidebar) and its current item (brand-50) carry only ink, captions
+// and links.
 const TEXT_ON_BACKGROUND = [
-  ...["fg", "muted", "accent", "ok", "warn", "danger"].flatMap((text) =>
-    ["bg", "surface"].map((background) => [text, background]),
+  ...[
+    "fg",
+    "muted",
+    "brand-text",
+    "real",
+    "informed",
+    "simulated",
+    "missing",
+  ].flatMap((text) =>
+    ["bg", "surface", "hover"].map((background) => [text, background]),
   ),
-  ["accent-fg", "accent"], // primary button label
+  ...["fg", "muted", "brand-text"].map((text) => [text, "sidebar"]),
+  ["fg", "brand-50"],
+  ["fg-inverse", "fg"], // primary button label
+  ["bg", "fg"], // the picked chip
+  // A light status background carries ink, never its own status color
+  // (real on real-bg is only 4.41:1).
+  ...["real-bg", "informed-bg", "simulated-bg", "missing-bg"].map(
+    (background) => ["fg", background],
+  ),
 ];
 
 for (const [text, background] of TEXT_ON_BACKGROUND) {
@@ -58,14 +75,19 @@ for (const [text, background] of TEXT_ON_BACKGROUND) {
   });
 }
 
-// Outlines of what you tap (fields, secondary buttons, chips, + and -) must
-// stand out from the screen and the card: WCAG 1.4.11 asks 3:1 for non-text
-// parts of a control. `border` is left out on purpose: it is decorative only
-// (card outlines, dividers), so it needs no minimum and must never outline
-// something you tap.
+// Outlines of what you tap (fields, secondary buttons, chips, + and -), the
+// focus ring and the mark of the current tab (brand) must stand out from the
+// screen and the card: WCAG 1.4.11 asks 3:1 for non-text parts of a control.
+// `border` is left out on purpose: it is decorative only (card outlines,
+// dividers), so it needs no minimum and must never outline something you
+// tap. `control` on the side menu is 2.96:1: the side menu (#85) outlines
+// its buttons in fg.
 const CONTROL_ON_BACKGROUND = [
   ["control", "bg"],
   ["control", "surface"],
+  ["brand", "bg"],
+  ["brand", "surface"],
+  ["brand", "sidebar"],
 ];
 
 for (const [outline, background] of CONTROL_ON_BACKGROUND) {
@@ -78,30 +100,31 @@ for (const [outline, background] of CONTROL_ON_BACKGROUND) {
   });
 }
 
-// The data status badge (R5): for each status, the text color it really
-// uses is at least 4.5:1 and its outline at least 3:1, on the screen and on a
-// card. Read from the badge's class names, so changing a tone is checked too.
+// The data status badge (R5): a dot and a word. For each status, the color
+// it really uses is at least 4.5:1 on the screen, a card and a row under the
+// mouse (the word is text; the dot needs only 3:1). Read from the badge's
+// class names, so changing a status color is checked too.
 for (const status of DATA_STATUSES) {
-  const classes = STATUS_TONE_CLASSES[STATUS_TONES[status]];
-  const text = classes.match(/\btext-([a-z-]+)/)?.[1];
-  const border = classes.match(/\bborder-([a-z-]+)/)?.[1];
+  const { text: textClass, dot: dotClass } = STATUS_CLASSES[status];
+  const text = textClass.match(/^text-([a-z0-9-]+)$/)?.[1];
+  const dot = dotClass.match(/^bg-([a-z0-9-]+)$/)?.[1];
 
   test(`the "${STATUS_LABELS[status]}" badge uses theme colors`, () => {
-    assert.ok(text in COLORS, `text-${text} is not a color token`);
-    assert.ok(border in COLORS, `border-${border} is not a color token`);
+    assert.ok(text in COLORS, `${textClass} is not a color token`);
+    assert.ok(dot in COLORS, `${dotClass} is not a color token`);
   });
 
-  for (const background of ["bg", "surface"]) {
-    test(`the "${STATUS_LABELS[status]}" badge on ${background}: text 4.5:1, outline 3:1`, () => {
+  for (const background of ["bg", "surface", "hover"]) {
+    test(`the "${STATUS_LABELS[status]}" badge on ${background}: word 4.5:1, dot 3:1`, () => {
       const textRatio = contrast(COLORS[text], COLORS[background]);
-      const borderRatio = contrast(COLORS[border], COLORS[background]);
+      const dotRatio = contrast(COLORS[dot], COLORS[background]);
       assert.ok(
         textRatio >= 4.5,
-        `text-${text} on ${background} is ${textRatio.toFixed(2)}:1`,
+        `${textClass} on ${background} is ${textRatio.toFixed(2)}:1`,
       );
       assert.ok(
-        borderRatio >= 3,
-        `border-${border} on ${background} is ${borderRatio.toFixed(2)}:1`,
+        dotRatio >= 3,
+        `${dotClass} on ${background} is ${dotRatio.toFixed(2)}:1`,
       );
     });
   }
@@ -116,7 +139,7 @@ test("the contrast formula matches known values", () => {
 
 function themeValues(prefix) {
   const values = {};
-  const regex = new RegExp(`--${prefix}-([a-z-]+):\\s*([^;]+);`, "g");
+  const regex = new RegExp(`--${prefix}-([a-z0-9-]+):\\s*([^;]+);`, "g");
   for (const [, name, value] of CSS.matchAll(regex)) {
     if (name.includes("--")) continue; // e.g. --text-body--line-height
     values[name] = value.trim();
@@ -143,9 +166,10 @@ test("type sizes are in rem, so the root font size scales them", () => {
   }
 });
 
-test("body text is at least 16 px; only captions are smaller", () => {
+test("nothing is smaller than 13 px; only captions and labels are under 16 px", () => {
   for (const [name, px] of Object.entries(TEXT_PX)) {
-    if (name === "caption") continue;
+    assert.ok(px >= 13, `${name} is ${px} px`);
+    if (name === "caption" || name === "label") continue;
     assert.ok(px >= 16, `${name} is ${px} px`);
   }
 });
@@ -195,4 +219,17 @@ test("checkColors flags a color in a screen and allows the token files", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// --- install as an app -------------------------------------------------------
+
+test("the manifest uses the page color of the theme", () => {
+  const manifest = JSON.parse(
+    readFileSync(
+      new URL("../public/manifest.webmanifest", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.equal(manifest.theme_color.toLowerCase(), COLORS.bg);
+  assert.equal(manifest.background_color.toLowerCase(), COLORS.bg);
 });

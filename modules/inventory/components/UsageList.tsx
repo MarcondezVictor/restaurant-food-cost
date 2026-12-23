@@ -152,7 +152,7 @@ function List({ value, dayOf, listPath, onUpdate, onOpen }: Props) {
           {check.length > 0 && (
             <section className="flex flex-col gap-2">
               <h2 className="font-semibold">Conferir</h2>
-              <p className="text-warn">
+              <p className="text-simulated">
                 {itemsCount(check.length)} {check.length === 1 ? "tem" : "têm"}{" "}
                 mais no estoque do que podia ter. Falta uma nota, ou uma
                 contagem está errada.
@@ -234,13 +234,13 @@ function UsageRow({
           <>
             {used && (
               <span
-                className={`block ${isTooMuch(one) ? "text-warn" : "text-fg"}`}
+                className={`block ${isTooMuch(one) ? "text-simulated" : "text-fg"}`}
               >
                 {used}
               </span>
             )}
             {isMissing && (
-              <span className="block text-warn">
+              <span className="block text-simulated">
                 {missingPhrase(one, { from, to })}
               </span>
             )}

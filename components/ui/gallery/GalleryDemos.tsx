@@ -51,7 +51,7 @@ export function RootFontSize({ initial }: { initial?: string }) {
             type="button"
             aria-pressed={size === option.value}
             onClick={() => setSize(option.value)}
-            className="inline-flex min-h-tap items-center rounded-control border border-control px-4 text-body text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+            className="inline-flex min-h-tap items-center rounded-control border border-control px-4 text-body text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {option.label}
           </button>

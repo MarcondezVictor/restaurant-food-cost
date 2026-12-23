@@ -180,12 +180,12 @@ function Line({
       />
       {cost && <p className="text-muted">{cost}</p>}
       {line.inDoubt && (
-        <p className="text-warn">
+        <p className="text-simulated">
           Em dúvida: não conta como último preço até alguém conferir.
         </p>
       )}
       {product && stored === null && (
-        <p className="text-warn">
+        <p className="text-simulated">
           {product.missing?.sentence ?? "Falta a medida do produto."}
         </p>
       )}

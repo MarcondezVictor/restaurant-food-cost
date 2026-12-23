@@ -8,7 +8,7 @@ export type Back = { label: string } & (
 );
 
 const BACK =
-  "-ml-2 inline-flex min-h-tap min-w-0 items-center gap-2 rounded-control px-2 text-body font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg";
+  "-ml-2 inline-flex min-h-tap min-w-0 items-center gap-2 rounded-control px-2 text-body font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 export function BackHeader({ back, note }: { back: Back; note?: string }) {
   const content = (

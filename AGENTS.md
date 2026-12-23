@@ -94,7 +94,7 @@ docs/                   product.md, module-plan.md, adr/
 3. **Tap before typing.** Previous values prefilled, + and − for quantities, lists instead of free text.
 4. **Nothing gets lost.** No hard deletes, undo on every action, drafts saved automatically.
 5. **Errors say what to do**, in Portuguese, pointing to the place: "a soma deu R$ 12 a menos que o total; confira a 3ª linha". Never an error code.
-6. **Cheap phone, bad internet.** Every screen opens in up to 2 s on an entry-level Android on 3G. Buttons ≥ 44 px, text ≥ 16 px. Dark theme by default.
+6. **Cheap phone, bad internet.** Every screen opens in up to 2 s on an entry-level Android on 3G. Buttons ≥ 44 px, body text ≥ 16 px (captions and labels 13 to 14 px, never smaller). Light theme for now; the dark theme comes later, for phone and computer.
 7. **One task per screen.** No screen asks for two decisions at once.
 8. **Less work than the POS** (golden rule 3), measured per task.
 

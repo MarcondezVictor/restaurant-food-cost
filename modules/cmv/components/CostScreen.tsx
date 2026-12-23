@@ -50,7 +50,7 @@ import { Sum } from "./Sum.tsx";
 import { useEntries } from "./useEntries.ts";
 
 const CARD =
-  "flex flex-col gap-3 rounded-card border border-warn bg-surface p-4";
+  "flex flex-col gap-3 rounded-card border border-simulated bg-surface p-4";
 const ENTRIES_STEP = "lancamentos";
 const NO_LINE_STEP = /^(tinha|ficou)-([0-9a-f-]{36})$/;
 // Before "Ver todos".

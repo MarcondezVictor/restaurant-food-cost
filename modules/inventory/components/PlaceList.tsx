@@ -141,10 +141,12 @@ export function EntryLine({ entry: { item, answer, line } }: { entry: Entry }) {
     <>
       {answerText(answer, item)}
       {unknown && (
-        <span className="block text-warn">{unknownSize(unknown.name)}</span>
+        <span className="block text-simulated">
+          {unknownSize(unknown.name)}
+        </span>
       )}
       {isOutdated && (
-        <span className="block text-warn">
+        <span className="block text-simulated">
           A embalagem mudou depois. Toque para ver.
         </span>
       )}

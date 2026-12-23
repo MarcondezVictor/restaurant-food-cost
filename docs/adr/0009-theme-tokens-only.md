@@ -22,3 +22,4 @@ The design system has a closed set of tokens, and nothing else can be used:
 - Type sizes in `rem` follow the root font size, so a future "texto grande" setting scales every screen through one value.
 - Adding a token means changing `globals.css`, `tokens.ts` and the test together, in a PR to `components/ui/` with its own reason (AGENTS.md section 5).
 - There is no light theme. Adding one later means a second set of values for the same tokens, not new class names.
+- Update 2026-12-23 (#81): the tokens became the Pumpkin kit, a light theme with 21 colors and 7 type sizes (`docs/design.md`, "Brand"). The primary button is ink; the brand color marks the current tab and the focus, and colors links. The checks above are unchanged. The dark theme comes later as a second set of values for the same names.

@@ -85,9 +85,15 @@ async function expectClear(screen: string) {
       const holder = texts.currentNode.parentElement!;
       if (!texts.currentNode.textContent?.trim() || !holder.checkVisibility())
         continue;
+      // Captions 13 px, labels 14 px, the rest 16 px (AGENTS.md 9.6).
+      const sized = holder.closest(".text-caption, .text-label");
+      const least = !sized
+        ? 16
+        : sized.classList.contains("text-caption")
+          ? 13
+          : 14;
       const size = parseFloat(getComputedStyle(holder).fontSize);
-      if (size < (holder.closest(".text-caption") ? 14 : 16))
-        found.push(`${name(holder)} is ${size} px text`);
+      if (size < least) found.push(`${name(holder)} is ${size} px text`);
     }
     return found;
   });

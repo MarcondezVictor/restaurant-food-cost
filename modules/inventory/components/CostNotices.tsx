@@ -13,7 +13,7 @@ import type {
 import { changedPhrase, updatePhrase } from "../value.ts";
 
 const CARD =
-  "flex flex-col gap-3 rounded-card border border-warn bg-surface p-4";
+  "flex flex-col gap-3 rounded-card border border-simulated bg-surface p-4";
 
 export type CostProps = {
   dayOf: (date: string) => string;

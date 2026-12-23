@@ -92,7 +92,7 @@ export function Frame({
             {STEPS.map((one) => (
               <span
                 key={one}
-                className={`h-1 flex-1 rounded-full ${one <= step ? "bg-accent" : "bg-border"}`}
+                className={`h-1 flex-1 rounded-full ${one <= step ? "bg-brand" : "bg-border"}`}
               />
             ))}
           </div>
@@ -100,7 +100,7 @@ export function Frame({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-title font-semibold break-words outline-none"
+          className="font-serif text-section lining-nums break-words lg:text-page outline-none"
         >
           {title}
         </h1>

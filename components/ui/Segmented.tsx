@@ -25,7 +25,7 @@ export function Segmented({
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative inline-flex min-h-12.5 min-w-12 cursor-pointer items-center justify-center px-3 text-body text-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-control"
+            className="relative inline-flex min-h-12.5 min-w-12 cursor-pointer items-center justify-center px-3 text-body text-fg has-[:checked]:bg-fg has-[:checked]:font-semibold has-[:checked]:text-bg has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-brand"
           >
             <input
               type="radio"

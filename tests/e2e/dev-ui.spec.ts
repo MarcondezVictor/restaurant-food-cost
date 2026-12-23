@@ -11,7 +11,9 @@ async function layoutCheck(page: Page, textSize: string) {
   ).toBeVisible();
   await expect(page.getByText("Toques menores que 44 px: 0")).toBeVisible();
   await expect(
-    page.getByText("Textos menores que 16 px fora das legendas: 0"),
+    page.getByText(
+      "Textos menores que o mínimo (legenda 13 px, rótulo 14 px, resto 16 px): 0",
+    ),
   ).toBeVisible();
   await expect(page.getByText("sem rolagem para o lado.")).toBeVisible();
   await expectNoSideScroll(page, `dev-ui-${textSize}`);

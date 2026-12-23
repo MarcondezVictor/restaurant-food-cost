@@ -757,7 +757,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         )}
         {problem}
         {draft.answers.length > 0 && !count.cancelled && (
-          <div className="flex flex-col gap-3 rounded-card border border-warn bg-surface p-4">
+          <div className="flex flex-col gap-3 rounded-card border border-simulated bg-surface p-4">
             <p>
               Você contou {itemsCount(draft.answers.length)} neste celular que
               ainda não entrou nesta contagem.
@@ -938,7 +938,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         main={{ label: "Pronto", onClick: leavePlace }}
       >
         {place.archived && (
-          <p className="text-warn">
+          <p className="text-simulated">
             Este lugar saiu da lista. O que foi contado aqui continua nesta
             contagem: não conte de novo em outro lugar.
           </p>
