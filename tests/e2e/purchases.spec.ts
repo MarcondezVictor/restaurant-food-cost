@@ -83,6 +83,7 @@ const field = (label: string) => page.getByLabel(label, { exact: true });
 const undo = () => button("Desfazer").click();
 const invoices = () =>
   page.getByRole("list", { name: "Notas", exact: true }).getByRole("listitem");
+const lines = () => page.getByRole("table", { name: "Linhas da nota" });
 const has = (text: string) => expect(page.getByText(text)).toBeVisible();
 
 const asks = (title: string) =>
@@ -207,10 +208,9 @@ test("N-02. The same quantities as last time: 20 taps and 6 fields", async () =>
     .getByRole("link", { name: /^Atacado Exemplo/ })
     .click();
   await asks("Atacado Exemplo");
-  // Five lines and the total.
-  await expect(
-    page.getByRole("list", { name: "Linhas da nota" }).getByRole("listitem"),
-  ).toHaveCount(6);
+  // The names of the columns and five lines, each with its status.
+  await expect(lines().getByRole("row")).toHaveCount(6);
+  await expect(lines().getByText("Real", { exact: true })).toHaveCount(5);
   await expectNoSideScroll(page, "invoice");
 });
 
@@ -248,8 +248,14 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   // Each line has its part of the freight, and so has the price: 576.00 and
   // 594.29 for 720 eggs each.
   await invoices().filter({ hasText: "R$ 650,00" }).getByRole("link").click();
-  await expectMessage(page, "Com frete: R$ 594,29 · R$ 297,15 cada caixa");
-  await expectMessage(page, "Com frete: R$ 55,71");
+  const eggs = lines().getByRole("row", { name: /^Ovo, caixa/ });
+  await expect(eggs).toContainText("R$ 576,00");
+  await expect(eggs).toContainText("Com frete: R$ 594,29");
+  await expect(eggs).toContainText("R$ 0,83/un");
+  // Not an ingredient: it has its part, and no cost per kilo or unit.
+  const soap = lines().getByRole("row", { name: /^Detergente/ });
+  await expect(soap).toContainText("Com frete: R$ 55,71");
+  await expect(soap).toContainText("Falta");
   await expectMessage(
     page,
     "O frete foi dividido entre as linhas, pelo valor de cada uma.",
@@ -275,6 +281,9 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
     "A soma da nota não bate, então o frete ainda não entrou nos preços. Confira a nota.",
   );
   await expect(page.getByText(/^Com frete/)).toHaveCount(0);
+  await expect(lines().getByRole("row", { name: /^Ovo, caixa/ })).toContainText(
+    "Estimado",
+  );
   await page.goto(EGGS);
   await expectMessage(page, "R$ 0,80 por unidade");
   await expectMessage(
@@ -392,7 +401,7 @@ test("N-06. A price that jumped: asked, asked again after a change, and kept for
 
   await undo();
   await expectMessage(page, "Desfeito. A nota voltou como era.");
-  await expectMessage(page, "Para conferir");
+  await expect(page.getByText(/^Para conferir · /)).toBeVisible();
   await link("Conferir").click();
   await button("Está certo Farinha, saco").click();
   await button("Salvar nota").click();

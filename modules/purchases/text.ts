@@ -20,7 +20,8 @@ import {
   nounOf,
   oneOf,
 } from "../items/text.ts";
-import type { BaseUnit, LinkedItem } from "../items/types.ts";
+import type { BaseUnit, Input, LinkedItem } from "../items/types.ts";
+import { weakestStatus, type DataStatus } from "../../lib/data-status.ts";
 import { missingSize } from "../suppliers/rules.ts";
 import type { Product } from "../suppliers/types.ts";
 import { measureOne, minus, netTotal, ZERO } from "./rules.ts";
@@ -298,20 +299,51 @@ export function sharedPhrase(
   return `${capital(say(kinds, "the"))} ${areMany(kinds) ? "foram divididos" : "foi dividido"} entre as linhas, pelo valor de cada uma.`;
 }
 
-// "Com frete e impostos: R$ 604,80 · R$ 302,40 cada caixa", under a line.
-export function costLine(
-  line: Pick<SavedLine, "cost" | "quantity">,
-  invoice: Parameters<typeof extrasOf>[0],
-  product: InvoiceProduct | undefined,
+// The head of the column with the cost of each line, when the freight, the
+// taxes or the discount of the invoice were shared on them: "Com frete e
+// impostos". null: no line has a part.
+export function costColumn(
+  invoice: Parameters<typeof extrasOf>[0] & {
+    readonly lines: readonly Pick<SavedLine, "cost">[];
+  },
 ): string | null {
-  if (line.cost === null) return null;
-  const cost = read(line.cost);
-  const each =
-    product && line.quantity !== null
-      ? ` · ${pricePhrase(product, divide(cost, read(line.quantity)))}`
-      : "";
-  const kinds = extrasOf(invoice).map(({ kind }) => kind);
-  return `Com ${say(kinds, "name")}: ${formatMoney(cost)}${each}`;
+  if (invoice.lines.every(({ cost }) => cost === null)) return null;
+  return `Com ${say(
+    extrasOf(invoice).map(({ kind }) => kind),
+    "name",
+  )}`;
+}
+
+const PER: Record<BaseUnit, string> = { g: "kg", ml: "l", un: "un" };
+const fractionOf = (value: Input["value"]) =>
+  value === null ? null : typeof value === "object" ? value : toFraction(value);
+
+// What a kilo, a litre or a unit of the line cost, as recipes use it, with
+// its part of the freight and the rest when it has one: "R$ 36,00/kg". null:
+// nothing to divide by (the size of the package is not known, or it is not
+// an ingredient). Never the price of the package in its place.
+export function unitCost(
+  line: Pick<SavedLine, "cost" | "value" | "discount" | "base">,
+  product: Pick<InvoiceProduct, "baseUnit"> | undefined,
+): string | null {
+  const base = fractionOf(line.base.value);
+  if (!product || !base || compare(base, ZERO) <= 0) return null;
+  const paid = line.cost === null ? netTotal(line) : read(line.cost);
+  const { times } = LARGE[product.baseUnit];
+  return `${formatPrice(multiply(divide(paid, base), times))}/${PER[product.baseUnit]}`;
+}
+
+// How sure the cost of a line is: the weakest of its quantity in base units,
+// of the line being in doubt, and of the invoice adding up.
+export function lineStatus(
+  line: Pick<SavedLine, "base" | "inDoubt">,
+  addsUp: boolean,
+): DataStatus {
+  return weakestStatus([
+    line.base.value === null ? "missing" : line.base.status,
+    line.inDoubt ? "simulated" : "real",
+    addsUp ? "real" : "simulated",
+  ]);
 }
 
 // ---------------------------------------------------------------------------
