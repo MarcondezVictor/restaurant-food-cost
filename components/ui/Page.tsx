@@ -84,7 +84,7 @@ export function PageHeader({
 }
 
 // The cards of a page (NumberCard), side by side when there is room: two in
-// the room beside a list, three on a page of its own.
+// the room beside a list at 1280 px, three when there is more room.
 export function PageCards({
   label,
   children,
@@ -96,7 +96,10 @@ export function PageCards({
   return (
     <section
       aria-label={label}
-      className="grid gap-4 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]"
+      // One column that may shrink, so a big number does not widen the page.
+      // On the computer the numbers are section size (28 px), so two cards
+      // fit beside a list at 1280 px.
+      className="grid grid-cols-1 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] lg:[&_[data-number]]:text-section"
     >
       {children}
     </section>
