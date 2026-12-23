@@ -114,6 +114,32 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
     }
     await expectNoSideScroll(page, `r3-home-${person}`);
   }
+
+  // On the computer the chef has no side menu, so the company header and
+  // "Sair da conta" stay; the owner has them in the side menu only.
+  const visible = (page: Page, text: string) =>
+    page.getByText(text, { exact: true }).filter({ visible: true });
+  for (const [person, sideMenu] of [
+    ["chef", false],
+    ["dono", true],
+  ] as const) {
+    const { page } = phones[person];
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/empresa/${Z}`);
+    await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible({
+      visible: sideMenu,
+    });
+    await expect(header(page)).toBeVisible({ visible: !sideMenu });
+    await expect(visible(page, "Restaurante Z")).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Sair da conta" }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Sair da conta" }),
+    ).toBeVisible();
+    await expectNoSideScroll(page, `r3-home-${person}-computer`);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
 });
 
 test("R3-03. The admin may invite every role except owner", async () => {

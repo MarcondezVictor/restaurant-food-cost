@@ -50,7 +50,12 @@ export default async function CompanyLayout({
         signOut={signOut}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader companyName={membership.companyName} roleLabel={roleLabel} />
+        <AppHeader
+          companyName={membership.companyName}
+          roleLabel={roleLabel}
+          // Without tabs there is no side menu: the header stays.
+          phoneOnly={tabs.length > 0}
+        />
         <div className="flex flex-1 flex-col pb-(--tab-bar)">{children}</div>
         <TabBar tabs={tabs} />
       </div>
