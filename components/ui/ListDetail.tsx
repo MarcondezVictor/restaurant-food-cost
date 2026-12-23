@@ -1,8 +1,9 @@
 // List + detail on the computer (#85): from 1024 px the list is a column of
-// 360 px that scrolls on its own, with its title and its main action at the
-// top, and what was chosen in it opens beside it, on the same page. On the
-// phone they stay two pages: the list with its main action at the bottom, and
-// the detail with its way back.
+// 360 px, with its title and its main action at the top, and what was chosen
+// in it opens beside it, on the same page. The page scrolls as one (issue
+// 105): the list does not scroll on its own, and its title and action go up
+// with the page. On the phone they stay two pages: the list with its main action
+// at the bottom, and the detail with its way back.
 //
 // The page always has one <main>: with nothing chosen it is the list; with
 // something chosen it is the detail's own, and the list is a <nav>, shown only
@@ -10,7 +11,7 @@
 import { BottomBar } from "./BottomBar.tsx";
 
 const COLUMN =
-  "lg:sticky lg:top-0 lg:mx-0 lg:h-dvh lg:w-list lg:max-w-none lg:flex-none lg:overflow-y-auto lg:border-r lg:border-border lg:px-4";
+  "lg:mx-0 lg:w-list lg:max-w-none lg:flex-none lg:border-r lg:border-border lg:px-4";
 // The main action at the right of the title: as high as a row, not as wide
 // as the column.
 const ACTION =
