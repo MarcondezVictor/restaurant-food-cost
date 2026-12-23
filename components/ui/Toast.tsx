@@ -85,11 +85,11 @@ export function ToastView({
       role="status"
       aria-live="polite"
       data-toast={toast ? "" : undefined}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--above-bars)+var(--footer)+0.75rem)] z-20 px-gutter"
+      className="pointer-events-none fixed right-0 left-(--menu) bottom-[calc(var(--above-bars)+var(--footer)+0.75rem)] z-20 px-gutter"
     >
       {toast && (
         <div
-          className={`pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-card border bg-surface py-1 pl-4 pr-1 text-body text-fg ${TONES[toast.tone]}`}
+          className={`pointer-events-auto mx-auto flex max-w-md lg:mx-0 items-center gap-3 rounded-card border bg-surface py-1 pl-4 pr-1 text-body text-fg ${TONES[toast.tone]}`}
         >
           <p className="min-w-0 flex-1 py-2">{toast.message}</p>
           {toast.undo && (

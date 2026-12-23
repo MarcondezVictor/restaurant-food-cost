@@ -9,6 +9,11 @@ import {
   dismissToast,
   formatQuantity,
   fractionOf,
+  isMenuCollapsed,
+  MENU_COOKIE,
+  MENU_COOKIE_OPTIONS,
+  menuCookie,
+  menuValue,
   parseQuantity,
   quantityInputText,
   showToast,
@@ -202,4 +207,27 @@ test("/dev/ui shows in development and hides in production", () => {
   assert.equal(devUiVisible("production", "0"), false);
   assert.equal(devUiVisible("production", "true"), false);
   assert.equal(devUiVisible("production", "1"), true); // the demo only
+});
+
+// --- side menu --------------------------------------------------------------
+
+test("the side menu is open unless the cookie says it was collapsed", () => {
+  assert.equal(isMenuCollapsed(undefined), false);
+  assert.equal(isMenuCollapsed("open"), false);
+  assert.equal(isMenuCollapsed("anything"), false);
+  assert.equal(isMenuCollapsed("closed"), true);
+  // What the button writes is what the layout reads.
+  for (const collapsed of [true, false]) {
+    const [pair, ...attributes] = menuCookie(collapsed).split("; ");
+    const [name, value] = pair.split("=");
+    assert.equal(name, MENU_COOKIE);
+    assert.equal(isMenuCollapsed(value), collapsed);
+    assert.equal(value, menuValue(collapsed));
+    // The same options as the server action.
+    assert.deepEqual(attributes, [
+      `path=${MENU_COOKIE_OPTIONS.path}`,
+      `max-age=${MENU_COOKIE_OPTIONS.maxAge}`,
+      `samesite=${MENU_COOKIE_OPTIONS.sameSite}`,
+    ]);
+  }
 });

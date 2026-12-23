@@ -4,7 +4,7 @@ export default function CompanyLoading() {
   return (
     <main
       aria-busy="true"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-gutter pt-5 pb-6"
+      className="mx-auto flex w-full max-w-md flex-1 lg:mx-0 flex-col gap-4 px-gutter pt-5 pb-6"
     >
       <p className="sr-only" role="status">
         Carregando…

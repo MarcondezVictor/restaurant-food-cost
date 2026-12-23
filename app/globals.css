@@ -111,8 +111,24 @@
   scroll-padding-top: 4.5rem;
   scroll-padding-bottom: calc(var(--above-bars) + var(--footer) + 1rem);
 }
-:root:has([data-tab-bar]):not(:has([data-question])) {
-  --tab-bar: 4rem;
+@media (width < 64rem) {
+  :root:has([data-tab-bar]):not(:has([data-question])) {
+    --tab-bar: 4rem;
+  }
+}
+
+/* Width of the side menu on the computer (SideMenu.tsx); 0 on the phone, so
+   what is fixed to the window (the toast) starts after it. */
+:root {
+  --menu: 0rem;
+}
+@media (width >= 64rem) {
+  :root:has([data-side-menu]) {
+    --menu: var(--spacing-sidebar);
+  }
+  :root:has([data-side-menu][data-collapsed]) {
+    --menu: 4rem;
+  }
 }
 /* A BackHeader inside <main> is only a sample (/dev/ui). */
 :root:has([data-question]) [data-tab-bar],

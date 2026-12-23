@@ -224,3 +224,30 @@ export function devUiVisible(
 ): boolean {
   return nodeEnv !== "production" || showDevUi === "1";
 }
+
+// --- Side menu: collapsed or open, kept between visits ----------------------
+
+// The cookie that keeps the choice, read by the company layout so the first
+// paint already has the right width.
+export const MENU_COOKIE = "menu";
+
+export function isMenuCollapsed(value: string | undefined): boolean {
+  return value === "closed";
+}
+
+export function menuValue(collapsed: boolean): string {
+  return collapsed ? "closed" : "open";
+}
+
+// Written by the server action (before the page hydrates) and by the page
+// (after), with the same options.
+export const MENU_COOKIE_OPTIONS = {
+  path: "/",
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: "lax",
+} as const;
+
+export function menuCookie(collapsed: boolean): string {
+  const { path, maxAge, sameSite } = MENU_COOKIE_OPTIONS;
+  return `${MENU_COOKIE}=${menuValue(collapsed)}; path=${path}; max-age=${maxAge}; samesite=${sameSite}`;
+}

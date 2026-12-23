@@ -14,6 +14,17 @@ export type ModuleId =
 // Icons the tab bar knows how to draw (components/ui/TabBar.tsx).
 export type TabIcon = "home" | "purchases" | "stock" | "items" | "team";
 
+// Groups of the side menu on the computer (components/ui/SideMenu.tsx), in
+// the order they are drawn. Each holds the modules of one tab of the bar.
+export type MenuGroupId = "purchases" | "stock" | "menu" | "team";
+
+export const MENU_GROUPS: Record<MenuGroupId, { label: string }> = {
+  purchases: { label: "Compras" },
+  stock: { label: "Estoque" },
+  menu: { label: "Cardápio" },
+  team: { label: "Equipe" },
+};
+
 export type ModuleEntry = {
   id: ModuleId;
   // What the screen of the module does, as its title.
@@ -24,6 +35,9 @@ export type ModuleEntry = {
   roles: readonly MemberRole[];
   // Its tab in the bottom bar. null: it opens from inside another one.
   tab: { label: string; icon: TabIcon } | null;
+  // Its line in the side menu: the group and the name there. null: it opens
+  // from inside another one, like the tab.
+  menu: { group: MenuGroupId; label: string } | null;
 };
 
 // Only modules that exist. No placeholders for future ones.
@@ -34,6 +48,7 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "compras",
     roles: ["owner", "admin"],
     tab: { label: "Compras", icon: "purchases" },
+    menu: { group: "purchases", label: "Notas" },
   },
   {
     id: "suppliers.list",
@@ -41,6 +56,7 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "compras/fornecedores",
     roles: ["owner", "admin"],
     tab: null,
+    menu: { group: "purchases", label: "Fornecedores" },
   },
   {
     id: "inventory.counts",
@@ -48,6 +64,7 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "estoque",
     roles: ["owner", "admin"],
     tab: { label: "Estoque", icon: "stock" },
+    menu: { group: "stock", label: "Contagens" },
   },
   {
     id: "cmv.period",
@@ -55,6 +72,8 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "custo",
     roles: ["owner", "admin"],
     tab: null,
+    // Opens from a closed count (/custo/[countId]); /custo has no page.
+    menu: null,
   },
   {
     id: "items.list",
@@ -62,6 +81,7 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "insumos",
     roles: ["owner", "admin"],
     tab: { label: "Insumos", icon: "items" },
+    menu: { group: "menu", label: "Insumos" },
   },
   {
     id: "core.invites",
@@ -69,6 +89,7 @@ export const MODULES: readonly ModuleEntry[] = [
     path: "convites",
     roles: ["owner", "admin"],
     tab: { label: "Equipe", icon: "team" },
+    menu: { group: "team", label: "Convites" },
   },
 ];
 
@@ -123,9 +144,40 @@ export function tabsFor(role: MemberRole, companyId: string): Tab[] {
   return tabs.length >= 2 ? tabs : [];
 }
 
-// The current tab: the longest tab path that starts the current path, so
-// /empresa/x/convites marks "Equipe", not "Início".
-export function currentTab(tabs: readonly Tab[], pathname: string): Tab | null {
+export type MenuGroup = {
+  id: MenuGroupId;
+  label: string;
+  links: { label: string; href: string }[];
+};
+
+// The side menu for a role: the same modules as the tab bar, by group. The
+// first link of each group is the tab of that group, so the two frames lead
+// to the same screens. Shown only when the tab bar is (2 tabs or more).
+export function menuFor(role: MemberRole, companyId: string): MenuGroup[] {
+  if (tabsFor(role, companyId).length === 0) return [];
+  const modules = modulesFor(role);
+  return (Object.keys(MENU_GROUPS) as MenuGroupId[]).flatMap((id) => {
+    const links = modules
+      .filter((entry) => entry.menu?.group === id)
+      // The one with a tab first.
+      .sort((a, b) => Number(Boolean(b.tab)) - Number(Boolean(a.tab)))
+      .flatMap((entry) =>
+        entry.menu
+          ? [{ label: entry.menu.label, href: moduleHref(entry, companyId) }]
+          : [],
+      );
+    return links.length > 0
+      ? [{ id, label: MENU_GROUPS[id].label, links }]
+      : [];
+  });
+}
+
+// The current tab (or menu link): the longest path that starts the current
+// path, so /empresa/x/convites marks "Equipe", not "Início".
+export function currentTab<T extends { href: string }>(
+  tabs: readonly T[],
+  pathname: string,
+): T | null {
   const matches = tabs.filter(
     (tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`),
   );

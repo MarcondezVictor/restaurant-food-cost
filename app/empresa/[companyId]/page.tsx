@@ -58,7 +58,7 @@ export default async function CompanyHome({
       {memberships.length > 1 && (
         <TextLink href="/">Trocar de empresa</TextLink>
       )}
-      <SignOutButton />
+      <SignOutButton phoneOnly />
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 # Design system and layout plan
 
-Status: the brand is in (#81, milestone "D1 · Design system and brand"); the desktop frame (#85) and the motion work come next, in the order at the end. ADR 0009 (theme tokens only) still holds.
+Status: the brand is in (#81, milestone "D1 · Design system and brand"), and the side menu of the desktop frame (#85, part A). List + detail (#85, part B) and the motion work come next, in the order at the end. ADR 0009 (theme tokens only) still holds.
 
 ## Why the app looks generic today
 
@@ -79,6 +79,8 @@ The same tabs (five at most, `tabsFor`) in two frames, so no screen is built twi
 
 - **Phone (default):** company header, one column, tab bar at the bottom. Home starts with the week's number and its status badge, then "Fazer agora".
 - **Desktop (`lg:`, 1024 px and up), first (#85):** a side menu of 264 px (`sidebar`; collapses to 64 px) with the logo on top and groups that open and close; list screens become a list column of 360 px (`list`) + detail. Content has a 40 px margin (`gutter`) and is at most 1200 px wide (`max-w-content`). Tables only here; on the phone the same data is a list with the number on the right.
+  - Side menu (`components/ui/SideMenu.tsx`): the groups come from `menuFor`, built from the same registry as `tabsFor` (`lib/modules/access.ts`); each module says its group and its name there. A screen that only opens from inside another one (the food cost of a count) has no line, as it has no tab. Groups are `<details>`; the collapse button is a form, so both work before the page hydrates. The choice is a cookie (`menu`) the layout reads, so the first paint has the right width. The company header, the tab bar and the "Sair da conta" of the home are phone only.
+  - Until a screen gets its own desktop layout, its one column sits at the left of the content, 40 px from the menu.
 - Below 1024 px the phone layout stays as it is until it gets its own design.
 
 ## Order
