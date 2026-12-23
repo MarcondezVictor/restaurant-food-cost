@@ -92,10 +92,15 @@
   background: var(--color-brand-100);
 }
 
-/* What has the keyboard focus, when a component sets no outline of its own. */
-:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
+/* What has the keyboard focus, when a component sets no outline of its own.
+   In the base layer, so a component's own class wins: a title that takes the
+   focus for screen readers (Frame.tsx) and a row that draws its ring on the
+   whole row (Rows.tsx) say outline-none. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
 }
 
 /* Where the bars are (#57). An inner screen draws its own header in place of
