@@ -34,17 +34,19 @@ export function PurchaseScreen({
   purchase,
   supplierName,
   products,
+  list,
 }: {
   companyId: string;
   purchase: SavedPurchase;
   supplierName: string;
   products: InvoiceProduct[];
+  // The list it was opened from, on the same page: the way back.
+  list: string;
 }) {
   const router = useRouter();
   const { cancel, restore } = useCancelPurchase(companyId);
   const { draft, cancelled, state } = purchase;
-  const list = `/empresa/${companyId}/compras`;
-  const edit = `${list}/lancar/${purchase.supplierId}/${draft.id}`;
+  const edit = `/empresa/${companyId}/compras/lancar/${purchase.supplierId}/${draft.id}`;
   const isOpen = state === "to_check" && !cancelled;
   const difference = differencePhrase(
     minus(sumOf(draft), toFraction(draft.total!)!),

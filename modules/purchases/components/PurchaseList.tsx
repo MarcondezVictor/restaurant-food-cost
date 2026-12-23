@@ -8,6 +8,8 @@ import { ToCheck } from "./ToCheck.tsx";
 export function PurchaseList({
   path,
   listPath,
+  query = "",
+  current,
   purchases,
   today,
   page,
@@ -18,6 +20,10 @@ export function PurchaseList({
   path: string;
   // Of this list, where the page goes after "pagina=".
   listPath: string;
+  // After the address of an invoice, so the list beside it stays the same.
+  query?: string;
+  // The invoice open beside the list.
+  current?: string;
   purchases: ListedPurchase[];
   today: string;
   page: number;
@@ -33,7 +39,8 @@ export function PurchaseList({
           {purchases.map((one) => (
             <Row
               key={one.id}
-              href={`${path}/nota/${one.id}`}
+              href={`${path}/nota/${one.id}${query}`}
+              current={one.id === current}
               end={one.state === "to_check" && <ToCheck />}
             >
               <RowTitle

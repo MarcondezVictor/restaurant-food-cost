@@ -1,5 +1,7 @@
 // Compact rows in one card: the whole row opens what it says. `end` sits at
-// the right, before the arrow; a link there works on its own.
+// the right, before the arrow; a link there works on its own. `current`: the
+// row whose detail is open beside the list (ListDetail.tsx), marked as the
+// side menu marks its screen.
 import Link from "next/link";
 
 export function Rows({
@@ -26,16 +28,24 @@ const TARGET =
 
 export function Row({
   end,
+  current = false,
   children,
   ...target
 }: {
   end?: React.ReactNode;
+  current?: boolean;
   children: React.ReactNode;
 } & ({ href: string } | { onClick: () => void })) {
   return (
-    <li className="relative flex min-h-14 items-center gap-3 px-4 py-1.5">
+    <li
+      className={`relative flex min-h-14 items-center gap-3 px-4 py-1.5 ${current ? "bg-brand-50 shadow-[inset_3px_0_0_var(--color-brand)]" : ""}`}
+    >
       {"href" in target ? (
-        <Link href={target.href} className={TARGET}>
+        <Link
+          href={target.href}
+          aria-current={current ? "page" : undefined}
+          className={TARGET}
+        >
           {children}
         </Link>
       ) : (

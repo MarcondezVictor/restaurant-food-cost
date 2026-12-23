@@ -8,7 +8,8 @@
 --   loss nobody knows, and portions cut from a piece. One
 --   supplier with three products, one of them by weight with no weight, and
 --   another one archived. One invoice for checking, with a price in doubt,
---   freight and something that is not an item, and one cancelled.
+--   freight and something that is not an item, and one cancelled. One closed
+--   count, with the lettuce in it.
 --
 -- Running it twice changes nothing.
 do $$
@@ -139,5 +140,22 @@ begin
      'e2e00000-0000-4000-8000-000000000741', 'e2e00000-0000-4000-8000-000000000721', 3,
      null, 'Produto de limpeza e descartáveis para a cozinha', null, 54, false)
   on conflict (id) do nothing;
+
+  -- A closed count takes no new line, so all of it goes in only once.
+  if not exists (
+    select 1 from public.stock_counts
+    where id = 'e2e00000-0000-4000-8000-000000000771'
+  ) then
+    insert into public.stock_counts (id, company_id, count_date)
+    values ('e2e00000-0000-4000-8000-000000000771', company, '2026-12-14');
+    insert into public.stock_count_lines (id, company_id, count_id, item_id)
+    values ('e2e00000-0000-4000-8000-000000000772', company,
+      'e2e00000-0000-4000-8000-000000000771', 'e2e00000-0000-4000-8000-000000000703');
+    insert into public.stock_count_amounts (company_id, line_id, item_id, quantity)
+    values (company, 'e2e00000-0000-4000-8000-000000000772',
+      'e2e00000-0000-4000-8000-000000000703', 500);
+    update public.stock_counts set finished_at = now()
+    where id = 'e2e00000-0000-4000-8000-000000000771';
+  end if;
 end;
 $$;

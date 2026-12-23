@@ -37,6 +37,9 @@ const ENTER = `${PURCHASES}/lancar/e2e00000-0000-4000-8000-000000000721`;
 const EDIT = `${ENTER}/${INVOICE}`;
 const LINE = "e2e00000-0000-4000-8000-000000000751";
 
+const STOCK = `/empresa/${T}/estoque`;
+const COUNT = "e2e00000-0000-4000-8000-000000000771";
+
 const COMMON = { width: 390, height: 844 };
 const SMALL = { width: 360, height: 640 };
 // What is left of the small phone while a number is typed.
@@ -143,6 +146,7 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${PURCHASES}/canceladas`, null, true],
     [`${PURCHASES}/lancar`, "Cadastrar fornecedor novo", false],
     [`${PURCHASES}/nota/${INVOICE}`, "Conferir", true],
+    [`${PURCHASES}/nota/${INVOICE}?pagina=2`, "Conferir", true],
     [`${ENTER}/nova`, "Continuar", false],
     [EDIT, "Conferir", false],
     [`${EDIT}?passo=linha-${LINE}`, "Pronto", false],
@@ -152,6 +156,8 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${EDIT}?passo=conferir`, "Salvar para conferir", false],
     [`${EDIT}/colocar`, "Cadastrar insumo novo", false],
     [`${EDIT}/insumo-novo`, "Continuar", false],
+    [STOCK, "Contar estoque", true],
+    [`${STOCK}/${COUNT}`, null, true],
   ];
   for (const size of [COMMON, SMALL]) {
     await page.setViewportSize(size);
@@ -321,4 +327,69 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
       .getByRole("link", { name: "Cadastrar insumo", exact: true })
       .or(button("Cadastrar insumo")),
   ).toBeInViewport({ ratio: 1 });
+});
+
+test("L-06. On the computer Notas and Contagens keep the list beside what was chosen in it", async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const supplier = /^Distribuidora de Alimentos Exemplo/;
+
+  // Nothing chosen: the list is the page, with its main action at the top,
+  // and room beside it says what goes there.
+  await page.goto(PURCHASES);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Compras" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Escolha uma nota na lista para ver aqui."),
+  ).toBeVisible();
+  const enter = page.getByRole("link", { name: "Lançar nota", exact: true });
+  await expect(enter).toHaveCount(1);
+  expect((await enter.boundingBox())!.y).toBeLessThan(100);
+  await expectClear("computer invoices");
+
+  // A click opens the invoice beside the list, marked in it; the list stays.
+  await page.getByRole("main").getByRole("link", { name: supplier }).click();
+  await expect(page).toHaveURL(new RegExp(`${PURCHASES}/nota/${INVOICE}$`));
+  const invoices = page.getByRole("navigation", { name: "Compras" });
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Distribuidora de Alimentos Exemplo",
+    }),
+  ).toBeVisible();
+  await expect(invoices.getByRole("link", { name: supplier })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(enter).toHaveCount(1);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Conferir", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  await expectClear("computer invoice");
+
+  // The same for the counts.
+  await page.goto(STOCK);
+  await expect(
+    page.getByRole("link", { name: "Contar estoque", exact: true }),
+  ).toHaveCount(1);
+  await page
+    .getByRole("list", { name: "Contagens" })
+    .getByRole("link", { name: /^14\/12/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${STOCK}/${COUNT}$`));
+  const counts = page.getByRole("navigation", { name: "Estoque" });
+  await expect(counts.getByRole("link", { name: /^14\/12/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expectClear("computer count");
+
+  // On the phone the invoice is its own page again, with its way back.
+  await page.setViewportSize(COMMON);
+  await page.goto(`${PURCHASES}/nota/${INVOICE}`);
+  await expect(invoices).toBeHidden();
+  await expect(
+    header(page).getByRole("link", { name: "Compras" }),
+  ).toBeVisible();
 });
