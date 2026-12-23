@@ -68,7 +68,7 @@ async function expectClear(screen: string) {
     for (const target of document.querySelectorAll<HTMLElement>(
       "button, a[href], label:has(> input), input:not([type=radio], [type=checkbox], [type=hidden])",
     )) {
-      if (!target.checkVisibility()) continue;
+      if (!target.checkVisibility({ visibilityProperty: true })) continue;
       target.scrollIntoView({ block: "nearest" });
       const box = target.getBoundingClientRect();
       if (box.height < 44)
@@ -86,7 +86,10 @@ async function expectClear(screen: string) {
     );
     while (texts.nextNode()) {
       const holder = texts.currentNode.parentElement!;
-      if (!texts.currentNode.textContent?.trim() || !holder.checkVisibility())
+      if (
+        !texts.currentNode.textContent?.trim() ||
+        !holder.checkVisibility({ visibilityProperty: true })
+      )
         continue;
       // Captions 13 px, labels 14 px, the rest 16 px (AGENTS.md 9.6).
       const sized = holder.closest(".text-caption, .text-label");
@@ -280,17 +283,34 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   await expect(link("Insumos")).not.toHaveAttribute("aria-current");
 
   // A group closes and opens from the keyboard.
-  const purchases = menu.getByText("Compras", { exact: true });
+  const purchases = menu.getByRole("button", { name: "Compras", exact: true });
   await purchases.focus();
   await page.keyboard.press("Enter");
+  await expect(purchases).toHaveAttribute("aria-expanded", "false");
   await expect(link("Notas")).toBeHidden();
   await page.keyboard.press("Enter");
+  await expect(purchases).toHaveAttribute("aria-expanded", "true");
   await expect(link("Notas")).toBeVisible();
 
   // Collapsed from the keyboard: icons only, with their names, and it stays
-  // so after a reload.
+  // so after a reload. The width moves; the icons stay where they were.
+  const iconAt = async (name: string) =>
+    (await menu
+      .getByRole("button", { name, exact: true })
+      .or(link(name))
+      .locator("svg")
+      .first()
+      .boundingBox())!;
+  const before = await iconAt("Estoque");
+  expect(
+    await menu.evaluate(
+      (element) => getComputedStyle(element.parentElement!).transitionProperty,
+    ),
+  ).toContain("width");
   await page.getByRole("button", { name: "Recolher menu" }).focus();
   await page.keyboard.press("Enter");
+  await expect(link("Estoque")).toBeVisible();
+  await expect.poll(async () => (await iconAt("Estoque")).x).toBe(before.x);
   await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
   await expect(
     page.getByText("Restaurante T", { exact: true }).filter({ visible: true }),
@@ -301,6 +321,15 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   await page.reload();
   await expect(page.getByRole("button", { name: "Abrir menu" })).toBeVisible();
   await expectClear("computer collapsed");
+
+  // With reduced motion it only changes.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await menu.evaluate(
+      (element) => getComputedStyle(element.parentElement!).transitionProperty,
+    ),
+  ).toBe("none");
+  await page.emulateMedia({ reducedMotion: null });
 
   // Before the page's scripts load, the button still works (a form).
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
