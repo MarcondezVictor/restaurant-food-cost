@@ -5,10 +5,12 @@ import { AppHeader } from "../AppHeader.tsx";
 import { Button, ButtonLink } from "../Button.tsx";
 import { BackHeader } from "../BackHeader.tsx";
 import { ChoiceList } from "../ChoiceList.tsx";
+import { DataTable, type Column, type TableRow } from "../DataTable.tsx";
 import { Field } from "../Field.tsx";
 import { InfoHint } from "../InfoHint.tsx";
 import { Row, RowAnswer, Rows, RowTitle } from "../Rows.tsx";
 import { NumberCard } from "../NumberCard.tsx";
+import { PageCards, PageHeader } from "../Page.tsx";
 import { DATA_STATUSES } from "../rules.ts";
 import { StatusBadge } from "../StatusBadge.tsx";
 import { Stepper } from "../Stepper.tsx";
@@ -29,17 +31,79 @@ const ROLES = [
   { value: "chef", label: "Chef" },
 ];
 
+const STOCK_COLUMNS = [
+  { key: "item", label: "Insumo" },
+  { key: "place", label: "Lugar" },
+  { key: "counted", label: "Contado", numeric: true },
+  { key: "cost", label: "Custo médio", numeric: true },
+  { key: "value", label: "Valor", numeric: true },
+] as const satisfies readonly Column<string>[];
+
+type StockKey = (typeof STOCK_COLUMNS)[number]["key"];
+
+const STOCK_ROWS: TableRow<StockKey>[] = [
+  {
+    id: "picanha",
+    status: "real",
+    cells: {
+      item: "Picanha",
+      place: "Câmara fria",
+      counted: "14,2 kg",
+      cost: "R$ 89,90/kg",
+      value: "R$ 1.276,58",
+    },
+  },
+  {
+    id: "limao",
+    status: "informed",
+    cells: {
+      item: "Limão",
+      place: "Bar, Cozinha",
+      counted: "5 kg",
+      cost: "R$ 6,00/kg",
+      value: "R$ 30,00",
+    },
+  },
+  {
+    id: "bacon",
+    status: "simulated",
+    cells: {
+      item: "Bacon em cubos",
+      place: "Câmara fria",
+      counted: "2,5 kg",
+      cost: "R$ 35,00/kg",
+      value: "R$ 87,50",
+    },
+  },
+  {
+    id: "creme",
+    status: "missing",
+    cells: {
+      item: "Creme de leite",
+      place: "Estoque seco",
+      counted: "12 caixas",
+      cost: "sem preço",
+      value: "sem valor",
+    },
+  },
+];
+
+// Wide: it uses the room of the computer. The others keep the phone column.
 function Section({
   number,
   title,
+  wide = false,
   children,
 }: {
   number: number;
   title: string;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-6">
+    <section
+      className={`flex flex-col gap-4 border-t border-border pt-6 ${wide ? "" : "lg:max-w-md"}`}
+    >
       <h2 className="text-subtitle font-semibold">
         {number}. {title}
       </h2>
@@ -66,7 +130,7 @@ function State({
 export function Gallery({ textSize }: { textSize?: string }) {
   return (
     <ToastProvider>
-      <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-gutter pt-8 pb-40">
+      <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-gutter pt-8 pb-40 lg:max-w-content">
         <header className="flex flex-col gap-2">
           <h1 className="font-serif text-section lining-nums lg:text-page">
             Peças da tela
@@ -270,7 +334,62 @@ export function Gallery({ textSize }: { textSize?: string }) {
           <NumberDemo />
         </Section>
 
-        <Section number={13} title="Barra de abas">
+        <Section number={13} title="Página do computador" wide>
+          <p className="text-body text-muted">
+            Do computador para cima (1024 px), o título, as ações no alto e a
+            tabela. No celular, a mesma página vira coluna e a tabela vira
+            lista.
+          </p>
+          <PageHeader
+            tag="Fechada · seg 14/12"
+            title="Câmara fria"
+            meaning="Falta o preço de 1 insumo para dar o valor do estoque desta contagem."
+            actions={
+              <>
+                <ButtonLink href="/dev/ui" variant="secondary">
+                  Imprimir lista
+                </ButtonLink>
+                <ButtonLink href="/dev/ui">Ver custo da comida</ButtonLink>
+              </>
+            }
+          />
+          <PageCards label="Números da contagem">
+            <NumberCard
+              label="Valor do estoque"
+              status="missing"
+              value={null}
+              meaning="Falta o preço do creme de leite para somar o que estava guardado."
+            />
+            <NumberCard
+              label="Insumos contados"
+              status="real"
+              value="4 de 4"
+              meaning="Todos os insumos da lista foram contados."
+            />
+          </PageCards>
+          <State name="tabela, com cada selo">
+            <DataTable
+              label="Insumos da contagem"
+              meaning="Quanto havia de cada insumo e quanto vale, pelo custo médio."
+              columns={STOCK_COLUMNS}
+              main="value"
+              rows={STOCK_ROWS}
+              empty="Nenhum insumo contado."
+            />
+          </State>
+          <State name="tabela vazia">
+            <DataTable
+              label="Insumos sem contagem"
+              meaning="Quanto havia de cada insumo e quanto vale, pelo custo médio."
+              columns={STOCK_COLUMNS}
+              main="value"
+              rows={[]}
+              empty="Nenhum insumo contado."
+            />
+          </State>
+        </Section>
+
+        <Section number={14} title="Barra de abas">
           <p className="text-body text-muted">
             Fica fixa no pé da tela, com até 5 abas. Aqui, Início é a aba atual.
             Com menos de 2 abas, a barra não aparece.

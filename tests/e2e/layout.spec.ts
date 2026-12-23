@@ -396,6 +396,20 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   ).toBeInViewport({ ratio: 1 });
   await expectClear("computer invoice");
 
+  // One scroll (issue 105): over the list, the wheel moves the whole page, and
+  // the list's title and main action go up with it.
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const before = (await enter.boundingBox())!.y;
+  const box = (await invoices.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, 300);
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  expect((await enter.boundingBox())!.y).toBeLessThan(before);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // The same for the counts.
   await page.goto(STOCK);
   await expect(
