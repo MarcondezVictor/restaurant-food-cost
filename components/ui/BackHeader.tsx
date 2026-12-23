@@ -1,6 +1,7 @@
 // Top of every inner screen, in place of the company header (globals.css
 // hides that one): the way back at the left, always in the same spot, and one
-// short note at the right ("3 de 6").
+// short note at the right ("3 de 6"). `phoneOnly`: on the computer the way
+// back is already beside the page (the list of ListDetail.tsx).
 import Link from "next/link";
 
 export type Back = { label: string } & (
@@ -10,7 +11,15 @@ export type Back = { label: string } & (
 const BACK =
   "-ml-2 inline-flex min-h-tap min-w-0 items-center gap-2 rounded-control px-2 text-body font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
-export function BackHeader({ back, note }: { back: Back; note?: string }) {
+export function BackHeader({
+  back,
+  note,
+  phoneOnly = false,
+}: {
+  back: Back;
+  note?: string;
+  phoneOnly?: boolean;
+}) {
   const content = (
     <>
       <svg
@@ -34,7 +43,7 @@ export function BackHeader({ back, note }: { back: Back; note?: string }) {
   return (
     <header
       data-back
-      className="sticky top-0 z-10 border-b border-border bg-bg"
+      className={`sticky top-0 z-10 border-b border-border bg-bg ${phoneOnly ? "lg:hidden" : ""}`}
     >
       <div className="mx-auto flex min-h-14 w-full max-w-md lg:mx-0 items-center justify-between gap-3 px-gutter">
         {"href" in back ? (

@@ -1,0 +1,104 @@
+// The page of a screen that has its own layout on the computer (issue 105):
+// a short tag ("Aberta · seg 21/12"), the title, one sentence that says what
+// the numbers mean, and the actions at the top right; then cards for the
+// numbers that matter and a table for the lines (DataTable.tsx). The content
+// goes up to 1200 px.
+//
+// One markup for both sizes, so nothing is sent twice over 3G: below 1024 px
+// it is the phone column, with the way back at the top and the actions at the
+// bottom; from 1024 px the way back hides (the list is beside it,
+// ListDetail.tsx) and the actions move to the top right.
+import { BackHeader, type Back } from "./BackHeader.tsx";
+import { BottomBar } from "./BottomBar.tsx";
+
+export function Page({
+  tag,
+  title,
+  meaning,
+  actions,
+  back,
+  children,
+}: {
+  tag?: string;
+  title: string;
+  // One sentence: what the numbers of this page mean.
+  meaning: string;
+  // Buttons or ButtonLinks, the main one first.
+  actions?: React.ReactNode;
+  // On the phone only.
+  back?: Back;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      {back && <BackHeader back={back} phoneOnly />}
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-gutter pt-5 pb-6 lg:mx-0 lg:max-w-content lg:gap-6 lg:pt-6">
+        <PageHeader
+          tag={tag}
+          title={title}
+          meaning={meaning}
+          actions={actions}
+        />
+        {children}
+        {actions && <BottomBar phoneOnly>{actions}</BottomBar>}
+      </main>
+    </>
+  );
+}
+
+// The top of a Page. On its own only in /dev/ui, where the gallery is the
+// <main>. Its actions show only on the computer: Page puts them at the
+// bottom on the phone.
+export function PageHeader({
+  tag,
+  title,
+  meaning,
+  actions,
+}: {
+  tag?: string;
+  title: string;
+  meaning: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <header className="flex items-start justify-between gap-6">
+      <div className="flex min-w-0 flex-col gap-2">
+        {tag && (
+          <p className="self-start rounded-full bg-sidebar px-2.5 py-0.5 text-caption font-semibold text-fg">
+            {tag}
+          </p>
+        )}
+        <h1 className="font-serif text-section lining-nums break-words lg:text-page">
+          {title}
+        </h1>
+        <p className="text-body break-words">{meaning}</p>
+      </div>
+      {actions && (
+        // As high as a row, as wide as its words.
+        <div className="hidden shrink-0 gap-2.5 lg:flex [&>*]:min-h-tap [&>*]:w-auto">
+          {actions}
+        </div>
+      )}
+    </header>
+  );
+}
+
+// The cards of a page (NumberCard), side by side when there is room: two in
+// the room beside a list, three on a page of its own.
+export function PageCards({
+  label,
+  children,
+}: {
+  // What the numbers are, read by screen readers.
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className="grid gap-4 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]"
+    >
+      {children}
+    </section>
+  );
+}

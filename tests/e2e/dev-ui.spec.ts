@@ -56,3 +56,45 @@ test("UI-03. A double tap sends one request, on a button and on a form", async (
   await expect(counters.nth(1)).toHaveText("Pedidos enviados: 1");
   note("two clicks in the same tick: 1 request on each button");
 });
+
+test("UI-04. The table of a page is a table on the computer and a list on the phone, from one markup", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/dev/ui");
+  const table = page.getByRole("table", { name: "Insumos da contagem" });
+  const header = (name: string) =>
+    table.getByRole("columnheader", { name, exact: true });
+
+  // Computer: the column names show, each row has its status, and the
+  // numbers line up at the right of the name.
+  await expect(header("Valor")).toBeVisible();
+  await expect(header("Dado")).toBeVisible();
+  const bacon = table.getByRole("row", { name: /^Bacon em cubos/ });
+  await expect(bacon.getByText("Estimado", { exact: true })).toBeVisible();
+  await expect(bacon.getByText("Contado:")).toBeHidden();
+  const name = (await bacon.getByText("Bacon em cubos").boundingBox())!;
+  const value = (await bacon.getByText("R$ 87,50").boundingBox())!;
+  expect(Math.abs(value.y - name.y)).toBeLessThan(4);
+  // The page actions sit at the top right, as wide as their words.
+  const action = page.getByRole("link", { name: "Ver custo da comida" });
+  await expect(action).toBeVisible();
+  expect((await action.boundingBox())!.width).toBeLessThan(300);
+  // An empty table says so in place of the rows.
+  await expect(page.getByText("Nenhum insumo contado.")).toBeVisible();
+  note("1280 px: table with column names, status per row");
+
+  // Phone: the same rows, now a list: each other column is a line under the
+  // name, and the column names are left to screen readers.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bacon.getByText("Contado:")).toBeVisible();
+  await expect(bacon.getByText("Estimado", { exact: true })).toBeVisible();
+  const phoneName = (await bacon.getByText("Bacon em cubos").boundingBox())!;
+  const phoneValue = (await bacon.getByText("R$ 87,50").boundingBox())!;
+  expect(phoneValue.x).toBeGreaterThan(phoneName.x);
+  expect(Math.abs(phoneValue.y - phoneName.y)).toBeLessThan(4);
+  await expect(action).toBeHidden();
+  await expect(page.getByText("sem rolagem para o lado.")).toBeVisible();
+  await expectNoSideScroll(page, "dev-ui-table-phone");
+  note("390 px: the same rows as a list, number at the right");
+});
