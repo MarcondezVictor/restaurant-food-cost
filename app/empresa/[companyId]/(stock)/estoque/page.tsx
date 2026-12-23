@@ -1,16 +1,9 @@
-import { BottomBar } from "@/components/ui/BottomBar";
-import { ButtonLink } from "@/components/ui/Button";
-import { Row, Rows, RowTitle } from "@/components/ui/Rows";
-import { Screen } from "@/components/ui/Screen";
-import { TextLink } from "@/components/ui/TextLink";
 import { WrongRolePage } from "@/lib/modules/AccessPages";
 import { requireModule } from "@/lib/modules/guard";
-import { OUTFLOWS } from "@/modules/cmv/text";
-import { CountList } from "@/modules/inventory/components/CountList";
-import { OpenCount } from "@/modules/inventory/components/OpenCount";
+import { OutflowsRow } from "@/modules/cmv/components/OutflowsRow";
+import { Counts } from "@/modules/inventory/components/Counts";
 import { getCounts, getOpenCount } from "@/modules/inventory/queries";
 import { readPage } from "@/modules/purchases/components/PurchaseList";
-import { dayOf } from "@/modules/purchases/rules";
 
 export default async function StockPage({
   params,
@@ -28,39 +21,15 @@ export default async function StockPage({
     getCounts(companyId, { page }),
     getOpenCount(companyId),
   ]);
-  const path = `/empresa/${companyId}/estoque`;
-  const today = dayOf(new Date());
 
   return (
-    <Screen title="Estoque">
-      {open && <OpenCount companyId={companyId} count={open} today={today} />}
-      <CountList
-        path={path}
-        listPath={`${path}?`}
-        counts={counts}
-        today={today}
-        page={page}
-        more={more}
-        empty={
-          open
-            ? "Nenhuma contagem terminada ainda."
-            : "Nenhuma contagem ainda. Duas contagens e as compras entre elas mostram o custo da comida."
-        }
-      />
-      <Rows label="Sem ser vendido">
-        <Row href={`/empresa/${companyId}/custo/lancamentos`}>
-          <RowTitle
-            title={OUTFLOWS}
-            line="O que saiu do estoque e não foi vendido."
-          />
-        </Row>
-      </Rows>
-      <TextLink href={`${path}/canceladas`}>Ver canceladas</TextLink>
-      <BottomBar>
-        <ButtonLink href={open ? `${path}/${open.id}` : `${path}/contar`}>
-          {open ? "Continuar contagem" : "Contar estoque"}
-        </ButtonLink>
-      </BottomBar>
-    </Screen>
+    <Counts
+      companyId={companyId}
+      page={page}
+      counts={counts}
+      more={more}
+      open={open}
+      outflows={<OutflowsRow companyId={companyId} />}
+    />
   );
 }

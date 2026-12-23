@@ -8,6 +8,8 @@ import type { ListedCount } from "../types.ts";
 export function CountList({
   path,
   listPath,
+  query = "",
+  current,
   counts,
   today,
   page,
@@ -18,6 +20,10 @@ export function CountList({
   path: string;
   // Of this list, where the page goes after "pagina=".
   listPath: string;
+  // After the address of a count, so the list beside it stays the same.
+  query?: string;
+  // The count open beside the list.
+  current?: string;
   counts: readonly ListedCount[];
   today: string;
   page: number;
@@ -31,7 +37,11 @@ export function CountList({
       ) : (
         <Rows label="Contagens">
           {counts.map((one) => (
-            <Row key={one.id} href={`${path}/${one.id}`}>
+            <Row
+              key={one.id}
+              href={`${path}/${one.id}${query}`}
+              current={one.id === current}
+            >
               <RowTitle
                 title={formatDay(one.date, today)}
                 line={resultLine(one)}

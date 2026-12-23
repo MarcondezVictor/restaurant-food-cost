@@ -75,8 +75,12 @@ export async function expectNoSideScroll(page: Page, screen: string) {
   note(`${screen}: no horizontal scroll (${scroll} <= ${client})`);
 }
 
+// Visible only: on the phone a list can also be on the page of what was
+// chosen in it, hidden until the computer (ListDetail.tsx).
 export async function expectMessage(page: Page, text: string) {
-  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(text, { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   note(`message: "${text}"`);
 }
 

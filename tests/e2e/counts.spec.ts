@@ -84,8 +84,10 @@ const link = (name: string | RegExp, on = page) =>
 const field = (label: string, on = page) =>
   on.getByLabel(label, { exact: true });
 const undo = () => button("Desfazer").click();
+// Visible only: on the phone the list of counts is also on the page of a
+// count, hidden until the computer (ListDetail.tsx).
 const has = (text: string | RegExp, on = page) =>
-  expect(on.getByText(text)).toBeVisible();
+  expect(on.getByText(text).filter({ visible: true })).toBeVisible();
 const rows = (list: string) =>
   page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
 

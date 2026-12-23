@@ -6,10 +6,17 @@
 //
 // It is sticky, not fixed, so it takes its own room and nothing ends behind
 // it. Its height goes to --footer, where the toast and the scroll position of
-// a focused field stay clear of it (globals.css).
+// a focused field stay clear of it (globals.css). `phoneOnly`: on the
+// computer the same action sits at the top (ListDetail.tsx).
 import { useEffect, useRef } from "react";
 
-export function BottomBar({ children }: { children: React.ReactNode }) {
+export function BottomBar({
+  phoneOnly = false,
+  children,
+}: {
+  phoneOnly?: boolean;
+  children: React.ReactNode;
+}) {
   const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,7 +53,7 @@ export function BottomBar({ children }: { children: React.ReactNode }) {
       <div
         ref={bar}
         data-bottom-bar
-        className="sticky bottom-(--above-bars) z-10 -mx-gutter mt-auto -mb-6 flex flex-col gap-2.5 border-t border-border bg-bg px-gutter py-3"
+        className={`sticky bottom-(--above-bars) z-10 -mx-gutter mt-auto -mb-6 flex flex-col gap-2.5 border-t border-border bg-bg px-gutter py-3 ${phoneOnly ? "lg:hidden" : ""}`}
       >
         {children}
       </div>
