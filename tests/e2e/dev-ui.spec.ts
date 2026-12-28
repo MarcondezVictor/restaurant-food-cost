@@ -62,6 +62,13 @@ test("UI-04. The table of a page is a table on the computer and a list on the ph
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/dev/ui");
+  // The check at the top of the page draws its report 300 ms after the page
+  // opens, and again at each new size, and the report is taller than its
+  // "Conferindo…": what is below it moves. Measured before that, a row moved
+  // between two reads (main at e4b258b).
+  const checked = (width: RegExp) =>
+    expect(page.getByText(width).filter({ visible: true })).toBeVisible();
+  await checked(/^Largura 1\d{3} px:/);
   const table = page.getByRole("table", { name: "Insumos da contagem" });
   const header = (name: string) =>
     table.getByRole("columnheader", { name, exact: true });
@@ -87,6 +94,7 @@ test("UI-04. The table of a page is a table on the computer and a list on the ph
   // Phone: the same rows, now a list: each other column is a line under the
   // name, and the column names are left to screen readers.
   await page.setViewportSize({ width: 390, height: 844 });
+  await checked(/^Largura 3\d{2} px:/);
   await expect(bacon.getByText("Contado:")).toBeVisible();
   await expect(bacon.getByText("Estimado", { exact: true })).toBeVisible();
   const phoneName = (await bacon.getByText("Bacon em cubos").boundingBox())!;
