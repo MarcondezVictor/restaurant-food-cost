@@ -5,7 +5,12 @@ import { AppHeader } from "../AppHeader.tsx";
 import { Button, ButtonLink } from "../Button.tsx";
 import { BackHeader } from "../BackHeader.tsx";
 import { ChoiceList } from "../ChoiceList.tsx";
-import { DataTable, type Column, type TableRow } from "../DataTable.tsx";
+import {
+  DataTable,
+  RowTarget,
+  type Column,
+  type TableRow,
+} from "../DataTable.tsx";
 import { Field } from "../Field.tsx";
 import { InfoHint } from "../InfoHint.tsx";
 import { Row, RowAnswer, Rows, RowTitle } from "../Rows.tsx";
@@ -46,7 +51,8 @@ const STOCK_ROWS: TableRow<StockKey>[] = [
     id: "picanha",
     status: "real",
     cells: {
-      item: "Picanha",
+      // A row that opens something: the whole row is the target.
+      item: <RowTarget href="/dev/ui">Picanha</RowTarget>,
       place: "Câmara fria",
       counted: "14,2 kg",
       cost: "R$ 89,90/kg",
@@ -373,7 +379,7 @@ export function Gallery({ textSize }: { textSize?: string }) {
               meaning="A soma das notas lançadas no mês."
             />
           </PageCards>
-          <State name="tabela, com cada selo">
+          <State name="tabela, com cada selo; a primeira linha abre algo">
             <DataTable
               label="Insumos da contagem"
               meaning="Quanto havia de cada insumo e quanto vale, pelo custo médio."
