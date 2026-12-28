@@ -24,7 +24,7 @@ export type TableRow<K extends string> = {
   cells: Record<K, React.ReactNode>;
 };
 
-const CELL = "lg:px-4 lg:py-2.5 lg:align-middle";
+const CELL = "lg:px-3 lg:py-2.5 lg:align-middle lg:first:pl-4 lg:last:pr-4";
 
 export function DataTable<K extends string>({
   label,
@@ -57,13 +57,17 @@ export function DataTable<K extends string>({
           {empty}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-card border border-border bg-surface">
+        // Sideways inside its own box if the room is too small: the status
+        // column is never cut off.
+        <div className="overflow-x-auto rounded-card border border-border bg-surface">
           <table
             role="table"
             aria-label={label}
             className="block w-full border-collapse text-body lg:table"
           >
-            <thead role="rowgroup" className="max-lg:sr-only">
+            {/* A block on the phone: a row group ignores the clip of sr-only, and
+                the names would stretch the page sideways. */}
+            <thead role="rowgroup" className="max-lg:sr-only max-lg:block">
               <tr role="row">
                 {columns.map((column) => (
                   <th

@@ -391,9 +391,31 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
     "page",
   );
   await expect(enter).toHaveCount(1);
+  // The invoice is a desktop page (issue 105), not the phone column: its main
+  // action at the top, the cards side by side, and the lines as a table.
+  const check = page
+    .getByRole("main")
+    .getByRole("link", { name: "Conferir", exact: true });
+  await expect(check).toBeInViewport({ ratio: 1 });
+  expect((await check.boundingBox())!.y).toBeLessThan(150);
+  expect((await page.getByRole("main").boundingBox())!.width).toBeGreaterThan(
+    600,
+  );
+  const card = (name: string) =>
+    page.getByRole("heading", { level: 2, name, exact: true });
+  expect((await card("Total da nota").boundingBox())!.y).toBe(
+    (await card("Soma das linhas").boundingBox())!.y,
+  );
+  // Every column fits beside the list, the status of each line included.
+  const table = page.getByRole("table", { name: "Linhas da nota" });
   await expect(
-    page.getByRole("main").getByRole("link", { name: "Conferir", exact: true }),
-  ).toBeInViewport({ ratio: 1 });
+    table.getByRole("columnheader", { name: "Custo por kg, l ou un" }),
+  ).toBeVisible();
+  const status = (await table
+    .getByRole("columnheader", { name: "Dado" })
+    .boundingBox())!;
+  const room = (await page.getByRole("main").boundingBox())!;
+  expect(status.x + status.width).toBeLessThanOrEqual(room.x + room.width);
   await expectClear("computer invoice");
 
   // One scroll (issue 105): over the list, the wheel moves the whole page, and

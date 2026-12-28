@@ -21,8 +21,10 @@ import { checkLineQuantity } from "../modules/purchases/rules.ts";
 import {
   costPhrase,
   differencePhrase,
-  costLine,
+  costColumn,
   extrasNotes,
+  lineStatus,
+  unitCost,
   sharedPhrase,
   formatDay,
   formatMoney,
@@ -390,19 +392,87 @@ test("the saved invoice says where its freight, taxes and discount went", () => 
   );
 });
 
-test("a line of the saved invoice shows its price with its part", () => {
-  const invoice = { freight: "30.00", charges: "24.00", discount: "0.00" };
-  const said = (line, product) => costLine(line, invoice, product);
+test("the cost of a line per kilo, litre or unit, never per package", () => {
+  const line = (more) => ({
+    value: "600.00",
+    discount: "24.00",
+    cost: null,
+    base: { value: "720", status: "real" },
+    ...more,
+  });
+  // 576.00 for 720 eggs.
+  assert.equal(plain(unitCost(line(), BOX)), "R$ 0,80/un");
+  // With its part of the freight.
+  assert.equal(plain(unitCost(line({ cost: "594.29" }), BOX)), "R$ 0,83/un");
+  // 2.5 kg of bananas for R$ 15.00, stored as 2500 g.
   assert.equal(
-    plain(said({ cost: "604.80", quantity: "2" }, BOX)),
-    "Com frete e impostos: R$ 604,80 · R$ 302,40 cada caixa",
+    plain(
+      unitCost(
+        line({
+          value: "15.00",
+          discount: "0.00",
+          base: { value: 2500, status: "real" },
+        }),
+        { baseUnit: "g" },
+      ),
+    ),
+    "R$ 6,00/kg",
   );
-  // Not an item.
+  // Free, and less than a cent.
   assert.equal(
-    plain(said({ cost: "37.80", quantity: null }, undefined)),
-    "Com frete e impostos: R$ 37,80",
+    plain(unitCost(line({ value: "24.00", discount: "24.00" }), BOX)),
+    "R$ 0,00/un",
   );
-  assert.equal(said({ cost: null, quantity: "2" }, BOX), null);
+  assert.equal(
+    plain(
+      unitCost(
+        line({
+          value: "1.00",
+          discount: "0.00",
+          base: { value: "1000", status: "real" },
+        }),
+        BOX,
+      ),
+    ),
+    "menos de R$ 0,01/un",
+  );
+  // Nothing to divide by: the size is not known, or it is not an item.
+  const unknown = line({ base: { value: null, status: "missing" } });
+  assert.equal(unitCost(unknown, BOX), null);
+  assert.equal(unitCost(line(), undefined), null);
+  assert.equal(
+    unitCost(line({ base: { value: "0", status: "real" } }), BOX),
+    null,
+  );
+});
+
+test("a line is as sure as its quantity, its doubt and the sum of the invoice", () => {
+  const line = (status, inDoubt = false) => ({
+    base: { value: status === "missing" ? null : "720", status },
+    inDoubt,
+  });
+  assert.equal(lineStatus(line("real"), true), "real");
+  assert.equal(lineStatus(line("informed"), true), "informed");
+  assert.equal(lineStatus(line("real", true), true), "simulated");
+  assert.equal(lineStatus(line("real"), false), "simulated");
+  assert.equal(lineStatus(line("missing"), true), "missing");
+  assert.equal(lineStatus(line("missing", true), false), "missing");
+  // A stored status with no quantity is still missing.
+  assert.equal(
+    lineStatus({ base: { value: null, status: "real" }, inDoubt: false }, true),
+    "missing",
+  );
+});
+
+test("the column of the cost with the freight is there only when a line has a part", () => {
+  const invoice = (cost) => ({
+    freight: "30.00",
+    charges: "24.00",
+    discount: "0.00",
+    lines: [{ cost }, { cost: null }],
+  });
+  assert.equal(costColumn(invoice("604.80")), "Com frete e impostos");
+  assert.equal(costColumn(invoice(null)), null);
 });
 
 test("the questions say both numbers", () => {

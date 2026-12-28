@@ -35,7 +35,7 @@ const STOCK_COLUMNS = [
   { key: "item", label: "Insumo" },
   { key: "place", label: "Lugar" },
   { key: "counted", label: "Contado", numeric: true },
-  { key: "cost", label: "Custo médio", numeric: true },
+  { key: "cost", label: "Custo médio por kg, l ou un", numeric: true },
   { key: "value", label: "Valor", numeric: true },
 ] as const satisfies readonly Column<string>[];
 
@@ -365,6 +365,12 @@ export function Gallery({ textSize }: { textSize?: string }) {
               status="real"
               value="4 de 4"
               meaning="Todos os insumos da lista foram contados."
+            />
+            <NumberCard
+              label="Compras do mês"
+              status="informed"
+              value="R$ 123.456,78"
+              meaning="A soma das notas lançadas no mês."
             />
           </PageCards>
           <State name="tabela, com cada selo">
