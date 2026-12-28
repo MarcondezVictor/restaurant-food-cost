@@ -198,6 +198,26 @@ test("the table of a count: one row per item, its places added up, by name", () 
   assert.deepEqual(countedItems(groupsOf(data(), [], NO_DRAFT)), []);
 });
 
+test("the table of an open count: a place not counted yet makes the item missing", () => {
+  const one = data({
+    items: [milk],
+    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    placeItems: [kept(COLD, MILK), kept(BAR, MILK)],
+    lines: [line(MILK, COLD, { [BOTTLE]: "2" })],
+  });
+  const [row] = countedItems(groupsOf(one, one.lines, NO_DRAFT));
+  // Never the 2 l of Câmara fria as if it were all of it.
+  assert.deepEqual(row.counted, { value: null, status: "missing" });
+  // Both places stay in the row, so each one says what is known.
+  assert.deepEqual(
+    row.entries.map((entry) => [entry.placeId, entry.answer]),
+    [
+      [COLD, { [BOTTLE]: "2" }],
+      [BAR, null],
+    ],
+  );
+});
+
 test("an archived place shows up only with what was counted in it", () => {
   const one = data({
     items: [milk, cheese],

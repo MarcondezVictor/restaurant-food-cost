@@ -392,9 +392,11 @@ export function progressOf(groups: readonly Group[]) {
 
 // One row per item for the table of a count: every place it is in, and what
 // was counted there, added up in base units. Only what has an answer
-// somewhere, by name. One size that nobody knows makes the whole item missing
-// (countedInBase), never a smaller number that looks right. A closed count
-// has its own totals, from the database (CountData.totals).
+// somewhere, by name. A place not counted yet, or one size that nobody knows
+// (countedInBase), makes the whole item missing, never a smaller number that
+// looks right: the line typed in each place still says what is known. The
+// same rule as stock_count_item_totals, which gives a closed count its own
+// totals (CountData.totals).
 export type CountedItem = {
   readonly item: LinkedItem;
   // Counted or not, in the order of the places.
@@ -417,8 +419,10 @@ export function countedItems(groups: readonly Group[]): CountedItem[] {
 }
 
 function addUp(entries: readonly Entry[]): Amount {
-  const amounts = entries.flatMap(({ answer, item }) =>
-    answer ? [countedInBase(answer, item.packages)] : [],
+  if (entries.some((one) => !one.answer))
+    return { value: null, status: "missing" };
+  const amounts = entries.map(({ answer, item }) =>
+    countedInBase(answer!, item.packages),
   );
   let total = ZERO;
   for (const one of amounts) {
