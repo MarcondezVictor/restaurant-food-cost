@@ -1,13 +1,14 @@
 "use client";
 
 // What is in one place: what is counted, what is missing, and what else is
-// there. With no places, every item is in this one list.
+// there. With no places, every item is in this one list. A desktop page
+// (issue 105): how far it went, and the main button at the top on the
+// computer.
 import { useState } from "react";
 import type { Back } from "@/components/ui/BackHeader";
-import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
+import { Page } from "@/components/ui/Page";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
-import { Frame } from "@/modules/items/components/Frame";
 import { SearchField } from "@/modules/items/components/SearchField";
 import { searchKey } from "@/modules/items/text";
 import type { LinkedItem } from "@/modules/items/types";
@@ -24,7 +25,8 @@ export function PlaceList({
   group,
   more,
   back,
-  note,
+  tag,
+  explain,
   onCount,
   onAdd,
   main,
@@ -36,7 +38,10 @@ export function PlaceList({
   // The other items, and where each one is. null: every item is here.
   more: readonly { item: LinkedItem; line: string }[] | null;
   back: Back;
-  note?: string;
+  // "Aberta · fim de 14/12", on the first screen of a count.
+  tag?: string;
+  // After how far it went.
+  explain?: string;
   onCount: (entry: Entry) => void;
   onAdd?: (item: LinkedItem) => void;
   // The main button, when nothing is missing.
@@ -62,17 +67,32 @@ export function PlaceList({
     </p>
   );
 
+  const progress =
+    entries.length > 0
+      ? `${progressLine(counted, entries.length)}.`
+      : more
+        ? "Ainda vazio. Toque no que tem aqui e conte."
+        : "Nenhum insumo cadastrado ainda.";
+
   return (
-    <Frame
+    <Page
+      tag={tag}
       title={title}
+      meaning={explain ? `${progress} ${explain}` : progress}
       back={back}
-      note={note}
       screen={`lugar ${group.placeId}`}
+      question
+      actions={
+        missing ? (
+          <Button onClick={() => onCount(missing)}>Contar</Button>
+        ) : (
+          <Button loadingLabel={main.loadingLabel} onClick={main.onClick}>
+            {main.label}
+          </Button>
+        )
+      }
     >
       {children}
-      {entries.length > 0 && (
-        <p className="text-muted">{progressLine(counted, entries.length)}</p>
-      )}
       {!more && searchField}
       {listed.length > 0 ? (
         <Rows label="Insumos">
@@ -89,14 +109,8 @@ export function PlaceList({
             </Row>
           ))}
         </Rows>
-      ) : entries.length > 0 ? (
-        nothing
       ) : (
-        <p className="text-muted">
-          {more
-            ? "Ainda vazio. Toque no que tem aqui e conte."
-            : "Nenhum insumo cadastrado ainda."}
-        </p>
+        entries.length > 0 && nothing
       )}
       {more && more.length > 0 && (
         <>
@@ -118,16 +132,7 @@ export function PlaceList({
         </>
       )}
       {end}
-      <BottomBar>
-        {missing ? (
-          <Button onClick={() => onCount(missing)}>Contar</Button>
-        ) : (
-          <Button loadingLabel={main.loadingLabel} onClick={main.onClick}>
-            {main.label}
-          </Button>
-        )}
-      </BottomBar>
-    </Frame>
+    </Page>
   );
 }
 

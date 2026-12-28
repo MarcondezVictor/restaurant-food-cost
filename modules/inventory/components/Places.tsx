@@ -1,11 +1,12 @@
 "use client";
 
-// Where to count: the places of the company, and what is in none.
+// Where to count: the places of the company, and what is in none. A desktop
+// page (issue 105): the count it is in, how far it went, and the main button
+// at the top on the computer.
 import type { Back } from "@/components/ui/BackHeader";
-import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
+import { Page } from "@/components/ui/Page";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
-import { Frame } from "@/modules/items/components/Frame";
 import type { Group } from "../counting.ts";
 import { itemsCount, NO_PLACE, placeLine } from "../text.ts";
 import { Done } from "./Done.tsx";
@@ -13,7 +14,8 @@ import { Done } from "./Done.tsx";
 export function Places({
   groups,
   back,
-  note,
+  tag,
+  meaning,
   open,
   onFinish,
   children,
@@ -21,7 +23,10 @@ export function Places({
 }: {
   groups: readonly Group[];
   back: Back;
-  note: string;
+  // "Aberta · fim de 14/12"
+  tag: string;
+  // How far it went.
+  meaning: string;
   open: (step: string) => void;
   onFinish: () => unknown;
   // What to say before the list.
@@ -29,7 +34,19 @@ export function Places({
   end?: React.ReactNode;
 }) {
   return (
-    <Frame title="Onde você vai contar?" back={back} note={note} screen="onde">
+    <Page
+      tag={tag}
+      title="Onde você vai contar?"
+      meaning={meaning}
+      back={back}
+      screen="onde"
+      question
+      actions={
+        <Button loadingLabel="Terminando…" onClick={onFinish}>
+          Terminar contagem
+        </Button>
+      }
+    >
       {children}
       <Rows label="Lugares">
         {groups.map(({ placeId, name, archived, entries, counted }) => (
@@ -60,11 +77,6 @@ export function Places({
         )}
       </div>
       {end}
-      <BottomBar>
-        <Button loadingLabel="Terminando…" onClick={onFinish}>
-          Terminar contagem
-        </Button>
-      </BottomBar>
-    </Frame>
+    </Page>
   );
 }

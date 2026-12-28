@@ -90,6 +90,26 @@ const has = (text: string | RegExp, on = page) =>
   expect(on.getByText(text).filter({ visible: true })).toBeVisible();
 const rows = (list: string) =>
   page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
+// What was counted of each item: a table on the computer, a list on the phone
+// (CountTable.tsx, issue 105).
+const counted = () =>
+  page
+    .getByRole("table", { name: "Insumos da contagem" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
+const countedRow = (name: string) =>
+  counted().filter({
+    has: page.getByRole("cell", { name: new RegExp(`^${name}`) }),
+  });
+const column = (name: string) =>
+  page
+    .getByRole("table", { name: "Insumos da contagem" })
+    .getByRole("columnheader", { name, exact: true });
+const COMPUTER = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 844 };
+async function hasCounted(name: string, ...texts: string[]) {
+  for (const text of texts) await expect(countedRow(name)).toContainText(text);
+}
 
 const asks = (title: string, on = page) =>
   expect(
@@ -261,8 +281,8 @@ test("C-01. Ten ingredients in one list: 15 taps, 2 next keys and 11 fields", as
   expect(count).toEqual({ taps: 15, fields: 11, next: 2 });
 
   await has("Completa. Vale como o estoque do fim desse dia.");
-  await expect(rows("Contados")).toHaveCount(10);
-  await has("10,5 kg · 2 sacos + 500 g");
+  await expect(counted()).toHaveCount(10);
+  await hasCounted("Farinha", "10,5 kg", "2 sacos + 500 g");
   expect(stored("Farinha")).toEqual(["-|Saco=2 solto=500"]);
   expect(stored("Queijo")).toEqual(["-|solto=0"]);
   // From here on it is the last count, of a week ago.
@@ -335,6 +355,23 @@ test("C-03. Ten ingredients in three places: 20 taps, 2 next keys and 11 fields"
     // The last one goes back to the places by itself.
     await asks("Onde você vai contar?");
   }
+  // On the computer the open count is a page beside the list (issue 105):
+  // the main button at the top, and what was counted of each item in all of
+  // its places, with no money: an open count has no value yet.
+  await page.setViewportSize(COMPUTER);
+  await has(
+    "10 de 10 contados. O valor do estoque sai quando a contagem terminar.",
+  );
+  const finish = page
+    .getByRole("main")
+    .getByRole("button", { name: "Terminar contagem", exact: true });
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  expect((await finish.boundingBox())!.y).toBeLessThan(200);
+  await expect(counted()).toHaveCount(10);
+  await expect(column("Contado")).toBeVisible();
+  await expect(column("Valor")).toHaveCount(0);
+  await hasCounted("Leite", "Câmara fria", "6 L", "6 garrafas");
+  await page.setViewportSize(PHONE);
   await tap(button("Terminar contagem"));
   await expectMessage(page, "Contagem terminada. Você contou tudo.");
   note(`three places: ${JSON.stringify(count)}`);
@@ -427,7 +464,7 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
 
   await has("Parcial, faltaram 5. Vale como o estoque do fim desse dia.");
   await expect(rows("Faltou contar")).toHaveCount(5);
-  const flourRow = rows("Contados").filter({ hasText: "Farinha" });
+  const flourRow = countedRow("Farinha");
   await expect(flourRow).toContainText("Falta");
   await expect(flourRow).toContainText("Falta saber quanto vem em 1 saco.");
   await expectNoSideScroll(page, "closed");
@@ -445,7 +482,7 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
     .toEqual(["5000"]);
   await page.goto(STOCK);
   await rows("Contagens").first().getByRole("link").click();
-  await has("10 kg · Estoque seco: 2 sacos");
+  await hasCounted("Farinha", "Estoque seco", "10 kg", "2 sacos");
 
   // What was left can still be answered, and undone.
   await button(/^Banana/).click();
@@ -474,14 +511,14 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
   await field("O que aconteceu").fill("  Achei um saco   atrás da porta ");
   await button("Salvar").click();
   await expectMessage(page, "Contagem corrigida.");
-  await has("15 kg · Estoque seco: 3 sacos");
+  await hasCounted("Farinha", "15 kg", "3 sacos");
   await has(
     /^Estoque seco: Na contagem: 2 sacos\. Corrigido em .+, por você: 3 sacos \(1 saco a mais\)\. “Achei um saco atrás da porta”$/,
   );
   expect(stored("Farinha")).toEqual(["Estoque seco|Saco=3"]);
   await undo();
   await expectMessage(page, "Desfeito. O que tinha antes voltou.");
-  await has("10 kg · Estoque seco: 2 sacos");
+  await hasCounted("Farinha", "Estoque seco", "10 kg", "2 sacos");
   expect(stored("Farinha")).toEqual(["Estoque seco|Saco=2"]);
 });
 
@@ -829,7 +866,7 @@ test("C-13. A package corrected after it was counted changes the count only when
   // In a closed count too.
   await button("Terminar contagem").click();
   await button("Terminar assim mesmo").click();
-  await has("3,6 L · Câmara fria: 4 garrafas");
+  await hasCounted("Leite", "Câmara fria", "3,6 L", "4 garrafas");
   size(1000);
   await page.reload();
   await expect(button(/^Leite/)).toContainText("A embalagem mudou depois.");
@@ -838,7 +875,7 @@ test("C-13. A package corrected after it was counted changes the count only when
   await button("Usar 1 L nesta contagem").click();
   await expectMessage(page, "Contagem corrigida com a embalagem de hoje.");
   await button("Voltar").click();
-  await has("4 L · Câmara fria: 4 garrafas");
+  await hasCounted("Leite", "4 L", "4 garrafas");
   await has(
     /^Câmara fria: Na contagem: 4 garrafas\. Corrigido em .+, por você, com a embalagem de hoje\.$/,
   );
@@ -1038,6 +1075,22 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   expect(count).toEqual({ taps: 2, fields: 0, next: 0 });
   await expect(page).toHaveURL(address);
   await expectNoSideScroll(page, "value");
+
+  // On the computer the closed count is a page beside the list (issue 105):
+  // the value, and a table of what each item is worth, at its average cost,
+  // with its status; every column fits beside the list.
+  await page.setViewportSize(COMPUTER);
+  await has("Valor do estoque");
+  for (const name of ["Contado", "Valor"])
+    await expect(column(name)).toBeVisible();
+  const status = (await column("Dado").boundingBox())!;
+  const room = (await page.getByRole("main").boundingBox())!;
+  expect(room.width).toBeGreaterThan(600);
+  expect(status.x + status.width).toBeLessThanOrEqual(room.x + room.width);
+  await hasCounted("Leite", "10 L", "R$ 4,00/l", "R$ 40,00", "Real");
+  // No invoice: no cost, no value, and the row says so.
+  await expect(countedRow("Refrigerante").getByText("Falta")).toHaveCount(2);
+  await page.setViewportSize(PHONE);
 
   await button("Ver por insumo").click();
   await asks("Valor por insumo");

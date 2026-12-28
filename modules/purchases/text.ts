@@ -315,6 +315,12 @@ export function costColumn(
 }
 
 const PER: Record<BaseUnit, string> = { g: "kg", ml: "l", un: "un" };
+
+// The cost of one base unit (a gram, a ml, a unit), as the cost of a kilo, a
+// litre or a unit: "R$ 36,00/kg".
+export const costPer = (cost: Fraction, unit: BaseUnit) =>
+  `${formatPrice(multiply(cost, LARGE[unit].times))}/${PER[unit]}`;
+
 const fractionOf = (value: Input["value"]) =>
   value === null ? null : typeof value === "object" ? value : toFraction(value);
 
@@ -329,8 +335,7 @@ export function unitCost(
   const base = fractionOf(line.base.value);
   if (!product || !base || compare(base, ZERO) <= 0) return null;
   const paid = line.cost === null ? netTotal(line) : read(line.cost);
-  const { times } = LARGE[product.baseUnit];
-  return `${formatPrice(multiply(divide(paid, base), times))}/${PER[product.baseUnit]}`;
+  return costPer(divide(paid, base), product.baseUnit);
 }
 
 // How sure the cost of a line is: the weakest of its quantity in base units,

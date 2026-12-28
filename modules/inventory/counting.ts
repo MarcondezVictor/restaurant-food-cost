@@ -1,9 +1,10 @@
 // What a count shows and what is still on the phone. Pure: only relative
 // imports, so `node --test` loads it.
-import { compare, toFraction } from "../items/fraction.ts";
-import type { BaseUnit, LinkedItem } from "../items/types.ts";
+import { weakestStatus } from "../../lib/data-status.ts";
+import { add, compare, toFraction } from "../items/fraction.ts";
+import type { Amount, BaseUnit, LinkedItem } from "../items/types.ts";
 import { ZERO } from "../purchases/rules.ts";
-import { FINISHED, LOOSE, MAX_NOTE } from "./rules.ts";
+import { countedInBase, FINISHED, LOOSE, MAX_NOTE } from "./rules.ts";
 import type {
   AdjustmentReason,
   CountAnswer,
@@ -387,4 +388,45 @@ export function progressOf(groups: readonly Group[]) {
   for (const group of groups)
     for (const one of group.entries) all.add(one.item.id);
   return { items: all.size, counted: all.size - missing.size };
+}
+
+// One row per item for the table of a count: every place it is in, and what
+// was counted there, added up in base units. Only what has an answer
+// somewhere, by name. One size that nobody knows makes the whole item missing
+// (countedInBase), never a smaller number that looks right. A closed count
+// has its own totals, from the database (CountData.totals).
+export type CountedItem = {
+  readonly item: LinkedItem;
+  // Counted or not, in the order of the places.
+  readonly entries: readonly Entry[];
+  readonly counted: Amount;
+};
+
+export function countedItems(groups: readonly Group[]): CountedItem[] {
+  const byItem = new Map<string, Entry[]>();
+  for (const one of groups.flatMap((group) => group.entries))
+    byItem.set(one.item.id, [...(byItem.get(one.item.id) ?? []), one]);
+  return [...byItem.values()]
+    .filter((entries) => entries.some((one) => one.answer))
+    .sort((a, b) => a[0].item.name.localeCompare(b[0].item.name, "pt-BR"))
+    .map((entries) => ({
+      item: entries[0].item,
+      entries,
+      counted: addUp(entries),
+    }));
+}
+
+function addUp(entries: readonly Entry[]): Amount {
+  const amounts = entries.flatMap(({ answer, item }) =>
+    answer ? [countedInBase(answer, item.packages)] : [],
+  );
+  let total = ZERO;
+  for (const one of amounts) {
+    if (!one || one.value === null) return { value: null, status: "missing" };
+    total = add(total, one.value);
+  }
+  const status = weakestStatus(amounts.map((one) => one!.status));
+  return status === "missing"
+    ? { value: null, status }
+    : { value: total, status };
 }
