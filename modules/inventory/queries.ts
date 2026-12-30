@@ -152,6 +152,26 @@ export async function getOpenCount(
   };
 }
 
+// The newest closed count, with no summary: the home asks only for this.
+export async function getLastClosed(
+  companyId: string,
+): Promise<{ id: string; date: string } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_counts")
+    .select("id, count_date")
+    .eq("company_id", companyId)
+    .not("finished_at", "is", null)
+    .is("cancelled_at", null)
+    .order("count_date", { ascending: false })
+    .order("id")
+    .limit(1)
+    .returns<{ id: string; count_date: string }[]>();
+  check("last closed count", error);
+  const last = data?.[0];
+  return last ? { id: last.id, date: last.count_date } : null;
+}
+
 // The count of a day, if there is one that is not cancelled.
 export async function getCountOfDay(
   companyId: string,

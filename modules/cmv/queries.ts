@@ -7,11 +7,14 @@ import {
   askCostState,
   explain,
   getCounts,
+  getLastClosed,
   getTotals,
 } from "@/modules/inventory/queries";
 import type { StockCount, ValueReason } from "@/modules/inventory/types";
 import { getLinkedItems } from "@/modules/items/queries";
 import type { BaseUnit, ItemGroup, LinkedItem } from "@/modules/items/types";
+import { compare, toFraction } from "../items/fraction.ts";
+import { ZERO } from "../purchases/rules.ts";
 import { sourceOf } from "./entry.ts";
 import type {
   Choice,
@@ -21,6 +24,7 @@ import type {
   FoodCost,
   Gap,
   GroupCost,
+  HomeCost,
   Outflow,
   OutflowKind,
   Period,
@@ -136,15 +140,11 @@ const toCost = (row: PeriodRow): GroupCost => ({
   soldStatus: row.sold_status,
 });
 
-// null: no period ends in this count.
-export async function getFoodCost(
-  companyId: string,
-  count: StockCount,
-): Promise<FoodCost | null> {
-  const period = await getPeriod(companyId, count.id);
-  if (!period) return null;
+// The four reads of a period, with no names: what the home and the food cost
+// screen both need. null: closed or cancelled by someone since getPeriod.
+async function readPeriod(companyId: string, countId: string) {
   const supabase = await createClient();
-  const args = { company_id: companyId, count_id: count.id };
+  const args = { company_id: companyId, count_id: countId };
   const [sums, items, outflows, crossings] = await Promise.all([
     supabase
       .rpc("food_cost_period", args)
@@ -186,18 +186,8 @@ export async function getFoodCost(
 
   const rows = (sums.data as PeriodRow[] | null) ?? [];
   const total = rows.find((one) => one.is_total);
-  // Closed or cancelled by someone since the first query.
   if (!total) return null;
 
-  const open = itemRows.filter(
-    (one) =>
-      one.status === "missing" || one.status === "simulated" || hasNoGroup(one),
-  );
-  const names = await getNames(companyId, [
-    ...open.map((one) => one.item_id),
-    ...outflowRows.flatMap((one) => one.item_id ?? []),
-    ...crossingRows.flatMap((one) => [one.item_id, one.into_item_id]),
-  ]);
   // A house with no beverage has no beverage to show.
   const groups: Partial<Record<CostGroup, GroupCost>> = {};
   for (const group of ["food", "beverage"] as const) {
@@ -210,12 +200,42 @@ export async function getFoodCost(
     if (row && isUsed) groups[group] = toCost(row);
   }
   const noGroup = rows.find((one) => !one.is_total && one.item_group === null);
+  return {
+    total,
+    groups,
+    noGroup: noGroup ? toCost(noGroup) : null,
+    itemRows,
+    outflowRows,
+    crossingRows,
+  };
+}
+
+// null: no period ends in this count.
+export async function getFoodCost(
+  companyId: string,
+  count: StockCount,
+): Promise<FoodCost | null> {
+  const period = await getPeriod(companyId, count.id);
+  if (!period) return null;
+  const read = await readPeriod(companyId, count.id);
+  if (!read) return null;
+  const { total, groups, noGroup, itemRows, outflowRows, crossingRows } = read;
+
+  const open = itemRows.filter(
+    (one) =>
+      one.status === "missing" || one.status === "simulated" || hasNoGroup(one),
+  );
+  const names = await getNames(companyId, [
+    ...open.map((one) => one.item_id),
+    ...outflowRows.flatMap((one) => one.item_id ?? []),
+    ...crossingRows.flatMap((one) => [one.item_id, one.into_item_id]),
+  ]);
 
   return {
     period,
     total: toCost(total),
     groups,
-    noGroup: noGroup ? toCost(noGroup) : null,
+    noGroup,
     isConfirmed: total.is_confirmed,
     notItems: total.not_items_value,
     items: await toItems(companyId, count, period, open, names),
@@ -224,6 +244,70 @@ export async function getFoodCost(
     costs: askCostState(companyId, count),
   };
 }
+
+// ---------------------------------------------------------------------------
+// The home
+// ---------------------------------------------------------------------------
+
+const TOP = 5;
+
+// The food cost of the last closed count, the ingredients that weighed most
+// in it, and what is still to answer. Only the names of those few are read:
+// the phone shows the same as the computer, so nothing is fetched to be
+// hidden.
+export async function getHomeCost(companyId: string): Promise<HomeCost> {
+  const last = await getLastClosed(companyId);
+  const period = last && (await getPeriod(companyId, last.id));
+  const read = period && (await readPeriod(companyId, last.id));
+  if (!last || !period || !read) return { kind: "none", hasClosed: !!last };
+  const { total, groups, noGroup, itemRows, outflowRows, crossingRows } = read;
+
+  // "Outra coisa" is already out of the rows.
+  const top = itemRows
+    .flatMap((row) =>
+      row.consumed_value !== null && isPositive(row.consumed_value)
+        ? { ...row, consumed: toFraction(row.consumed_value)! }
+        : [],
+    )
+    .sort((a, b) => compare(b.consumed, a.consumed))
+    .slice(0, TOP);
+  const names = await getNames(companyId, [
+    ...top.map((one) => one.item_id),
+    ...crossingRows.flatMap((one) => [one.item_id, one.into_item_id]),
+  ]);
+
+  return {
+    kind: "period",
+    countId: last.id,
+    cost: {
+      period,
+      total: toCost(total),
+      groups,
+      noGroup,
+      isConfirmed: total.is_confirmed,
+      outflows: outflowRows.map((row) => toOutflow(row, names)),
+      crossings: toCrossings(crossingRows, names),
+      // Only what soldReason asks about.
+      items: itemRows
+        .filter((one) => one.status !== "missing" && hasNoGroup(one))
+        .map(() => ({ gap: { kind: "no_group" } as const })),
+    },
+    top: top.flatMap((row) => {
+      const item = names.get(row.item_id);
+      return item
+        ? {
+            itemId: row.item_id,
+            name: item.name,
+            group: toGroup(row.item_group),
+            consumed: row.consumed_value!,
+            status: row.status,
+          }
+        : [];
+    }),
+  };
+}
+
+const isPositive = (value: string) => compare(toFraction(value)!, ZERO) > 0;
 
 const hasNoGroup = (one: ItemCostRow) =>
   one.item_group === null && Number(one.consumed_value ?? 1) !== 0;

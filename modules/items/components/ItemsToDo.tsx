@@ -19,7 +19,7 @@ export function ItemsToDo({
 
   return (
     <>
-      <Rows label="O que fazer agora">
+      <Rows label="Insumos">
         {incomplete.length > 0 && (
           <Row
             href={`${list}?mostrar=falta`}

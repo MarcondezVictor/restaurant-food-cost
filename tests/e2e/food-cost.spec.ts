@@ -1,7 +1,8 @@
 // The food cost between two closed counts (#72), end to end: what is missing
 // and the tap that answers it, the ingredient that went to the bar, a staff
 // meal and a courtesy with the taps counted, the question of the period, what
-// is entered during the week, and the role that has no screen. Self-contained:
+// is entered during the week, the role that has no screen, and the home that
+// shows it (#107), on the computer and on the phone. Self-contained:
 // its own company (Restaurante K) and e2e-k- accounts. Selectors by role, label
 // and visible text; no fixed waits.
 import {
@@ -110,6 +111,96 @@ const stored = () =>
     union all
     select id, removed_at from public.stock_count_lines where company_id = '${K}'
     order by 1`);
+
+// --- the home ---------------------------------------------------------------
+
+const COMPUTER = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 844 };
+const region = (name: string) => page.getByRole("region", { name });
+const table = (name: string) => page.getByRole("table", { name });
+// The rows of a table, its column names left out.
+const rowsOf = (name: string) =>
+  table(name).getByRole("rowgroup").last().getByRole("row");
+const rowOf = (name: string, first: string) =>
+  table(name).getByRole("row", { name: new RegExp(`^${first}`) });
+
+test("K-00. The home on the computer (#107): the money of the last period, what to do beside it, and what weighed most", async () => {
+  // The same session, only wider: the Auth of the suite is at its limit.
+  await page.setViewportSize(COMPUTER);
+  await page.goto(HOME);
+  await asks("Início");
+  const cost = region("Custo da comida");
+  const toDo = region("Fazer agora");
+  await expect(cost).toContainText(`De ${from} a ${to} · 7 dias`);
+  // Two ingredients have no value: no number is drawn, and the sentence says
+  // what the rest adds up to. No percentage and no week before (R25).
+  await expect(cost.getByText("Sem valor ainda")).toBeVisible();
+  await expect(cost).toContainText(
+    "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 245,00.",
+  );
+  await expect(cost).not.toContainText("%");
+  // By group, each with its status.
+  await expect(rowOf("Por grupo", "Comida")).toContainText("Sem valor");
+  await expect(rowOf("Por grupo", "Comida")).toContainText("Falta");
+  await expect(rowOf("Por grupo", "Bebida")).toContainText("R$ 125,00");
+  await expect(rowOf("Por grupo", "Bebida")).toContainText("Estimado");
+  // Queijo has no group, and none of it left the stock: no line for it.
+  await expect(rowOf("Por grupo", "Sem grupo")).toHaveCount(0);
+
+  // What to do now sits beside the card, with what the number waits for.
+  const left = (await cost.boundingBox())!;
+  const right = (await toDo.boundingBox())!;
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+  expect(Math.abs(right.y - left.y)).toBeLessThan(4);
+  const transfer = toDo.getByRole("link", {
+    name: /^Lançar uma troca entre cozinha e bar/,
+  });
+  await expect(transfer).toContainText(
+    "Suco de limão é bebida e leva Limão, que é comida.",
+  );
+  await expect(transfer).toHaveAttribute("href", COST);
+  const question = toDo.getByRole("link", { name: /^Lançou tudo de/ });
+  await expect(question).toContainText(`Lançou tudo de ${from} a ${to}?`);
+  await expect(question).toHaveAttribute("href", COST);
+
+  // What weighed most: a table with its column names, most first, each row
+  // with its status. What lost value (the juice that stayed) is not there.
+  await expect(
+    table("Insumos que mais pesaram").getByRole("columnheader", {
+      name: "Saiu do estoque",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(rowsOf("Insumos que mais pesaram")).toHaveCount(3);
+  for (const [n, name, group, value] of [
+    [0, "Cerveja", "Bebida", "R$ 140,00"],
+    [1, "Ovo", "Comida", "R$ 80,00"],
+    [2, "Limão", "Comida", "R$ 40,00"],
+  ] as const) {
+    const one = rowsOf("Insumos que mais pesaram").nth(n);
+    for (const text of [name, group, value])
+      await expect(one).toContainText(text);
+    await expect(
+      one.getByText(/^(Real|Informado|Estimado)$/).filter({ visible: true }),
+    ).toHaveCount(1);
+  }
+  await expectNoSideScroll(page, "home on the computer");
+
+  // The phone: the same, in one column, and the table is a list.
+  await page.setViewportSize(PHONE);
+  const top = (await cost.boundingBox())!;
+  const below = (await toDo.boundingBox())!;
+  expect(below.y).toBeGreaterThanOrEqual(top.y + top.height);
+  await expect(
+    rowsOf("Insumos que mais pesaram").first().getByText("Grupo:"),
+  ).toBeVisible();
+  await expectNoSideScroll(page, "home on the phone");
+
+  // The two with no value are not hidden: one tap to what answers them.
+  await link("2 insumos sem valor ficaram de fora. Toque para ver.").click();
+  await asks("Custo da comida");
+  await expect(list("Falta para fechar a conta")).toHaveCount(2);
+});
 
 // --- the period -------------------------------------------------------------
 
@@ -417,4 +508,38 @@ test("K-06. A count with no period, and the chef, who has no screen and writes n
     expect((await replay(signedOut, action, [])).redirect).toMatch(/^\/entrar/);
   await signedOut.dispose();
   expect(stored()).toEqual(before);
+});
+
+test("K-07. The home after the answers: every ingredient has a value, and the question of the period is one tap from it", async () => {
+  await page.goto(HOME);
+  const cost = region("Custo da comida");
+  await sold("R$ 219,00");
+  await expect(cost).toContainText(
+    "Estimado: falta dizer se tudo foi lançado.",
+  );
+  await expect(cost).not.toContainText("abaixo");
+  await expect(rowOf("Por grupo", "Comida")).toContainText("R$ 99,00");
+  await expect(rowOf("Por grupo", "Bebida")).toContainText("R$ 120,00");
+  await expect(rowsOf("Insumos que mais pesaram")).toHaveCount(5);
+  await expect(rowsOf("Insumos que mais pesaram").nth(3)).toContainText("Alho");
+  await expect(page.getByText(/sem valor fic/)).toHaveCount(0);
+  // The lemon was entered: only the question is left.
+  const toDo = region("Fazer agora");
+  await expect(
+    toDo.getByRole("link", { name: /^Lançar uma troca/ }),
+  ).toHaveCount(0);
+
+  startCounting();
+  await tap(toDo.getByRole("link", { name: /^Lançou tudo de/ }));
+  await asks("Custo da comida");
+  await tap(button("É só isso"));
+  await expectMessage(page, "Período respondido.");
+  expect(taps).toBe(2);
+  await page.goto(HOME);
+  await sold("R$ 219,00");
+  await expect(page.getByText(/^Estimado:/)).toHaveCount(0);
+  await expect(toDo.getByRole("link", { name: /^Lançou tudo de/ })).toHaveCount(
+    0,
+  );
+  await expectNoSideScroll(page, "home answered");
 });

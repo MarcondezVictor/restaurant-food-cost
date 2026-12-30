@@ -110,6 +110,37 @@ export type FoodCost = {
   readonly costs: CostState;
 };
 
+// What says why a sold is an estimate (soldReason): of FoodCost, or of the
+// home, where `items` are only the ones with no group.
+export type Reasons = Pick<
+  FoodCost,
+  "total" | "groups" | "isConfirmed" | "outflows" | "crossings"
+> & { readonly items: readonly Pick<CostItem, "gap">[] };
+
+// One of the ingredients that weighed most in a period.
+export type TopItem = {
+  readonly itemId: string;
+  readonly name: string;
+  readonly group: CostGroup | null;
+  // What left the stock, in money: more than zero.
+  readonly consumed: string;
+  readonly status: DataStatus;
+};
+
+// The food cost on the home: the period of the last closed count.
+export type HomeCost =
+  // No period yet. `hasClosed`: one count is closed, the next one opens it.
+  | { readonly kind: "none"; readonly hasClosed: boolean }
+  | {
+      readonly kind: "period";
+      // The count that ends it.
+      readonly countId: string;
+      readonly cost: Reasons & Pick<FoodCost, "period" | "noGroup">;
+      // Most first, at most 5. An item with no value is not here: the total
+      // says how many there are (`noValue`).
+      readonly top: readonly TopItem[];
+    };
+
 // What a person enters. "food" and "beverage": a value of that group, and for
 // a transfer the value has no group to say.
 export type NewOutflow = {
