@@ -19,6 +19,7 @@ import type {
   Outflow,
   OutflowKind,
   Period,
+  Reasons,
   Side,
 } from "./types.ts";
 
@@ -127,7 +128,10 @@ export const isOf = (
 ) => view === "total" || isTransfer(kind) || from === view;
 
 // More went out without a sale than what left the stock.
-export const isTooMuch = (cost: FoodCost, view: View): boolean => {
+export const isTooMuch = (
+  cost: Pick<FoodCost, "total" | "groups" | "outflows">,
+  view: View,
+): boolean => {
   const one = view === "total" ? cost.total : cost.groups[view];
   return (
     (one?.sold != null && sign(one.sold) < 0) ||
@@ -135,23 +139,69 @@ export const isTooMuch = (cost: FoodCost, view: View): boolean => {
   );
 };
 
-// After "Estimado: ". What a person can do now comes first, and each one is
-// asked below the number.
-export function soldReason(cost: FoodCost, view: View): string {
+// After "Estimado: ". What a person can do now comes first. On the food cost
+// screen each one is asked below the number; elsewhere (`isBelow` false) the
+// sentence ends without pointing there.
+export function soldReason(cost: Reasons, view: View, isBelow = true): string {
+  const below = (where: string) => (isBelow ? ` ${where}` : "");
   if (isTooMuch(cost, view))
     return "saiu mais sem venda do que o estoque perdeu. Confira os lançamentos.";
   if (view !== "total" && cost.crossings.some((one) => one.isCertain))
-    return "falta lançar uma troca entre a cozinha e o bar. Veja abaixo.";
+    return `falta lançar uma troca entre a cozinha e o bar.${below("Veja abaixo.")}`;
   if (!cost.isConfirmed)
-    return "falta dizer se tudo foi lançado. Responda abaixo.";
+    return `falta dizer se tudo foi lançado.${below("Responda abaixo.")}`;
   const open = cost.items.filter(({ gap }) => gap.kind === "no_group").length;
   if (open > 0)
-    return `falta dizer se ${itemsCount(open)} ${open === 1 ? "é" : "são"} comida ou bebida. Veja abaixo.`;
+    return `falta dizer se ${itemsCount(open)} ${open === 1 ? "é" : "são"} comida ou bebida.${below("Veja abaixo.")}`;
   const one = view === "total" ? cost.total : cost.groups[view];
   return one && one.estimated > 0
-    ? `o valor de ${itemsCount(one.estimated)} não é certo. Veja abaixo o motivo.`
+    ? `o valor de ${itemsCount(one.estimated)} não é certo.${below("Veja abaixo o motivo.")}`
     : "o custo de um insumo lançado não é certo.";
 }
+
+// ---------------------------------------------------------------------------
+// The home
+// ---------------------------------------------------------------------------
+
+// With no period, what is missing and what to do.
+export const noPeriodPhrase = (hasClosed: boolean) =>
+  hasClosed
+    ? "Feche a próxima contagem para ver o custo. Ele aparece entre duas contagens fechadas."
+    : "Conte o estoque para começar. O custo aparece entre duas contagens fechadas.";
+
+export const GROUP_LABEL: Record<CostGroup | "none", string> = {
+  food: "Comida",
+  beverage: "Bebida",
+  none: "Sem grupo",
+};
+
+// The lines of the card, by the group of what was sold. null: the total is
+// the only one, so the card already says it. What has no group shows only
+// when something of it was sold: an item with none left is not news.
+export function groupLines(
+  cost: Pick<FoodCost, "groups" | "noGroup">,
+): { key: string; label: string; cost: GroupCost }[] | null {
+  const { noGroup } = cost;
+  const lines = [
+    ...(["food", "beverage"] as const).flatMap((group) => {
+      const one = cost.groups[group];
+      return one ? { key: group, label: GROUP_LABEL[group], cost: one } : [];
+    }),
+    ...(noGroup && !(noGroup.sold !== null && isNone(noGroup.sold))
+      ? [{ key: "none", label: GROUP_LABEL.none, cost: noGroup }]
+      : []),
+  ];
+  return lines.length > 1 ? lines : null;
+}
+
+export const topMeaning = (from: string, to: string) =>
+  `Quanto saiu do estoque de ${from} a ${to}, em dinheiro: os insumos que mais pesaram. A comida da equipe e as cortesias ainda estão aqui dentro.`;
+
+// Under the table: what has no value could be the biggest one.
+export const noValueLine = (count: number) =>
+  count === 1
+    ? "1 insumo sem valor ficou de fora. Toque para ver."
+    : `${count} insumos sem valor ficaram de fora. Toque para ver.`;
 
 // What moved between the two groups, in one of them. null: nothing.
 export function transferLine(

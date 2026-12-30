@@ -8,10 +8,13 @@ import {
   crossingPhrase,
   enteredMessage,
   gapPhrase,
+  groupLines,
   isOf,
   maybePhrase,
   missingPhrase,
+  noPeriodPhrase,
   notItemsPhrase,
+  noValueLine,
   outflowLine,
   soldReason,
   takenOutMessage,
@@ -122,6 +125,74 @@ test("why it is an estimate: first what a person can do now", () => {
   assert.equal(
     soldReason(cost({ total: sum({ estimated: 2 }) }), "total"),
     "o valor de 2 insumos não é certo. Veja abaixo o motivo.",
+  );
+});
+
+test("on the home, the reason does not point below: the answer is on another screen", () => {
+  const no = { isConfirmed: false };
+  assert.equal(
+    soldReason(cost(no), "total", false),
+    "falta dizer se tudo foi lançado.",
+  );
+  assert.equal(
+    soldReason(cost({ crossings: [lemon] }), "food", false),
+    "falta lançar uma troca entre a cozinha e o bar.",
+  );
+  assert.equal(
+    soldReason(cost({ total: sum({ estimated: 2 }) }), "total", false),
+    "o valor de 2 insumos não é certo.",
+  );
+  // Only what has no group is asked: the rest of FoodCost is not needed.
+  assert.equal(
+    soldReason(
+      { ...cost(), items: [{ gap: { kind: "no_group" } }] },
+      "total",
+      false,
+    ),
+    "falta dizer se 1 insumo é comida ou bebida.",
+  );
+});
+
+test("the card of the home: by group only when there is more than one", () => {
+  assert.equal(groupLines(cost({ groups: { food: sum() } })), null);
+  // What has no group alone is the total.
+  assert.equal(groupLines(cost({ groups: {}, noGroup: sum() })), null);
+  assert.deepEqual(
+    groupLines(cost({ groups: { food: sum() }, noGroup: sum() })).map(
+      (one) => one.label,
+    ),
+    ["Comida", "Sem grupo"],
+  );
+  assert.deepEqual(
+    groupLines(cost()).map((one) => one.key),
+    ["food", "beverage"],
+  );
+  // An item with no group and nothing sold of it is not news.
+  assert.deepEqual(
+    groupLines(cost({ noGroup: sum({ sold: "0.000000" }) })).map(
+      (one) => one.key,
+    ),
+    ["food", "beverage"],
+  );
+  // With no value it is kept: it is what is missing.
+  assert.deepEqual(
+    groupLines(
+      cost({ noGroup: sum({ sold: null, soldStatus: "missing" }) }),
+    ).map((one) => one.key),
+    ["food", "beverage", "none"],
+  );
+});
+
+test("the home with no period says what to do, and what has no value is not hidden", () => {
+  assert.match(noPeriodPhrase(false), /^Conte o estoque para começar./);
+  assert.match(noPeriodPhrase(true), /^Feche a próxima contagem/);
+  assert.equal(
+    noValueLine(1),
+    "1 insumo sem valor ficou de fora. Toque para ver.",
+  );
+  assert.equal(
+    noValueLine(3),
+    "3 insumos sem valor ficaram de fora. Toque para ver.",
   );
 });
 

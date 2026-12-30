@@ -112,7 +112,7 @@ test("06. Owner home: company and role, tab bar with Início, Compras, Estoque, 
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(
-    page.getByRole("heading", { level: 1, name: "O que fazer agora" }),
+    page.getByRole("heading", { level: 1, name: "Início" }),
   ).toBeVisible();
   await expect(header(page).getByText("Restaurante X")).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText([

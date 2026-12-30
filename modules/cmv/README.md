@@ -70,6 +70,7 @@ Rules that later code must know:
 - **The day of an entry** is today. Opened from a period that ended, it is the last day of it. A day of another period says that it counts there.
 - **During the week an ingredient has no money:** the count that closes the period gives it the cost.
 - **An entry taken out of a period already answered** says that the answer stays.
+- **On the home** (`getHomeCost`, #107): the period of the last closed count, the question of the period and a transfer missing for sure as "Fazer agora", and the five ingredients that left the stock with the most money. The ones with no value are not in that list, so a line under it says how many there are, with the tap to this screen. It reads the same four functions as `[countId]`, and only the names it shows.
 
 ## 6. Limits accepted
 
