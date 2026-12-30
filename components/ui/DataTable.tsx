@@ -8,6 +8,10 @@
 // Each row has its status (AGENTS.md 9.2, golden rule 2); the table has one
 // sentence above it that says what its numbers mean. The explicit roles keep
 // it a table for screen readers when CSS changes how it is drawn.
+//
+// A row that opens something has its name as a RowTarget: the whole row is
+// what you tap, as a Row of Rows.tsx, and it shows under the mouse.
+import Link from "next/link";
 import type { DataStatus } from "./rules.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 
@@ -96,7 +100,7 @@ export function DataTable<K extends string>({
                 <tr
                   key={row.id}
                   role="row"
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-2.5 lg:table-row lg:p-0"
+                  className="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-2.5 has-[[data-row-target]]:hover:bg-hover lg:table-row lg:p-0"
                 >
                   <td
                     role="cell"
@@ -136,5 +140,33 @@ export function DataTable<K extends string>({
         </div>
       )}
     </div>
+  );
+}
+
+// The link or button covers the whole row through ::after. On the phone its
+// name sits at the top, in line with the number at its right.
+const TARGET =
+  "flex min-h-tap min-w-0 flex-col text-left outline-none lg:justify-center after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand";
+
+// The name of a row that opens something (its first cell).
+export function RowTarget({
+  children,
+  ...target
+}: { children: React.ReactNode } & (
+  { href: string } | { onClick: () => void }
+)) {
+  return "href" in target ? (
+    <Link data-row-target href={target.href} className={TARGET}>
+      {children}
+    </Link>
+  ) : (
+    <button
+      data-row-target
+      type="button"
+      onClick={target.onClick}
+      className={TARGET}
+    >
+      {children}
+    </button>
   );
 }

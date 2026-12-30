@@ -2,9 +2,11 @@
 // (modules/inventory/counting.ts and text.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { toDecimal } from "../modules/items/fraction.ts";
 import {
   answerFrom,
   chainsOf,
+  countedItems,
   groupsOf,
   isSameAnswer,
   missingIn,
@@ -152,6 +154,68 @@ test("an item in two places is counted only when both are", () => {
     typed(MILK, BAR, { loose: "2" }, "ml"),
   );
   assert.equal(progressOf(groupsOf(one, one.lines, draft)).counted, 1);
+});
+
+test("the table of a count: one row per item, its places added up, by name", () => {
+  const one = data({
+    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    placeItems: [
+      kept(COLD, MILK),
+      kept(BAR, MILK),
+      kept(COLD, FLOUR),
+      kept(BAR, CHEESE),
+    ],
+    lines: [
+      line(MILK, COLD, { [BOTTLE]: "2" }),
+      line(MILK, BAR, { loose: "500" }),
+      line(FLOUR, COLD, { [BAG]: "1", loose: "300" }),
+    ],
+  });
+  const draft = putAnswer(
+    NO_DRAFT,
+    one.lines,
+    typed(EGG, null, { [TRAY]: "1" }, "un"),
+  );
+  const rows = countedItems(groupsOf(one, one.lines, draft));
+  // Cheese was not counted anywhere: not a row.
+  assert.deepEqual(
+    rows.map(({ item, entries, counted }) => [
+      item.name,
+      entries.map((entry) => entry.placeId),
+      counted.value === null ? null : toDecimal(counted.value, 0),
+      counted.status,
+    ]),
+    [
+      // The size of a bag is not known: missing, never the 300 g alone.
+      ["Farinha", [COLD], null, "missing"],
+      // Both places, in base units: 2 bottles of 1 l and 500 ml.
+      ["Leite", [COLD, BAR], "2500", "real"],
+      // What is on the phone counts too.
+      ["Ovo", [null], "30", "real"],
+    ],
+  );
+  // Nothing counted: no rows.
+  assert.deepEqual(countedItems(groupsOf(data(), [], NO_DRAFT)), []);
+});
+
+test("the table of an open count: a place not counted yet makes the item missing", () => {
+  const one = data({
+    items: [milk],
+    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    placeItems: [kept(COLD, MILK), kept(BAR, MILK)],
+    lines: [line(MILK, COLD, { [BOTTLE]: "2" })],
+  });
+  const [row] = countedItems(groupsOf(one, one.lines, NO_DRAFT));
+  // Never the 2 l of Câmara fria as if it were all of it.
+  assert.deepEqual(row.counted, { value: null, status: "missing" });
+  // Both places stay in the row, so each one says what is known.
+  assert.deepEqual(
+    row.entries.map((entry) => [entry.placeId, entry.answer]),
+    [
+      [COLD, { [BOTTLE]: "2" }],
+      [BAR, null],
+    ],
+  );
 });
 
 test("an archived place shows up only with what was counted in it", () => {

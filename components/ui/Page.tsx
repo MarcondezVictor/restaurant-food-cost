@@ -1,3 +1,5 @@
+"use client";
+
 // The page of a screen that has its own layout on the computer (issue 105):
 // a short tag ("Aberta · seg 21/12"), the title, one sentence that says what
 // the numbers mean, and the actions at the top right; then cards for the
@@ -8,6 +10,14 @@
 // it is the phone column, with the way back at the top and the actions at the
 // bottom; from 1024 px the way back hides (the list is beside it,
 // ListDetail.tsx) and the actions move to the top right.
+//
+// A page that is one step of a task (a count, walked place by place) names
+// the step in `screen`, as Frame does: at each new one the page goes back to
+// the top, and the title takes the focus when nothing else has it, so a
+// screen reader reads it. `question`: on the phone it takes the whole screen,
+// with no tab bar (globals.css), and its way back stays on the computer: it
+// goes back in the task, not to the list beside it.
+import { useEffect, useRef } from "react";
 import { BackHeader, type Back } from "./BackHeader.tsx";
 import { BottomBar } from "./BottomBar.tsx";
 
@@ -17,6 +27,8 @@ export function Page({
   meaning,
   actions,
   back,
+  screen,
+  question = false,
   children,
 }: {
   tag?: string;
@@ -25,19 +37,34 @@ export function Page({
   meaning: string;
   // Buttons or ButtonLinks, the main one first.
   actions?: React.ReactNode;
-  // On the phone only.
+  // On the phone only, unless it is a question.
   back?: Back;
+  // The step of a task this page is.
+  screen?: string;
+  question?: boolean;
   children: React.ReactNode;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (screen === undefined) return;
+    window.scrollTo(0, 0);
+    if (document.activeElement === document.body)
+      heading.current?.focus({ preventScroll: true });
+  }, [screen]);
+
   return (
     <>
-      {back && <BackHeader back={back} phoneOnly />}
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-gutter pt-5 pb-6 lg:mx-0 lg:max-w-content lg:gap-6 lg:pt-6">
+      {back && <BackHeader back={back} phoneOnly={!question} />}
+      <main
+        data-question={question || undefined}
+        className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-gutter pt-5 pb-6 lg:mx-0 lg:max-w-content lg:gap-6 lg:pt-6"
+      >
         <PageHeader
           tag={tag}
           title={title}
           meaning={meaning}
           actions={actions}
+          heading={heading}
         />
         {children}
         {actions && <BottomBar phoneOnly>{actions}</BottomBar>}
@@ -54,11 +81,13 @@ export function PageHeader({
   title,
   meaning,
   actions,
+  heading,
 }: {
   tag?: string;
   title: string;
   meaning: string;
   actions?: React.ReactNode;
+  heading?: React.Ref<HTMLHeadingElement>;
 }) {
   return (
     <header className="flex items-start justify-between gap-6">
@@ -68,7 +97,11 @@ export function PageHeader({
             {tag}
           </p>
         )}
-        <h1 className="font-serif text-section lining-nums break-words lg:text-page">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-serif text-section lining-nums break-words outline-none lg:text-page"
+        >
           {title}
         </h1>
         <p className="text-body break-words">{meaning}</p>

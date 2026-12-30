@@ -31,6 +31,7 @@ import {
 } from "../actions.ts";
 import {
   answerOf,
+  countedItems,
   dropAnswer,
   groupsOf,
   isSameAnswer,
@@ -71,6 +72,7 @@ import { ChangeDay } from "./ChangeDay.tsx";
 import { ClosedCount } from "./ClosedCount.tsx";
 import { Closing } from "./Closing.tsx";
 import { Conflict, type Resolution } from "./Conflict.tsx";
+import { CountTable } from "./CountTable.tsx";
 import { LeftOpen } from "./LeftOpen.tsx";
 import { PlaceList } from "./PlaceList.tsx";
 import { PlaceName } from "./PlaceName.tsx";
@@ -91,6 +93,8 @@ import {
 const OFFLINE =
   "Sem internet. O que você contou continua neste celular. Tente de novo quando ela voltar.";
 const PLACE_HINT = "Como “Câmara fria” ou “Bar”.";
+// An open count has no value yet (askStockValue): no money on its page.
+const NO_VALUE_YET = "O valor do estoque sai quando a contagem terminar.";
 
 type Props = {
   companyId: string;
@@ -727,6 +731,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       <ClosedCount
         data={data}
         groups={groupsOf(data, lines, NO_DRAFT)}
+        value={value}
         today={today}
         userId={userId}
         listPath={listPath}
@@ -738,22 +743,26 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         onRestore={() => restore(countId)}
       >
         {value && (
-          <StockTotalCard
-            value={value}
-            day={formatDay(count.date, today)}
-            onOpen={() => open(VALUE_STEP)}
-            {...costs}
-          />
+          // As wide as a card on the computer, not as the page.
+          <div className="lg:max-w-xl">
+            <StockTotalCard
+              value={value}
+              day={formatDay(count.date, today)}
+              onOpen={() => open(VALUE_STEP)}
+              {...costs}
+            />
+          </div>
         )}
         {value && data.last && (
-          <>
+          // Side by side on the computer, as wide as their words.
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:[&>*]:w-auto">
             <ButtonLink variant="secondary" href={costOf(countId)}>
               Custo da comida desde {formatDay(data.last.date, today)}
             </ButtonLink>
             <Button variant="secondary" onClick={() => open(USAGE_STEP)}>
               O que saiu desde {formatDay(data.last.date, today)}
             </Button>
-          </>
+          </div>
         )}
         {problem}
         {draft.answers.length > 0 && !count.cancelled && (
@@ -954,7 +963,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
 
   // --- the start ------------------------------------------------------------
 
-  const day = `Fim de ${formatDay(count.date, today)}`;
+  const tag = `Aberta · fim de ${formatDay(count.date, today)}`;
   // Leaving the count sends what is still on the phone.
   const out: Back =
     draft.answers.length === 0
@@ -980,7 +989,8 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         group={groups[0]}
         more={null}
         back={out}
-        note={day}
+        tag={tag}
+        explain={NO_VALUE_YET}
         onCount={(entry) => openEntry(entry)}
         main={{
           label: "Terminar contagem",
@@ -1009,19 +1019,31 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       </PlaceList>
     );
 
+  const counted = countedItems(groups);
   return (
     <Places
       groups={groups}
       back={out}
-      note={day}
+      tag={tag}
+      meaning={`${progressLine(progress.counted, progress.items)}. ${NO_VALUE_YET}`}
       open={open}
       onFinish={() => finish()}
-      end={<div className="flex justify-end">{cancelButton}</div>}
+      end={
+        <>
+          {counted.length > 0 && (
+            <CountTable
+              rows={counted}
+              hasPlaces
+              nameOf={nameOf}
+              value={null}
+              meaning="O que já foi contado de cada insumo, somando os lugares."
+            />
+          )}
+          <div className="flex justify-end">{cancelButton}</div>
+        </>
+      }
     >
       {problem}
-      <p className="text-muted">
-        {progressLine(progress.counted, progress.items)}
-      </p>
     </Places>
   );
 }
