@@ -3,8 +3,8 @@
 -- (that creates the accounts through the e-mail code).
 --
 --   Restaurant N (e2e00000-...-0009): owner e2e-n-dono, and e2e-n-equipe, who
---   is manager here and chef later in the spec. Six items. Atacado Exemplo
---   sells five of them and has one invoice, of a week ago. Granja Exemplo
+--   is manager here and chef later in the spec. Six items. Example Wholesale
+--   sells five of them and has one invoice, of a week ago. Example Farm
 --   sells eggs, with four invoices of one box, and bananas by the kilo, which
 --   are used by the unit and have no weight yet.
 --
@@ -35,11 +35,11 @@ begin
     loss_percent, loss_status
   )
   values
-    ('e2e00000-0000-4000-8000-000000000901', company, 'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000902', company, 'Farinha', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000903', company, 'Leite', 'purchased', 'food', 'ml', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000904', company, 'Cogumelo', 'purchased', 'food', 'g', null, 10, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000905', company, 'Manteiga', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000901', company, 'Egg', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000902', company, 'Flour', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000903', company, 'Milk', 'purchased', 'food', 'ml', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000904', company, 'Mushroom', 'purchased', 'food', 'g', null, 10, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000905', company, 'Butter', 'purchased', 'food', 'g', null, 0, 'informed'),
     ('e2e00000-0000-4000-8000-000000000906', company, 'Banana', 'purchased', 'food', 'un', 'missing', 0, 'informed')
   on conflict (id) do nothing;
 
@@ -62,7 +62,7 @@ begin
   on conflict (id) do nothing;
 
   insert into public.suppliers (id, company_id, name)
-  values (atacado, company, 'Atacado Exemplo'), (granja, company, 'Granja Exemplo')
+  values (atacado, company, 'Example Wholesale'), (granja, company, 'Example Farm')
   on conflict (id) do nothing;
 
   insert into public.supplier_items (

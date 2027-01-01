@@ -26,11 +26,11 @@ Columns and limits: `supabase/migrations/20261226000000_r19_recipes.sql`. Why it
 Rules that later code must know:
 
 - **Half a recipe has no cost.** Without a yield, or with one quantity or price unknown, the cost is `missing`. That is why the screens save each ingredient at once and ask the yield last.
-- **The yield is what was typed** ("120 conchas"). `yieldInBase()` calculates its size with the packages of now.
+- **The yield is what was typed** ("120 ladles"). `yieldInBase()` calculates its size with the packages of now.
 - **`before_cleaning`:** the quantity was weighed with what is thrown away still in it. The yield already shows that loss, so the loss of the ingredient is left out. Without it, the same trimming counts twice (case 9b in `docs/unit-cases.md`).
 - **`is_piece`** marks the piece that is cut into portions, at most one per recipe and always weighed before cleaning. Its quantity and the yield come from one weighing, so a screen that corrects one asks for both and saves them together.
 - **Mince that is counted is another preparation,** and its weight comes out of the piece (case 9i).
-- **Status:** what is typed here is `informed`, a guess is `simulated`, "Não sei" is empty and `missing`. `real` comes with the yield tests (#77).
+- **Status:** what is typed here is `informed`, a guess is `simulated`, "Not sure" is empty and `missing`. `real` comes with the yield tests (#77).
 - **The unit is in the foreign key.** An ingredient in a recipe, also one that was taken out, keeps its base unit, and so does a preparation with a yield. A change is refused with 23503. A preparation with no yield yet can still change its unit.
 
 ## 4. Saving
@@ -41,7 +41,7 @@ Rules that later code must know:
 - **Undo** is the recipe from before, saved by the same function with the version of now. It is refused, like any other change, if it would close a loop.
 - **`before_cleaning` and `is_piece` go in every save,** for every line: `toRows()` writes both. Left out, `save_recipe` keeps what a line has, but a line that comes back after it was taken out would be a new one, weighed after cleaning: the portion would cost more and the piece would not be a piece.
 - **The undo always sends both, as they were,** with the rest of the recipe from before.
-- **No quantity is not "Não sei".** `save_recipe` takes a line with no quantity as `missing`. The app does not let one through: `readChange()` refuses a quantity that was not said.
+- **No quantity is not "Not sure".** `save_recipe` takes a line with no quantity as `missing`. The app does not let one through: `readChange()` refuses a quantity that was not said.
 - **Loops** are refused by a trigger (`recipe_lines_no_cycle`), with one lock per company, so two people cannot close one together. The action then looks for the way between the two and says the names.
 - **The action changes one answer.** The screen sends the answer and the version it saw; the action puts it in the stored recipe and saves the whole.
 
@@ -51,11 +51,11 @@ Rules that later code must know:
 
 ## 6. Screens
 
-- **On the ingredient:** the cost of one kilo, litre or unit, what it was calculated from, each gap with a link to where it is answered, and what goes in. Something bought or made in the house also shows where it goes ("Entra em").
-- **`/receita`:** one question at a time, kept in the address (`?passo=`). "Misturo ingredientes" goes to the list, how much of each one and the yield. "Corto ou porciono uma peça" goes to the piece and then asks the piece and the portions together.
-- **In the list and on the home,** something made in the house with no recipe or no yield is marked "Falta" (`getItemsWithGaps()`), and the mark leads to the answer.
+- **On the ingredient:** the cost of one kilo, litre or unit, what it was calculated from, each gap with a link to where it is answered, and what goes in. Something bought or made in the house also shows where it goes ("Goes into").
+- **`/receita`:** one question at a time, kept in the address (`?passo=`). "I mix ingredients" goes to the list, how much of each one and the yield. "I cut or portion a piece" goes to the piece and then asks the piece and the portions together.
+- **In the list and on the home,** something made in the house with no recipe or no yield is marked "Missing" (`getItemsWithGaps()`), and the mark leads to the answer.
 - **Every answer is saved at once,** with an undo. Closed halfway, the recipe is there with no cost.
-- **How it was weighed** ("Já limpo" or "Antes de limpar") is asked only for something bought with a loss, or with a loss nobody knows.
+- **How it was weighed** ("Already clean" or "Before cleaning") is asked only for something bought with a loss, or with a loss nobody knows.
 - **A package that changes size** changes a yield that was said in it. The message says from how much to how much.
 - **Archived,** an ingredient stays in the recipe with its last price, and is not offered again.
 

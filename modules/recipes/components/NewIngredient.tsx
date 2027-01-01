@@ -1,6 +1,6 @@
 "use client";
 
-// The wizard of a new item, opened from a recipe. "Está certo" saves the item
+// The wizard of a new item, opened from a recipe. "Looks right" saves the item
 // and goes on to how much of it goes in.
 import { useRouter } from "next/navigation";
 import { saveItem } from "@/modules/items/actions";

@@ -2,7 +2,7 @@
 
 // Server actions of the purchases module, in the AGENTS.md section 8 order:
 // validate input, check session and role, write and confirm, revalidate,
-// return a message in Portuguese. Arguments are unknown and validated from
+// return a message in English. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
 import { checkModule } from "@/lib/modules/guard";
@@ -17,20 +17,19 @@ import { alreadyEntered, isNumberTaken, savedMessage } from "./text.ts";
 import type { History, PurchaseResult, SaveResult } from "./types.ts";
 
 const MODULE = "purchases.list";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
 const SUPPLIER_NOT_FOUND =
-  "Fornecedor não encontrado, ou já arquivado. Volte para a lista.";
-const PURCHASE_NOT_FOUND = "Nota não encontrada. Volte para a lista.";
+  "Supplier not found, or already archived. Go back to the list.";
+const PURCHASE_NOT_FOUND = "Invoice not found. Go back to the list.";
 const UNREADABLE =
-  "Não deu para ler essa nota. Atualize a tela e tente de novo.";
-const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+  "Could not read this invoice. Refresh the page and try again.";
+const TRY_AGAIN = "Could not save now. Try again.";
 const NEW_QUESTION =
-  "Apareceu algo para conferir. A nota ainda não foi salva: veja acima.";
+  "Something came up to check. The invoice is not saved yet: see above.";
 const ALREADY_SAVED =
-  "Essa nota já tinha sido salva. A correção não entrou. Abra a nota para corrigir.";
+  "This invoice was already saved. The correction was not saved. Open the invoice to correct it.";
 const CHANGED_BEFORE =
-  "Alguém mudou essa nota antes de você. Veja como ficou. A sua correção não foi salva.";
+  "Someone changed this invoice before you. See how it is now. Your correction was not saved.";
 
 const failed = (message: string) => ({ status: "error", message }) as const;
 
@@ -204,7 +203,7 @@ async function setCancelled(
   if (isNumberTaken(error)) {
     const number = (await getPurchase(companyId, purchaseId))?.draft.number;
     return failed(
-      `Já existe outra nota ${number} desse fornecedor. Cancele essa outra antes de trazer esta de volta.`,
+      `There is already another invoice ${number} from this supplier. Cancel that one before bringing this one back.`,
     );
   }
   if (error) return failed(TRY_AGAIN);
@@ -214,8 +213,8 @@ async function setCancelled(
   return {
     status: "ok",
     message: cancelledAt
-      ? "Nota cancelada. O preço dela não vale mais."
-      : "A nota voltou.",
+      ? "Invoice cancelled. Its price no longer counts."
+      : "The invoice is back.",
   };
 }
 
@@ -239,7 +238,7 @@ export async function recalculateLine(input: unknown): Promise<PurchaseResult> {
   if (!product || currentBase(line, product) !== base) {
     revalidate(companyId);
     return failed(
-      "A embalagem mudou de novo, ou essa linha já foi atualizada. Veja como ficou.",
+      "The package changed again, or this line was already updated. See how it is now.",
     );
   }
 
@@ -257,5 +256,5 @@ export async function recalculateLine(input: unknown): Promise<PurchaseResult> {
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 
   revalidate(companyId);
-  return { status: "ok", message: "Linha atualizada." };
+  return { status: "ok", message: "Line updated." };
 }

@@ -2,7 +2,7 @@
 
 // Server actions of the recipes module, in the AGENTS.md section 8 order:
 // validate input, check session and role, write and confirm, revalidate,
-// return a message in Portuguese. Arguments are unknown and validated from
+// return a message in English. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
 import { checkModule } from "@/lib/modules/guard";
@@ -24,13 +24,12 @@ import type { RecipeContent, RecipeResult, SavedRecipe } from "./types.ts";
 
 // The recipe lives on the screen of the item, for the same people.
 const MODULE = "items.list";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
 const ITEM_NOT_FOUND =
-  "Insumo não encontrado, ou já arquivado. Volte para a lista.";
+  "Ingredient not found, or already archived. Go back to the list.";
 const UNREADABLE =
-  "Não deu para ler essa resposta. Atualize a tela e responda de novo.";
-const FAILED = "Não deu para salvar agora. Tente de novo.";
+  "Could not read this answer. Refresh the page and answer again.";
+const FAILED = "Could not save now. Try again.";
 
 const failed = (message: string) => ({ status: "error", message }) as const;
 
@@ -85,10 +84,10 @@ export async function changeRecipe(input: unknown): Promise<RecipeResult> {
     version: saved.version ?? recipe?.version ?? 1,
     message:
       change.kind === "out"
-        ? `“${added?.name ?? "Ingrediente"}” saiu da receita.`
+        ? `“${added?.name ?? "Ingredient"}” left the recipe.`
         : isNew
-          ? `“${added!.name}” entrou na receita.`
-          : "Salvo.",
+          ? `“${added!.name}” went into the recipe.`
+          : "Saved.",
     // Written over the version that was read here, so `before` is what was
     // there. Nothing was written: there is nothing to undo.
     ...(saved.version !== null && {
@@ -114,7 +113,7 @@ export async function undoRecipe(input: unknown): Promise<RecipeResult> {
     ? {
         status: "ok",
         version: saved.version ?? seen,
-        message: "Desfeito. A receita de antes voltou.",
+        message: "Undone. The recipe is back as it was.",
       }
     : saved;
 }
@@ -174,8 +173,6 @@ async function loopIn(
   if (!way) return FAILED;
   const items = await getLinkedItems(companyId, way);
   return loopPhrase(
-    way.map(
-      (id) => items.find((one) => one.id === id)?.name ?? "Outro preparo",
-    ),
+    way.map((id) => items.find((one) => one.id === id)?.name ?? "Another prep"),
   );
 }

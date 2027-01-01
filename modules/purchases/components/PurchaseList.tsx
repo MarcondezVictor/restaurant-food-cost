@@ -35,7 +35,7 @@ export function PurchaseList({
       {purchases.length === 0 ? (
         <p className="text-muted">{empty}</p>
       ) : (
-        <Rows label="Notas">
+        <Rows label="Invoices">
           {purchases.map((one) => (
             <Row
               key={one.id}
@@ -61,12 +61,12 @@ export function PurchaseList({
         <div className="flex flex-wrap justify-between gap-x-4">
           {page > 1 && (
             <TextLink href={`${listPath}pagina=${page - 1}`}>
-              Ver mais novas
+              See newer
             </TextLink>
           )}
           {more && (
             <TextLink href={`${listPath}pagina=${page + 1}`}>
-              Ver mais antigas
+              See older
             </TextLink>
           )}
         </div>

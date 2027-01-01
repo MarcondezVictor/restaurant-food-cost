@@ -59,23 +59,23 @@ export function WhatCame({
   const found = listed.filter((one) => searchKey(one.title).includes(wanted));
 
   return (
-    <Frame title="O que veio?" back={back} note={supplierName} screen="veio">
+    <Frame title="What came?" back={back} note={supplierName} screen="veio">
       {children}
       <p className="text-muted">
         {listed.length === 0
-          ? "Esse fornecedor ainda não tem produtos. Toque em “Veio outra coisa”."
-          : "Toque só no que veio nesta nota."}
+          ? "This supplier has no products yet. Tap “Something else came”."
+          : "Tap only what came on this invoice."}
       </p>
       {listed.length >= SEARCH_FROM && (
         <SearchField value={search} onChange={setSearch} />
       )}
       {listed.length > 0 && found.length === 0 && (
         <p role="status" className="text-muted">
-          Nenhum produto com esse nome.
+          No product with this name.
         </p>
       )}
       {found.length > 0 && (
-        <Rows label="Produtos">
+        <Rows label="Products">
           {found.flatMap((product) => {
             const lines = linesOf(product.id);
             if (lines.length === 0)
@@ -108,7 +108,7 @@ export function WhatCame({
           })}
         </Rows>
       )}
-      <Rows label="O resto da nota">
+      <Rows label="The rest of the invoice">
         {draft.lines
           .filter((one) => one.productId === null)
           .map((line) => (
@@ -124,22 +124,22 @@ export function WhatCame({
             </Row>
           ))}
         <Row onClick={() => open("outra")}>
-          <RowTitle title="Veio outra coisa" />
+          <RowTitle title="Something else came" />
         </Row>
         <Row onClick={() => open("extras")}>
           <RowTitle
-            title="Frete, impostos ou desconto da nota"
+            title="Freight, taxes or invoice discount"
             line={extrasLine(draft)}
           />
         </Row>
         <Row onClick={() => open("papel", "veio")}>
           <RowTitle
-            title="Data, total e número"
+            title="Date, total and number"
             line={join([
               formatDay(draft.date!, dayOf(new Date())),
               arrivalPhrase(draft.arrival, dayOf(new Date())),
               formatMoney(draft.total!),
-              draft.number && `nota ${draft.number}`,
+              draft.number && `invoice ${draft.number}`,
             ])}
           />
         </Row>
@@ -149,14 +149,14 @@ export function WhatCame({
           <StatusLine tone="danger">{NO_LINES}</StatusLine>
         )}
         <p role="status" className="text-center text-muted">
-          Somou {formatMoney(sumOf(draft))} de {formatMoney(draft.total!)}
+          {formatMoney(sumOf(draft))} of {formatMoney(draft.total!)}
         </p>
         <Button
           onClick={() =>
             draft.lines.length === 0 ? setError(true) : open("conferir")
           }
         >
-          Conferir
+          Check
         </Button>
       </BottomBar>
     </Frame>
@@ -179,7 +179,7 @@ function Came() {
       >
         <path d="m5 13 4.5 4.5L19 7" />
       </svg>
-      <span className="sr-only">Já está na nota</span>
+      <span className="sr-only">Already on the invoice</span>
     </span>
   );
 }

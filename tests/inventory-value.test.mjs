@@ -104,8 +104,8 @@ test("no value first, then the estimates, then from the most expensive", () => {
 test("the quantity and the cost, as people say them", () => {
   const line = (quantity, unitCost, unit) =>
     plain(valueLine({ quantity, unitCost }, unit) ?? "-");
-  assert.equal(line("42000", "0.062", "g"), "42 kg × R$ 62.00 por quilo");
-  assert.equal(line("30", "0.95", "un"), "30 units × R$ 0.95 por unidade");
+  assert.equal(line("42000", "0.062", "g"), "42 kg × R$ 62.00 per kilo");
+  assert.equal(line("30", "0.95", "un"), "30 units × R$ 0.95 per unit");
   assert.equal(line("8500", null, "g"), "8.5 kg");
   assert.equal(line("0.000000", null, "g"), "Acabou");
   assert.equal(line(null, "0.062", "g"), "-");
@@ -240,11 +240,11 @@ test("what changed in one item, also when only the status did", () => {
     plain(changePhrase({ unitCost: then }, { unitCost, status }, "g"));
   assert.equal(
     change("0.062", "0.064"),
-    "Mudou depois que fechou: agora R$ 64.00 por quilo.",
+    "Mudou depois que fechou: agora R$ 64.00 per kilo.",
   );
   assert.equal(
     change(null, "0.0036"),
-    "Já dá para saber o custo: R$ 3.60 por quilo.",
+    "Já dá para saber o custo: R$ 3.60 per kilo.",
   );
   assert.equal(
     change("0.062", "0.062", "simulated"),
@@ -263,15 +263,15 @@ test("what changed in one item, also when only the status did", () => {
 test("the recipe of today, next to the one that is stored", () => {
   const today = (then, unitCost, status = "informed") =>
     plain(recipePhrase({ unitCost: then }, { unitCost, status }, "g"));
-  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12.00 por quilo.");
-  assert.equal(today(null, "0.012"), "Hoje daria R$ 12.00 por quilo.");
+  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12.00 per kilo.");
+  assert.equal(today(null, "0.012"), "Hoje daria R$ 12.00 per kilo.");
   assert.equal(
     today("0.012", "0.012", "simulated"),
-    "Hoje daria o mesmo, R$ 12.00 por quilo, mas estimado.",
+    "Hoje daria o mesmo, R$ 12.00 per kilo, mas estimado.",
   );
   assert.equal(
     today("0.012", "0.012"),
-    "Hoje daria o mesmo, R$ 12.00 por quilo, e sem estimativa.",
+    "Hoje daria o mesmo, R$ 12.00 per kilo, e sem estimativa.",
   );
 });
 

@@ -234,7 +234,7 @@ test("the file opens in Excel in Portuguese, with every item", () => {
   const file = usageFile(usage);
   assert.equal(file.codePointAt(0), 0xfeff);
   assert.deepEqual(file.slice(1).split("\r\n"), [
-    "Insumo;Grupo;Unidade;Tinha em 08/11/2026;Entrou;Ficou em 15/11/2026;Saiu;Custo médio (R$);Valor que saiu (R$);Situação;Saiu de 01/11/2026 a 08/11/2026;Valor que saiu de 01/11/2026 a 08/11/2026 (R$);Situação de 01/11/2026 a 08/11/2026",
+    "Insumo;Grupo;Unidade;Tinha em 8 Nov 2026;Entrou;Ficou em 15 Nov 2026;Saiu;Custo médio (R$);Valor que saiu (R$);Situação;Saiu de 1 Nov 2026 a 8 Nov 2026;Valor que saiu de 1 Nov 2026 a 8 Nov 2026 (R$);Situação de 1 Nov 2026 a 8 Nov 2026",
     "Refrigerante;Beverage;un;24;0;30;-6;2,5;-15;Estimated;;;Missing",
     "Picanha;Food;kg;5;40;3;42;69;2898;Real;35;2135;Real",
     // Not a formula, and what is not known is empty, never 0.

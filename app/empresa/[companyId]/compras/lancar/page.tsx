@@ -20,8 +20,8 @@ export default async function WhoseInvoicePage({
 
   return (
     <Frame
-      title="De quem é a nota?"
-      back={{ label: "Compras", href: path }}
+      title="Whose invoice is it?"
+      back={{ label: "Purchases", href: path }}
       screen="fornecedor"
     >
       <WhoseInvoice
@@ -31,7 +31,7 @@ export default async function WhoseInvoicePage({
       />
       <BottomBar>
         <ButtonLink href={`${path}/fornecedores/novo`} variant="secondary">
-          Cadastrar fornecedor novo
+          Add a new supplier
         </ButtonLink>
       </BottomBar>
     </Frame>

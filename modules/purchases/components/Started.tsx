@@ -16,14 +16,14 @@ type Props = {
   suppliers: { id: string; name: string }[];
 };
 
-// "Nota começada, 2 linhas", by supplier.
+// "Invoice started, 2 lines", by supplier.
 function useStarted({ companyId, userId, suppliers }: Props) {
   if (!useHydrated()) return new Map<string, string>();
   return new Map(
     suppliers.flatMap(({ id }) => {
       const draft = loadInvoice({ userId, companyId, place: id });
       return draft && isStarted(draft)
-        ? [[id, `Nota começada, ${linesCount(draft.lines.length)}`]]
+        ? [[id, `Invoice started, ${linesCount(draft.lines.length)}`]]
         : [];
     }),
   );
@@ -36,7 +36,7 @@ export function StartedInvoices(props: Props) {
   const started = useStarted(props);
   if (started.size === 0) return null;
   return (
-    <Rows label="Notas começadas">
+    <Rows label="Started invoices">
       {props.suppliers
         .filter(({ id }) => started.has(id))
         .map(({ id, name }) => (
@@ -58,7 +58,7 @@ export function WhoseInvoice(props: Props) {
   if (props.suppliers.length === 0)
     return (
       <p className="text-muted">
-        Nenhum fornecedor ainda. Cadastre o primeiro para lançar a nota dele.
+        No suppliers yet. Add the first one to add its invoice.
       </p>
     );
   return (
@@ -66,10 +66,10 @@ export function WhoseInvoice(props: Props) {
       <SearchField value={search} onChange={setSearch} />
       {found.length === 0 ? (
         <p role="status" className="text-muted">
-          Nenhum fornecedor com esse nome.
+          No supplier with this name.
         </p>
       ) : (
-        <Rows label="Fornecedores">
+        <Rows label="Suppliers">
           {found.map(({ id, name }) => (
             <Row key={id} href={hrefOf(props.companyId, id)}>
               <RowTitle title={name} line={started.get(id)} />

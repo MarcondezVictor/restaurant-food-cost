@@ -224,7 +224,7 @@ test("the ingredient that went to the other side", () => {
   );
   assert.equal(
     crossingPhrase({ ...lemon, into: ["Suco de limão", "Xarope"] }),
-    "Suco de limão e Xarope são bebida e levam Limão, que é comida.",
+    "Suco de limão and Xarope são bebida e levam Limão, que é comida.",
   );
   assert.equal(
     maybePhrase({
@@ -287,19 +287,19 @@ test("what is missing in an item says the day and the tap", () => {
     gapPhrase({ itemId: "1", isMissing, gap }, period, TODAY);
   assert.equal(
     say({ kind: "no_line", side: "opening" }),
-    "Não estava na contagem de 13/12. Toque para dizer se tinha.",
+    "Não estava na contagem de 13 Dec. Toque para dizer se tinha.",
   );
   assert.equal(
     say({ kind: "no_line", side: "closing" }),
-    "Não estava na contagem de 20/12. Toque para dizer se ficou.",
+    "Não estava na contagem de 20 Dec. Toque para dizer se ficou.",
   );
   assert.equal(
     say({ kind: "count", side: "opening", isSize: false }),
-    "Não foi contado em 13/12. Toque para contar.",
+    "Não foi contado em 13 Dec. Toque para contar.",
   );
   assert.match(
     say({ kind: "count", side: "closing", isSize: true }),
-    /tamanho da embalagem contada em 20\/12/,
+    /tamanho da embalagem contada em 20 Dec/,
   );
   const why = {
     reason: "no_purchase",
