@@ -126,6 +126,7 @@ export async function savePurchase(input: unknown): Promise<SaveResult> {
     purchase: {
       supplier_id: supplierId,
       invoice_date: draft.date,
+      arrival_date: draft.arrival,
       number: draft.number,
       total: draft.total,
       freight: draft.freight,

@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toDecimal } from "../modules/items/fraction.ts";
 import {
+  ARRIVAL_DAYS,
   baseQuantity,
+  checkArrivalDate,
   checkDescription,
   checkExtra,
   checkInvoiceDate,
@@ -188,6 +190,26 @@ test("an invoice is from today or before", () => {
     null,
   ])
     assert.match(checkInvoiceDate(bad, today).message, /Confira a data/);
+});
+
+test("the goods arrived on the invoice date, or up to 31 days away from it (10x, 10y)", () => {
+  const today = dayOf(new Date("2026-12-31T01:00:00Z"));
+  assert.equal(today, "2026-12-30");
+  const arrival = (day, invoice = "2026-12-28") =>
+    checkArrivalDate(day, invoice, today);
+  assert.deepEqual(arrival(null), { ok: true, value: null });
+  assert.deepEqual(arrival("2026-12-28"), { ok: true, value: null });
+  assert.deepEqual(arrival("2026-12-30"), { ok: true, value: "2026-12-30" });
+  assert.deepEqual(arrival("2026-12-26"), { ok: true, value: "2026-12-26" });
+  assert.equal(ARRIVAL_DAYS, 31);
+  assert.equal(arrival("2026-11-27").ok, true);
+  assert.match(arrival("2026-11-26").message, /mais de 31 dias/);
+  assert.equal(arrival("2026-12-30", "2026-11-29").ok, true);
+  assert.match(arrival("2026-12-30", "2026-11-28").message, /mais de 31 dias/);
+  // The day of São Paulo: at 22:00 there it is already tomorrow in UTC.
+  assert.match(arrival("2026-12-31").message, /ainda não chegou/);
+  for (const bad of ["2026-02-31", "30/12/2026", "", 20261230])
+    assert.match(arrival(bad).message, /Confira o dia em que a mercadoria/);
 });
 
 test("what is not an item is described, with no document in it", () => {

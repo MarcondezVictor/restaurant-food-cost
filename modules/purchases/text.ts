@@ -76,6 +76,10 @@ export function formatDay(day: string, today: string): string {
 
 export const fullDay = (day: string) => day.split("-").reverse().join("/");
 
+// Only when the goods came on another day than the invoice date.
+export const arrivalPhrase = (arrival: string | null, today: string) =>
+  arrival === null ? null : `chegou em ${formatDay(arrival, today)}`;
+
 const THOUSAND = MEASURES.kg.factor;
 const LARGE: Record<BaseUnit, { per: string; times: Fraction }> = {
   g: { per: "quilo", times: THOUSAND },
