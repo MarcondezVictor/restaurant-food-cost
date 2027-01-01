@@ -13,6 +13,7 @@ import { readOutflow } from "./entry.ts";
 import { getPeriod } from "./queries.ts";
 import { readSalesInput } from "./rules.ts";
 import {
+  daysChangedMessage,
   enteredMessage,
   SALES_SAVED,
   SALES_UNDONE,
@@ -234,8 +235,8 @@ export async function askPeriodAgain(input: unknown): Promise<CmvResult> {
 // The sales of a period (issue 113)
 // ---------------------------------------------------------------------------
 
-// Input: { companyId, countId, total, food }, with food null when only the
-// total was typed. A correction is a new row, and the undo takes it out: the
+// Input: { companyId, countId, total, food, opening, closing }, with food null
+// when only the total was typed, and the two days the screen asked about. A correction is a new row, and the undo takes it out: the
 // sales before it count again.
 export async function saveSales(input: unknown): Promise<SalesResult> {
   const { companyId, countId, ...sent } = readObject(input);
@@ -255,12 +256,22 @@ export async function saveSales(input: unknown): Promise<SalesResult> {
       count_id: countId,
       total: read.value.total,
       food: read.value.food,
+      opening_date: read.value.opening,
+      closing_date: read.value.closing,
     })
     .select("id")
     .returns<{ id: string }[]>();
   if (error?.message.includes("only a period between two closed counts")) {
     revalidate(companyId);
     return failed(NO_PERIOD);
+  }
+  // A count closed, cancelled, brought back or moved while they were typed.
+  if (error?.message.includes("the period has other days now")) {
+    revalidate(companyId);
+    const period = await getPeriod(companyId, countId).catch(() => null);
+    return failed(
+      period ? daysChangedMessage(period, dayOf(new Date())) : NO_PERIOD,
+    );
   }
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 

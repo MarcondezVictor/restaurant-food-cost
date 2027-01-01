@@ -84,6 +84,12 @@ create function pg_temp.sell(n int, total numeric, food numeric default null) re
   values (pg_temp.company(), pg_temp.count_id(n), total, food)
   returning id;
 $$;
+-- As the screen sends them: with the two days it asked about.
+create function pg_temp.sell_for(n int, total numeric, opening date, closing date) returns uuid language sql as $$
+  insert into public.food_cost_sales (company_id, count_id, total, opening_date, closing_date)
+  values (pg_temp.company(), pg_temp.count_id(n), total, opening, closing)
+  returning id;
+$$;
 -- "percent status" of a group ('none' and 'total' too), in the period that ends
 -- in count n, with one decimal as the screen shows it.
 create function pg_temp.percent(n int, own text) returns text language sql as $$
@@ -229,6 +235,43 @@ update public.stock_counts set count_date = '2026-11-09' where id = pg_temp.coun
 select is(pg_temp.sales(3, 'total'), '-', '14g. the count changes its day: the same');
 
 -- ---------------------------------------------------------------------------
+-- The days the screen asked about
+-- ---------------------------------------------------------------------------
+
+select pg_temp.new_case();
+select pg_temp.bought('Arroz');
+select pg_temp.buy('Arroz', '2026-10-25', 10, 50);
+select pg_temp.count(1, '2026-11-01', '{"Arroz": 10}');
+select pg_temp.count(3, '2026-11-15', '{"Arroz": 4}');
+-- The screen asks for November 2 to 15. On another phone, November 8 closes.
+select pg_temp.count(2, '2026-11-08', '{"Arroz": 8}');
+select throws_ok(
+  $$select pg_temp.sell_for(3, 100, '2026-11-01', '2026-11-15')$$,
+  '23514', 'the period has other days now', 'a stale opening day: refused');
+select throws_ok(
+  $$select pg_temp.sell_for(3, 100, null, '2026-11-14')$$,
+  '23514', 'the period has other days now', 'a stale closing day: refused');
+select throws_ok(
+  $$select pg_temp.sell_for(3, 100, '2026-11-01', null)$$,
+  '23514', 'the period has other days now', 'only the opening day sent, and stale: refused');
+select is(
+  (select count(*) from public.food_cost_sales where company_id = pg_temp.company()),
+  0::bigint, 'nothing was saved');
+select lives_ok($$select pg_temp.sell_for(3, 100, '2026-11-08', '2026-11-15')$$, 'the right days: saved');
+select is(pg_temp.sales(3, 'total'), '100.00', 'and they count');
+update public.stock_counts set count_date = '2026-11-16' where id = pg_temp.count_id(3);
+select throws_ok(
+  $$select pg_temp.sell_for(3, 200, '2026-11-08', '2026-11-15')$$,
+  '23514', 'the period has other days now', 'the closing count changed its day: the old closing day is refused');
+select lives_ok($$select pg_temp.sell(3, 200)$$, 'a row with no days is not checked');
+select is(
+  (select s.opening_date || ' ' || s.closing_date from public.food_cost_sales s
+   where s.company_id = pg_temp.company() and s.total = 200),
+  '2026-11-08 2026-11-16', 'and gets the days of the period');
+select lives_ok(
+  $$select pg_temp.sell_for(3, 300, null, '2026-11-16')$$, 'only the closing day sent, and right: saved');
+
+-- ---------------------------------------------------------------------------
 -- What is refused
 -- ---------------------------------------------------------------------------
 
@@ -280,7 +323,13 @@ select is(
    from information_schema.role_column_grants g
    where g.table_schema = 'public' and g.table_name = 'food_cost_sales'
      and g.grantee = 'authenticated' and g.privilege_type = 'INSERT'),
-  'company_id, count_id, food, total', 'nobody says when, who, or which days');
+  'closing_date, company_id, count_id, food, opening_date, total', 'nobody says when or who');
+select ok(
+  (select count(*) = 0 from information_schema.role_column_grants g
+   where g.table_schema = 'public' and g.table_name = 'food_cost_sales'
+     and g.grantee = 'authenticated' and g.privilege_type = 'INSERT'
+     and g.column_name in ('created_at', 'created_by', 'undone_at')),
+  'the days sent are only checked, never stored as sent (above)');
 select ok(not has_table_privilege('authenticated', 'public.food_cost_sales', 'delete'), 'nobody deletes');
 
 select pg_temp.house();

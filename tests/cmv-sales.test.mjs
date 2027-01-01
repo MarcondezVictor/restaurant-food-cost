@@ -11,10 +11,12 @@ import {
   isAboveSales,
   percentGap,
   percentOf,
+  isDay,
   readSalesInput,
 } from "../modules/cmv/rules.ts";
 import {
   aboveSalesPhrase,
+  daysChangedMessage,
   formatPercent,
   percentGapPhrase,
   restLine,
@@ -73,18 +75,22 @@ test("food goes from zero to the total, and beverage is the rest", () => {
   assert.equal(beverageOf("100.00", "100.00"), "0.00");
 });
 
-test("the server reads the total, and the food only when it was typed", () => {
-  assert.deepEqual(readSalesInput({ total: "100.000", food: null }), {
+test("the server reads the total, the food only when it was typed, and the two days", () => {
+  const days = { opening: "2026-12-01", closing: "2026-12-29" };
+  assert.deepEqual(readSalesInput({ total: "100.000", food: null, ...days }), {
     ok: true,
-    value: { total: "100000.00", food: null },
+    value: { total: "100000.00", food: null, ...days },
   });
-  assert.deepEqual(readSalesInput({ total: "100000.00", food: "80000.00" }), {
-    ok: true,
-    value: { total: "100000.00", food: "80000.00" },
-  });
-  assert.equal(readSalesInput({ total: 100 }).ok, false);
-  assert.equal(readSalesInput({ total: "100", food: 50 }).ok, false);
-  assert.equal(readSalesInput({ total: "100", food: "101" }).ok, false);
+  assert.deepEqual(
+    readSalesInput({ total: "100000.00", food: "80000.00", ...days }),
+    { ok: true, value: { total: "100000.00", food: "80000.00", ...days } },
+  );
+  assert.equal(readSalesInput({ total: 100, ...days }).ok, false);
+  assert.equal(readSalesInput({ total: "100", food: 50, ...days }).ok, false);
+  assert.equal(
+    readSalesInput({ total: "100", food: "101", ...days }).ok,
+    false,
+  );
 });
 
 test("the percentage before saving, and the cost above the sales", () => {
@@ -180,5 +186,36 @@ test("the sales in a sentence", () => {
   assert.equal(
     plain(salesLine({ id: "x", total: "110000.00", food: "88000.00" })),
     "R$ 110.000,00: comida R$ 88.000,00 e bebida R$ 22.000,00.",
+  );
+});
+
+test("the days the screen asked about must be real days", () => {
+  assert.equal(isDay("2026-12-20"), true);
+  assert.equal(isDay("2028-02-29"), true);
+  for (const wrong of [
+    "2026-02-30",
+    "2026-12-1",
+    "20/12/2026",
+    "",
+    null,
+    20261220,
+  ])
+    assert.equal(isDay(wrong), false, String(wrong));
+  const days = { opening: "2026-12-01", closing: "2026-12-29" };
+  for (const sent of [
+    { closing: days.closing },
+    { opening: days.opening },
+    { ...days, closing: "ontem" },
+  ])
+    assert.equal(readSalesInput({ total: "100", ...sent }).ok, false);
+});
+
+test("the period changed while the sales were typed", () => {
+  assert.equal(
+    daysChangedMessage(
+      { openingId: "x", opening: "2026-12-16", closing: "2026-12-20" },
+      TODAY,
+    ),
+    "Os dias mudaram enquanto você digitava: agora são de 17/12 a 20/12. Confira as vendas desses dias.",
   );
 });

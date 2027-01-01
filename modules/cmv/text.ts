@@ -369,5 +369,9 @@ export function salesLine(sales: Sales | null): string {
   return `${formatMoney(sales.total)}: comida ${formatMoney(sales.food)} e bebida ${formatMoney(beverageOf(sales.total, sales.food))}.`;
 }
 
+// The period changed while the sales were typed: they are asked again.
+export const daysChangedMessage = (period: Period, today: string) =>
+  `Os dias mudaram enquanto você digitava: agora são de ${salesDays(period, today)}. Confira as vendas desses dias.`;
+
 export const SALES_SAVED = "Vendas salvas.";
 export const SALES_UNDONE = "Vendas desfeitas.";

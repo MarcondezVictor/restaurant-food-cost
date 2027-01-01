@@ -95,9 +95,14 @@ function Steps({
     if (busy) return;
     setBusy(true);
     setFailure(undefined);
-    const result = await saveSales({ companyId, countId, ...value }).catch(
-      (): SalesResult => ({ status: "error", message: OFFLINE }),
-    );
+    const result = await saveSales({
+      companyId,
+      countId,
+      ...value,
+      // The days on the screen: refused if the period has other days now.
+      opening: period.opening,
+      closing: period.closing,
+    }).catch((): SalesResult => ({ status: "error", message: OFFLINE }));
     if (result.status === "error") {
       setBusy(false);
       setFailure(result.message);

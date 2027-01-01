@@ -41,15 +41,22 @@ comment on table public.food_cost_sales is
 comment on column public.food_cost_sales.food is
   'Of the total, what was food. Beverage is total − food. Empty when only the total was typed.';
 comment on column public.food_cost_sales.opening_date is
-  'With closing_date, the period it was typed for. Written only by a trigger: the row counts only while the period has the same two days.';
+  'With closing_date, the period it was typed for. Written by a trigger: the row counts only while the period has the same two days.';
 
--- The two days come from the counts, as in stock_outflow_confirmations.
+-- The two days come from the counts, as in stock_outflow_confirmations. The
+-- screen sends the days it asked about: when the period has other days now (a
+-- count closed inside it, cancelled, brought back, or of another day), the
+-- sales were typed for the wrong days and are refused. A day not sent is not
+-- checked.
 create function public.food_cost_sales_fill()
 returns trigger
 language plpgsql
 security invoker
 set search_path = ''
 as $$
+declare
+  sent_opening constant date := new.opening_date;
+  sent_closing constant date := new.closing_date;
 begin
   -- Cancelling a count or changing its day takes the same lock.
   perform public.stock_counts_lock(new.company_id);
@@ -60,6 +67,12 @@ begin
       errcode = 'check_violation',
       message = 'only a period between two closed counts has sales',
       constraint = 'food_cost_sales_period';
+  end if;
+  if sent_opening <> new.opening_date or sent_closing <> new.closing_date then
+    raise exception using
+      errcode = 'check_violation',
+      message = 'the period has other days now',
+      constraint = 'food_cost_sales_days';
   end if;
   -- After the lock, so two phones at the same moment still have an order, and
   -- the newest is the one that counts.
@@ -189,7 +202,9 @@ comment on function public.food_cost_result(uuid, uuid) is
 revoke all on table public.food_cost_sales from public, anon, authenticated, service_role;
 
 grant select on table public.food_cost_sales to authenticated;
-grant insert (company_id, count_id, total, food) on table public.food_cost_sales to authenticated;
+-- The days are only checked (food_cost_sales_fill), never stored as sent.
+grant insert (company_id, count_id, total, food, opening_date, closing_date)
+  on table public.food_cost_sales to authenticated;
 grant update (undone_at) on table public.food_cost_sales to authenticated;
 
 revoke all on function public.food_cost_sales_fill() from public, anon, authenticated, service_role;

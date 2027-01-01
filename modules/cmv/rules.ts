@@ -61,21 +61,39 @@ export function checkFood(text: string, total: string): Checked<string> {
 export const beverageOf = (total: string, food: string) =>
   toDecimal(minus(toFraction(total)!, toFraction(food)!), 2);
 
-// What the server reads: { total, food }, as typed or as decimals.
+// A day as the database writes it: "2026-12-20", and one that exists.
+export function isDay(day: unknown): day is string {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day
+  );
+}
+
+const UNREADABLE =
+  "Não deu para ler as vendas. Atualize a tela e tente de novo.";
+
+// What the server reads: { total, food, opening, closing }. The numbers as
+// typed or as decimals, food null when only the total was typed, and the two
+// days of the period the screen asked about: the database refuses them when
+// the period has other days now.
 export function readSalesInput(input: {
   total?: unknown;
   food?: unknown;
-}): Checked<Omit<Sales, "id">> {
-  if (typeof input.total !== "string")
-    return fail("Não deu para ler as vendas. Atualize a tela e tente de novo.");
+  opening?: unknown;
+  closing?: unknown;
+}): Checked<Omit<Sales, "id"> & { opening: string; closing: string }> {
+  const { opening, closing } = input;
+  if (typeof input.total !== "string" || !isDay(opening) || !isDay(closing))
+    return fail(UNREADABLE);
   const total = checkSales(input.total);
   if (!total.ok) return total;
+  const days = { opening, closing };
   if (input.food === null || input.food === undefined)
-    return ok({ total: total.value, food: null });
-  if (typeof input.food !== "string")
-    return fail("Não deu para ler as vendas. Atualize a tela e tente de novo.");
+    return ok({ total: total.value, food: null, ...days });
+  if (typeof input.food !== "string") return fail(UNREADABLE);
   const food = checkFood(input.food, total.value);
-  return food.ok ? ok({ total: total.value, food: food.value }) : food;
+  return food.ok ? ok({ total: total.value, food: food.value, ...days }) : food;
 }
 
 // sold × 100 ÷ sales. Only for the check before saving: what is shown comes
