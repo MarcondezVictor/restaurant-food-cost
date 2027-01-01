@@ -32,11 +32,11 @@ export function ArrangePlaces({
   };
 
   return (
-    <Frame title="Arrumar lugares" back={back} screen="arrumar">
+    <Frame title="Arrange places" back={back} screen="arrumar">
       <p className="text-muted">
-        Deixe na ordem em que você anda pela casa para contar.
+        Put them in the order you walk through the house to count.
       </p>
-      <ul aria-label="Lugares" className="flex flex-col gap-3">
+      <ul aria-label="Places" className="flex flex-col gap-3">
         {places.map(({ id, name }, at) => (
           <li
             key={id}
@@ -46,26 +46,26 @@ export function ArrangePlaces({
             <div className="flex flex-wrap gap-x-4">
               {at > 0 && (
                 <Button variant="link" onClick={() => move(at, at - 1)}>
-                  Subir<span className="sr-only"> {name}</span>
+                  Move up<span className="sr-only"> {name}</span>
                 </Button>
               )}
               {at < places.length - 1 && (
                 <Button variant="link" onClick={() => move(at, at + 1)}>
-                  Descer<span className="sr-only"> {name}</span>
+                  Move down<span className="sr-only"> {name}</span>
                 </Button>
               )}
               <Button variant="link" onClick={() => onRename(id)}>
-                Mudar nome<span className="sr-only"> de {name}</span>
+                Rename<span className="sr-only"> {name}</span>
               </Button>
               <Button variant="dangerLink" onClick={() => setLeaving(id)}>
-                Tirar lugar<span className="sr-only"> {name}</span>
+                Remove place<span className="sr-only"> {name}</span>
               </Button>
             </div>
             <Dialog
               open={leaving === id}
-              title={`Tirar ${name} com a contagem aberta?`}
-              message={`O que já foi contado aqui continua valendo nesta contagem. O que falta contar vai para “${NO_PLACE}”. Não conte de novo em outro lugar o que já foi contado aqui: somaria duas vezes.`}
-              confirmLabel="Tirar lugar"
+              title={`Remove ${name} with the count open?`}
+              message={`What was already counted here still counts in this count. What is not counted yet goes to “${NO_PLACE}”. Do not count again in another place what was counted here: it would add up twice.`}
+              confirmLabel="Remove place"
               onCancel={() => setLeaving(null)}
               onConfirm={async () => {
                 await onArchive(id);

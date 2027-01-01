@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusLine } from "@/components/ui/StatusLine";
 import { Frame } from "@/modules/items/components/Frame";
 import type { LinkedItem } from "@/modules/items/types";
-import { formatMoney } from "@/modules/purchases/text";
+import { formatMoney, listOf } from "@/modules/purchases/text";
 import type { Entry, Group } from "../counting.ts";
 import { unknownIn, unknownSize } from "../text.ts";
 import type { ItemChange, ItemValue, StockValue } from "../types.ts";
@@ -41,12 +41,17 @@ type Props = CostProps & {
 
 export function StockValues({ back, ...props }: Props & { back: Back }) {
   return (
-    <Frame title="Valor por insumo" back={back} screen="valor" question={false}>
+    <Frame
+      title="Value by ingredient"
+      back={back}
+      screen="valor"
+      question={false}
+    >
       <Suspense
         key={props.value.id}
         fallback={
           <p role="status" className="text-muted">
-            Calculando…
+            Calculating…
           </p>
         }
       >
@@ -72,10 +77,10 @@ function List({ value, items, dayOf, listPath, onUpdate, ...row }: Props) {
         {...{ changes, before, dayOf, listPath, onUpdate }}
       />
       <p className="text-muted">
-        Primeiro o que está sem valor ou estimado. Depois, do mais caro para o
-        mais barato.
+        First what has no value or is estimated. Then from the most expensive to
+        the cheapest.
       </p>
-      <Rows label="Valor por insumo">
+      <Rows label="Value by ingredient">
         {byWeight(values).map((one) => {
           const item = byId.get(one.itemId);
           return (
@@ -152,19 +157,19 @@ function ValueRow({
 
   const places =
     why?.reason === "not_counted" && missing.length < entries.length
-      ? `Faltou contar em ${missing.map((entry) => nameOf(entry.placeId)).join(" e ")}. Toque para contar.`
+      ? `Not counted in ${listOf(missing.map((entry) => nameOf(entry.placeId)))}. Tap to count.`
       : null;
   const reason = why
     ? (places ??
       (unknown
-        ? `${unknownSize(unknown.name)} Toque para responder.`
+        ? `${unknownSize(unknown.name)} Tap to answer.`
         : whyPhrase(
-            // "Mudou…" already says when it is an estimate.
+            // "Changed…" already says when it is an estimate.
             isChanged ? { ...one, status: "missing" } : one,
             why,
           )))
     : needsGroup(one)
-      ? "Falta dizer se é comida ou bebida. Toque para responder."
+      ? "Missing: food or beverage. Tap to answer."
       : null;
   const line = valueLine(one, item.baseUnit);
   return (
@@ -192,8 +197,8 @@ function ValueRow({
             )}
             {recipe ? (
               <span className="block text-simulated">
-                A receita mudou depois que fechou.{" "}
-                {recipePhrase(one, recipe, item.baseUnit)} Toque para ver.
+                The recipe changed after it closed.{" "}
+                {recipePhrase(one, recipe, item.baseUnit)} Tap to see.
               </span>
             ) : (
               reason && <span className="block text-simulated">{reason}</span>

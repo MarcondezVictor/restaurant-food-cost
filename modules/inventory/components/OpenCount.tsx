@@ -16,9 +16,9 @@ export function OpenCount({
   current?: boolean;
 }) {
   return (
-    <Rows label="Contagem aberta">
+    <Rows label="Open count">
       <Row href={`/empresa/${companyId}/estoque/${count.id}`} current={current}>
-        <RowTitle title="Contagem aberta" line={openLine(count, today)} />
+        <RowTitle title="Open count" line={openLine(count, today)} />
       </Row>
     </Rows>
   );

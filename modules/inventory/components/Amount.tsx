@@ -10,7 +10,6 @@ import { Segmented } from "@/components/ui/Segmented";
 import { TextLink } from "@/components/ui/TextLink";
 import { Frame } from "@/modules/items/components/Frame";
 import { Understood, useArmed } from "@/modules/items/components/questions";
-import { lowerFirst } from "@/modules/items/text";
 import type { LinkedItem, MeasureUnit } from "@/modules/items/types";
 import { MAX_TYPED } from "@/modules/items/wizard";
 import {
@@ -35,7 +34,7 @@ import {
 } from "../text.ts";
 import type { CountAnswer, SavedLine } from "../types.ts";
 
-const NOTHING = "Escreva quanto tem. Se não tem nada, toque em “Acabou”.";
+const NOTHING = "Type how much there is. If there is none, tap “None left”.";
 
 export type Elsewhere = { name: string; answer: CountAnswer | null };
 
@@ -173,7 +172,7 @@ export function Amount({
 
   return (
     <Frame
-      title={`Quanto tem de ${lowerFirst(item.name)}?`}
+      title={`${item.name}: how much is there?`}
       back={back}
       screen={`contar ${item.id}`}
     >
@@ -185,33 +184,33 @@ export function Amount({
               <Button
                 variant="link"
                 disabled={!armed}
-                loadingLabel="Desfazendo…"
+                loadingLabel="Undoing…"
                 onClick={onUndo}
               >
-                Desfazer a última correção
+                Undo the last correction
               </Button>
             )}
           </div>
         )}
         {unplaced && !answer && (
           <p className="text-simulated">
-            Já contado sem lugar: {answerText(unplaced, item)}. Se você
-            continuar, isso passa para {placeName} e não soma duas vezes.
+            Already counted with no place: {answerText(unplaced, item)}. If you
+            go on, it moves to {placeName} and does not add up twice.
           </p>
         )}
         {elsewhere.map((other) => (
           <p key={other.name} className="text-simulated">
             {other.answer
-              ? `Já contado em ${other.name}: ${answerText(other.answer, item)}. `
-              : `Também está em ${other.name}. `}
-            Conte só o que está aqui.
+              ? `Already counted in ${other.name}: ${answerText(other.answer, item)}. `
+              : `Also in ${other.name}. `}
+            Count only what is here.
           </p>
         ))}
         {last && (
           <p className="text-muted">
             {last.answer
-              ? `Última vez: ${answerText(last.answer, item)}${last.isUnplaced ? ", sem lugar" : ""}, em ${formatDay(last.date, today)}.`
-              : `Na última contagem, em ${formatDay(last.date, today)}, não foi contado aqui.`}
+              ? `Last time: ${answerText(last.answer, item)}${last.isUnplaced ? ", with no place" : ""}, on ${formatDay(last.date, today)}.`
+              : `In the last count, on ${formatDay(last.date, today)}, it was not counted here.`}
           </p>
         )}
         {fields.map((one, at) => (
@@ -243,7 +242,7 @@ export function Amount({
           beside={
             units.length > 1 && (
               <Segmented
-                label="Medida"
+                label="Unit"
                 name="unit"
                 options={units.map((one) => ({ value: one, label: one }))}
                 value={loose.unit}
@@ -262,12 +261,12 @@ export function Amount({
         {unknown && (
           <div>
             <p className="text-simulated">
-              {unknownSize(unknown.name)} Pode contar assim mesmo e responder
-              depois.
+              {unknownSize(unknown.name)} You can count it anyway and answer
+              later.
             </p>
             {line && (
               <TextLink href={`${itemPath}?passo=quanto-${unknown.id}`}>
-                Responder
+                Answer
               </TextLink>
             )}
           </div>
@@ -278,26 +277,26 @@ export function Amount({
             return (
               <div key={one.packageId}>
                 <p className="text-simulated">
-                  Foi contado quando 1 {said.name} tinha {said.then}. Hoje tem{" "}
-                  {said.now}.
+                  It was counted when 1 {said.name} had {said.then}. Today it
+                  has {said.now}.
                 </p>
                 <Button
                   variant="link"
                   disabled={!armed}
-                  loadingLabel="Corrigindo…"
+                  loadingLabel="Fixing…"
                   onClick={() =>
                     isUndoable
                       ? onRecalculate(one.packageId, one.now)
                       : setAsking(one.packageId)
                   }
                 >
-                  Usar {said.now} nesta contagem
+                  Use {said.now} in this count
                 </Button>
                 <Dialog
                   open={asking === one.packageId}
-                  title={`Usar ${said.now} por ${said.name}?`}
-                  message={`Só mude se ${said.then} estava errado no dia da contagem. Não dá para desfazer.`}
-                  confirmLabel={`Usar ${said.now}`}
+                  title={`Use ${said.now} per ${said.name}?`}
+                  message={`Change it only if ${said.then} was wrong on the day of the count. This cannot be undone.`}
+                  confirmLabel={`Use ${said.now}`}
                   onCancel={() => setAsking(null)}
                   onConfirm={async () => {
                     await onRecalculate(one.packageId, one.now);
@@ -313,7 +312,7 @@ export function Amount({
           disabled={!armed}
           onClick={() => onDone(FINISHED)}
         >
-          Acabou
+          None left
         </Button>
         <div className="flex flex-wrap justify-between gap-x-4">
           {others.length > 0 && (
@@ -322,13 +321,13 @@ export function Amount({
               onClick={() => setShown([...shown, outsideIn(others)[0].id])}
             >
               {fields.length > 0
-                ? "Tem em outra embalagem"
-                : "Tem embalagem fechada"}
+                ? "It has another package"
+                : "It has closed packages"}
             </Button>
           )}
           {onSkip && (
             <Button variant="link" disabled={!armed} onClick={onSkip}>
-              Pular
+              Skip
             </Button>
           )}
           {answer && (
@@ -337,17 +336,17 @@ export function Amount({
               disabled={!armed}
               onClick={() => onDone(null)}
             >
-              Deixar sem contar
+              Leave uncounted
             </Button>
           )}
           {onLeave && (
             <Button
               variant="dangerLink"
               disabled={!armed}
-              loadingLabel="Tirando…"
+              loadingLabel="Taking out…"
               onClick={onLeave}
             >
-              Não fica mais aqui
+              No longer here
             </Button>
           )}
         </div>

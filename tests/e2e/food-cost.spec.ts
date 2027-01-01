@@ -134,12 +134,12 @@ test("K-00. The home on the computer (#107): the money of the last period, what 
   await asks("Home");
   const cost = region("Food cost");
   const toDo = region("To do now");
-  await expect(cost).toContainText(`De ${from} a ${to} · 7 dias`);
+  await expect(cost).toContainText(`De ${from} a ${to} · 7 days`);
   // Two ingredients have no value: no number is drawn, and the sentence says
   // what the rest adds up to. No percentage and no week before (R25).
   await expect(cost.getByText("No value yet")).toBeVisible();
   await expect(cost).toContainText(
-    "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 245.00.",
+    "Falta o valor de 2 ingredients. Sem eles, o que saiu do estoque soma R$ 245.00.",
   );
   await expect(cost).not.toContainText("%");
   // By group, each with its status.
@@ -210,12 +210,12 @@ test("K-00. The home on the computer (#107): the money of the last period, what 
 test("K-01. What is missing: one tap from the count, and one tap or a count for each answer", async () => {
   await page.goto(`${HOME}/estoque/${CLOSING}`);
   startCounting();
-  await tap(link(`Custo da comida desde ${from}`));
+  await tap(link(`Food cost since ${from}`));
   await asks("Custo da comida");
   expect(taps).toBe(1);
-  await has(`De ${from} a ${to} · 7 dias`);
+  await has(`De ${from} a ${to} · 7 days`);
   await has(
-    "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 245.00.",
+    "Falta o valor de 2 ingredients. Sem eles, o que saiu do estoque soma R$ 245.00.",
   );
   await has("R$ 80.00 em compras que não são insumos ficaram de fora.");
   await sum("Saiu do estoque", "Sem valor");
@@ -230,10 +230,10 @@ test("K-01. What is missing: one tap from the count, and one tap or a count for 
   await asks(`Tinha alho em ${from}?`);
   await expectNoSideScroll(page, "the question of a day");
   await button("Não tinha").click();
-  await expectMessage(page, `Alho: não tinha em ${from}.`);
+  await expectMessage(page, `Alho: none on ${from}.`);
   await expect(list("Falta para fechar a conta")).toHaveCount(1);
   await has(
-    "Falta o valor de 1 insumo. Sem ele, o que saiu do estoque soma R$ 265.00.",
+    "Falta o valor de 1 ingredient. Sem ele, o que saiu do estoque soma R$ 265.00.",
   );
   await button("Undo").click();
   await expect(list("Falta para fechar a conta")).toHaveCount(2);
@@ -248,11 +248,11 @@ test("K-01. What is missing: one tap from the count, and one tap or a count for 
     `Cebola não estava na contagem do fim de ${to}: saiu da lista antes dela.`,
   );
   await button(/^Ficou/).click();
-  await asks("Quanto tem de cebola?");
-  await field("Quantos quilos").fill("1");
-  await button("Salvar").click();
+  await asks("Cebola: how much is there?");
+  await field("How many kilos").fill("1");
+  await button("Save").click();
   await asks("Custo da comida");
-  await expectMessage(page, "Entrou na contagem.");
+  await expectMessage(page, "Added to the count.");
   await expect(list("Falta para fechar a conta")).toHaveCount(0);
   await sum(`Tinha em ${from}`, "R$ 208.00");
   await sum("Entrou", "+ R$ 250.00");
@@ -448,7 +448,7 @@ test("K-05. During the week, from Estoque: today is filled in, another day, and 
 
   await page.context().setOffline(true);
   await button("Lançar").click();
-  await has("Sem internet. Nada mudou. Tente de novo quando ela voltar.");
+  await has("No internet. Nothing changed. Try again when it is back.");
   await page.context().setOffline(false);
   const sent = await capture(page, () => button("Lançar").click());
   await expectMessage(
@@ -492,8 +492,8 @@ test("K-06. A count with no period, and the chef, who has no screen and writes n
   await page.goto(`${HOME}/custo/${row("9999")}`);
   await has("Esse link não é de uma contagem da sua lista.");
   await page.goto(`${HOME}/estoque/${OPENING}`);
-  await has("Valor do estoque");
-  await expect(link(/^Custo da comida/)).toHaveCount(0);
+  await has("Stock value");
+  await expect(link(/^Food cost/)).toHaveCount(0);
 
   for (const screen of [COST, ENTRIES, `${HOME}/custo/lancar`]) {
     await chef.page.goto(screen);

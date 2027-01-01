@@ -25,10 +25,7 @@ export default async function CancelledCountsPage({
   const path = `/empresa/${companyId}/estoque`;
 
   return (
-    <Screen
-      title="Contagens canceladas"
-      back={{ label: "Estoque", href: path }}
-    >
+    <Screen title="Cancelled counts" back={{ label: "Stock", href: path }}>
       <p className="text-muted">Abra uma contagem para trazer de volta.</p>
       <CountList
         path={path}
@@ -37,7 +34,7 @@ export default async function CancelledCountsPage({
         today={dayOf(new Date())}
         page={page}
         more={more}
-        empty="Nenhuma contagem cancelada."
+        empty="No cancelled count."
       />
     </Screen>
   );

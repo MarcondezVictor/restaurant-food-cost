@@ -33,8 +33,8 @@ export function Closing({
     <Frame
       title={
         items === 0
-          ? "Está tudo contado"
-          : `${items === 1 ? "Falta" : "Faltam"} ${itemsCount(items)}`
+          ? "Everything is counted"
+          : `${itemsCount(items)} not counted`
       }
       back={back}
       screen="terminar"
@@ -43,10 +43,10 @@ export function Closing({
       {items > 0 && (
         <>
           <p>
-            Dá para terminar assim. A contagem fica parcial, e o custo da comida
-            sai como estimado.
+            You can finish like this. The count is partial, and the food cost is
+            estimated.
           </p>
-          <Rows label="Falta contar">
+          <Rows label="Not counted">
             {missing.map((one) => (
               <Row
                 key={`${one.item.id} ${one.placeId}`}
@@ -65,12 +65,12 @@ export function Closing({
         </>
       )}
       <BottomBar>
-        <Button loadingLabel="Terminando…" onClick={onFinish}>
-          {items === 0 ? "Terminar contagem" : "Terminar assim mesmo"}
+        <Button loadingLabel="Finishing…" onClick={onFinish}>
+          {items === 0 ? "Finish count" : "Finish anyway"}
         </Button>
         {items > 0 && (
           <Button variant="secondary" onClick={onBack}>
-            Voltar e contar
+            Go back and count
           </Button>
         )}
       </BottomBar>

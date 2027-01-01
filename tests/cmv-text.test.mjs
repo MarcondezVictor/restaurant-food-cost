@@ -75,15 +75,15 @@ test("what is out of the sum, with what the rest adds up to", () => {
   const say = (more) => plain(missingPhrase(sum({ consumed: null, ...more })));
   assert.equal(
     say({ noValue: 4, known: "807.34" }),
-    "Falta o valor de 4 insumos. Sem eles, o que saiu do estoque soma R$ 807.34.",
+    "Falta o valor de 4 ingredients. Sem eles, o que saiu do estoque soma R$ 807.34.",
   );
   assert.equal(
     say({ noValue: 1, known: "-12.00" }),
-    "Falta o valor de 1 insumo. Sem ele, o que saiu do estoque soma −R$ 12.00.",
+    "Falta o valor de 1 ingredient. Sem ele, o que saiu do estoque soma −R$ 12.00.",
   );
   assert.equal(
     say({ noValue: 1, known: "0.00" }),
-    "Falta o valor de 1 insumo.",
+    "Falta o valor de 1 ingredient.",
   );
   // The stock adds up, and what was entered has no cost.
   assert.equal(
@@ -120,11 +120,11 @@ test("why it is an estimate: first what a person can do now", () => {
       }),
       "total",
     ),
-    "falta dizer se 1 insumo é comida ou bebida. Veja abaixo.",
+    "falta dizer se 1 ingredient é comida ou bebida. Veja abaixo.",
   );
   assert.equal(
     soldReason(cost({ total: sum({ estimated: 2 }) }), "total"),
-    "o valor de 2 insumos não é certo. Veja abaixo o motivo.",
+    "o valor de 2 ingredients não é certo. Veja abaixo o motivo.",
   );
 });
 
@@ -140,7 +140,7 @@ test("on the home, the reason does not point below: the answer is on another scr
   );
   assert.equal(
     soldReason(cost({ total: sum({ estimated: 2 }) }), "total", false),
-    "o valor de 2 insumos não é certo.",
+    "o valor de 2 ingredients não é certo.",
   );
   // Only what has no group is asked: the rest of FoodCost is not needed.
   assert.equal(
@@ -149,7 +149,7 @@ test("on the home, the reason does not point below: the answer is on another scr
       "total",
       false,
     ),
-    "falta dizer se 1 insumo é comida ou bebida.",
+    "falta dizer se 1 ingredient é comida ou bebida.",
   );
 });
 
@@ -308,8 +308,8 @@ test("what is missing in an item says the day and the tap", () => {
     size: null,
     path: "/",
   };
-  assert.equal(say({ kind: "why", why }), "Falta uma nota. Toque para lançar.");
-  assert.match(say({ kind: "why", why }, false), /^Estimado: /);
+  assert.equal(say({ kind: "why", why }), "Missing: an invoice. Tap to add.");
+  assert.match(say({ kind: "why", why }, false), /^Estimated\. Missing: /);
 });
 
 test("what is not an ingredient is said only when there is some", () => {

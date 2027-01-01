@@ -2,7 +2,7 @@
 
 // Server actions of the inventory module, in the AGENTS.md section 8 order:
 // validate input, check session and role, write and confirm, revalidate,
-// return a message in Portuguese. Arguments are unknown and validated from
+// return a message in English. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
 import { checkModule } from "@/lib/modules/guard";
@@ -39,18 +39,16 @@ import type {
 import { updatedMessage } from "./value.ts";
 
 const MODULE = "inventory.counts";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
-const COUNT_NOT_FOUND = "Contagem não encontrada. Volte para a lista.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
+const COUNT_NOT_FOUND = "Stock count not found. Go back to the list.";
 const PLACE_NOT_FOUND =
-  "Esse lugar não está mais na lista. Atualize a tela e confira.";
+  "This place is no longer on the list. Refresh the page and check.";
 const CANCELLED =
-  "Esta contagem foi cancelada. O que você contou continua neste celular.";
-const COUNT_CANCELLED =
-  "Esta contagem foi cancelada. Traga a contagem de volta para atualizar.";
+  "This count was cancelled. What you counted is kept on this phone.";
+const COUNT_CANCELLED = "This count was cancelled. Bring it back to update it.";
 const UNREADABLE =
-  "Não deu para ler o que você contou. Atualize a tela e tente de novo.";
-const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+  "Could not read what you counted. Refresh the page and try again.";
+const TRY_AGAIN = "Could not save now. Try again.";
 
 const failed = (message: string) => ({ status: "error", message }) as const;
 const done = (message: string) => ({ status: "ok", message }) as const;
@@ -67,7 +65,7 @@ function readObject(input: unknown): Record<string, unknown> {
 
 const today = () => dayOf(new Date());
 const dayTaken = (date: string) =>
-  `Já existe uma contagem do fim de ${formatDay(date, today())}.`;
+  `There is already a count for the end of ${formatDay(date, today())}.`;
 const breaks = (
   error: { message: string; code?: string } | null,
   rule: string,
@@ -79,9 +77,9 @@ const usedBy = (
   what: string,
 ) =>
   error && breaks(error, "a later count started from this one")
-    ? `Já tem uma contagem fechada depois desta, de ${formatDay(error.details!, today())}. ${what}`
+    ? `There is a closed count after this one, of ${formatDay(error.details!, today())}. ${what}`
     : null;
-const CORRECT_INSTEAD = "Para corrigir um insumo, toque nele.";
+const CORRECT_INSTEAD = "To correct an ingredient, tap it.";
 
 // ---------------------------------------------------------------------------
 // The count
@@ -95,7 +93,7 @@ export async function startCount(input: unknown): Promise<StartResult> {
   if (!isUuid(id)) return failed(UNREADABLE);
   const day = today();
   if (typeof date !== "string" || (date !== day && date !== dayBefore(day)))
-    return failed("O dia mudou. Atualize a tela e escolha de novo.");
+    return failed("The day changed. Refresh the page and choose again.");
 
   const access = await checkModule(MODULE, companyId);
   if (!access.ok) return failed(access.result.message);
@@ -114,7 +112,7 @@ export async function startCount(input: unknown): Promise<StartResult> {
         message:
           open.id === id
             ? null
-            : `Já tinha uma contagem aberta, do fim de ${formatDay(open.date, day)}. Você entrou nela.`,
+            : `There was already an open count, for the end of ${formatDay(open.date, day)}. You are in it now.`,
       };
     const other = await getCountOfDay(companyId, date);
     if (other) return { ...failed(dayTaken(date)), id: other };
@@ -229,7 +227,7 @@ export async function finishCount(input: unknown): Promise<FinishResult> {
     .is("cancelled_at", null)
     .select("id");
   if (breaks(error, "a count needs at least one answer"))
-    return failed("Conte pelo menos um insumo antes de terminar.");
+    return failed("Count at least one ingredient before finishing.");
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) {
     const count = await getCount(companyId, countId);
@@ -286,12 +284,12 @@ export async function updateCosts(input: unknown): Promise<UpdateCostsResult> {
   // The database stores nothing when nothing is different.
   if (data.length === 0)
     return {
-      ...done("Esta contagem já está com os custos de hoje."),
+      ...done("This count already has the costs of today."),
       id: null,
     };
   const total = await getStockTotal(companyId, countId).catch(() => null);
   return {
-    ...done(total ? updatedMessage(total) : "Valor atualizado."),
+    ...done(total ? updatedMessage(total) : "Value updated."),
     id: data[0].id,
   };
 }
@@ -315,13 +313,13 @@ export async function undoCosts(input: unknown): Promise<InventoryResult> {
   if (breaks(error, "these costs cannot be undone any more")) {
     revalidate(companyId);
     return failed(
-      "A contagem mudou depois disso, então não dá mais para desfazer. Veja como ficou.",
+      "The count changed after that, so it cannot be undone any more. See how it is now.",
     );
   }
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 
   revalidate(companyId);
-  return done("Desfeito. O valor de antes voltou.");
+  return done("Undone. The value is back as it was.");
 }
 
 // ---------------------------------------------------------------------------
@@ -347,7 +345,7 @@ export async function answerNone(input: unknown): Promise<CorrectionResult> {
   ]);
   if (!count?.finished || !item) return failed(COUNT_NOT_FOUND);
   if (count.cancelled) return failed(COUNT_CANCELLED);
-  const ANSWERED = `${item.name} já está nesta contagem. Veja como ficou.`;
+  const ANSWERED = `${item.name} is already in this count. See how it is now.`;
   if (lines.some((one) => one.itemId === itemId)) {
     revalidate(companyId);
     return failed(ANSWERED);
@@ -376,7 +374,7 @@ export async function answerNone(input: unknown): Promise<CorrectionResult> {
   if (data.conflicts.length > 0 || !line) return failed(ANSWERED);
   return {
     status: "ok",
-    message: `${item.name}: não tinha em ${formatDay(count.date, today())}.`,
+    message: `${item.name}: none on ${formatDay(count.date, today())}.`,
     lineId: line.id,
   };
 }
@@ -409,17 +407,17 @@ export async function undoCorrection(input: unknown): Promise<InventoryResult> {
   if (breaks(error, "only the newest correction can be undone")) {
     revalidate(companyId);
     return failed(
-      "Tem uma correção mais nova nesse insumo. Desfaça ela antes, ou corrija de novo.",
+      "This ingredient has a newer correction. Undo that one first, or correct it again.",
     );
   }
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) {
     revalidate(companyId);
-    return failed("Essa correção já foi desfeita. Veja como ficou.");
+    return failed("This correction was already undone. See how it is now.");
   }
 
   revalidate(companyId);
-  return done("Desfeito. O que tinha antes voltou.");
+  return done("Undone. It is back as it was.");
 }
 
 // ---------------------------------------------------------------------------
@@ -454,23 +452,23 @@ async function setCancelled(
     .eq("company_id", companyId)
     .select("id");
   if (breaks(error, "stock_counts_one_open_key"))
-    return failed("Termine a contagem aberta antes de trazer esta de volta.");
+    return failed("Finish the open count before bringing this one back.");
   if (breaks(error, "stock_counts_one_per_day_key"))
     return failed(
-      "Já existe outra contagem desse dia. Cancele a outra antes de trazer esta de volta.",
+      "There is already another count for this day. Cancel that one before bringing this one back.",
     );
   const used = usedBy(
     error,
     cancelledAt
       ? CORRECT_INSTEAD
-      : "Para trazer esta de volta, cancele a outra antes.",
+      : "To bring this one back, cancel the other one first.",
   );
   if (used) return failed(used);
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) return failed(COUNT_NOT_FOUND);
 
   revalidate(companyId);
-  return done(cancelledAt ? "Contagem cancelada." : "A contagem voltou.");
+  return done(cancelledAt ? "Count cancelled." : "The count is back.");
 }
 
 // Input: { companyId, countId, date, seen }. `seen`: the day on the screen.
@@ -478,9 +476,9 @@ export async function changeDay(input: unknown): Promise<InventoryResult> {
   const { companyId, countId, date, seen } = readObject(input);
   if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
   if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
-  if (!isDay(date)) return failed("Escolha um dia.");
+  if (!isDay(date)) return failed("Choose a day.");
   if (date > today())
-    return failed("Esse dia ainda não chegou. Escolha hoje ou um dia antes.");
+    return failed("This day has not come yet. Choose today or a day before.");
   if (!isDay(seen)) return failed(UNREADABLE);
 
   const access = await checkModule(MODULE, companyId);
@@ -500,17 +498,17 @@ export async function changeDay(input: unknown): Promise<InventoryResult> {
   if (used)
     return failed(
       error!.details < seen
-        ? `Tem uma contagem fechada entre esses dois dias, de ${formatDay(error!.details, today())}. Escolha um dia depois dela.`
+        ? `There is a closed count between these two days, of ${formatDay(error!.details, today())}. Choose a day after it.`
         : used,
     );
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) {
     revalidate(companyId);
-    return failed("Alguém mudou esta contagem antes de você. Veja como ficou.");
+    return failed("Someone changed this count before you. See how it is now.");
   }
 
   revalidate(companyId);
-  return done(`Agora é do fim de ${formatDay(date, today())}.`);
+  return done(`Now it is for the end of ${formatDay(date, today())}.`);
 }
 
 // A day that exists, in the range of stock_counts.count_date.
@@ -555,7 +553,7 @@ export async function recalculateAmount(
     0,
   );
   const AGAIN =
-    "A embalagem mudou de novo, ou isso já foi atualizado. Veja como ficou.";
+    "The package changed again, or this was already updated. See how it is now.";
   if (!line || !amount || outdated?.now !== now) {
     revalidate(companyId);
     return failed(AGAIN);
@@ -590,7 +588,7 @@ export async function recalculateAmount(
       return failed(AGAIN);
     return {
       status: "ok",
-      message: "Contagem corrigida com a embalagem de hoje.",
+      message: "Count corrected with the package of today.",
       lineId: newest.id,
     };
   }
@@ -609,7 +607,7 @@ export async function recalculateAmount(
   revalidate(companyId);
   return {
     status: "ok",
-    message: "Contagem atualizada com a embalagem de hoje.",
+    message: "Count updated with the package of today.",
     lineId: null,
   };
 }
@@ -635,7 +633,7 @@ export async function createPlace(input: unknown): Promise<StartResult> {
   const active = same.find((one) => !one.archived);
   // This very one, with the answer lost on the way.
   if (active?.id === id) return { status: "ok", id, message: null };
-  if (active) return failed(`Você já tem “${active.name}”.`);
+  if (active) return failed(`You already have “${active.name}”.`);
 
   const supabase = await createClient();
   const old = same.at(0);
@@ -655,14 +653,15 @@ export async function createPlace(input: unknown): Promise<StartResult> {
           position: places.length + 1,
         })
         .select("id");
-  if (error?.code === "23505") return failed(`Você já tem “${name.value}”.`);
+  if (error?.code === "23505")
+    return failed(`You already have “${name.value}”.`);
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 
   revalidate(companyId);
   return {
     status: "ok",
     id: old?.id ?? id,
-    message: old ? `${old.name} voltou, com os insumos que tinha.` : null,
+    message: old ? `${old.name} is back, with the ingredients it had.` : null,
   };
 }
 
@@ -688,12 +687,13 @@ export async function renamePlace(input: unknown): Promise<InventoryResult> {
     .eq("name", seen)
     .is("archived_at", null)
     .select("id");
-  if (error?.code === "23505") return failed(`Você já tem “${name.value}”.`);
+  if (error?.code === "23505")
+    return failed(`You already have “${name.value}”.`);
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) return failed(PLACE_NOT_FOUND);
 
   revalidate(companyId);
-  return done(`Agora o nome é “${name.value}”.`);
+  return done(`Now the name is “${name.value}”.`);
 }
 
 // Input: { companyId, order }: every active place, in the new order.
@@ -712,7 +712,7 @@ export async function orderPlaces(input: unknown): Promise<InventoryResult> {
     !active.every((one) => order.includes(one.id))
   ) {
     revalidate(companyId);
-    return failed("Os lugares mudaram. Veja como ficou e tente de novo.");
+    return failed("The places changed. See how they are now and try again.");
   }
   const supabase = await createClient();
   for (const [at, placeId] of order.entries()) {
@@ -727,7 +727,7 @@ export async function orderPlaces(input: unknown): Promise<InventoryResult> {
   }
 
   revalidate(companyId);
-  return done("Ordem nova salva.");
+  return done("New order saved.");
 }
 
 // Input of both: { companyId, placeId }. Each one is the undo of the other.
@@ -759,13 +759,13 @@ async function setArchived(
     .select("name")
     .returns<{ name: string }[]>();
   if (error?.code === "23505")
-    return failed("Já existe outro lugar com esse nome.");
+    return failed("There is already another place with this name.");
   if (error) return failed(TRY_AGAIN);
   if (data?.length !== 1) return failed(PLACE_NOT_FOUND);
 
   revalidate(companyId);
   return done(
-    archivedAt ? `${data[0].name} saiu da lista.` : `${data[0].name} voltou.`,
+    archivedAt ? `${data[0].name} left the list.` : `${data[0].name} is back.`,
   );
 }
 
@@ -799,7 +799,7 @@ export async function keepInPlace(input: unknown): Promise<InventoryResult> {
   const [{ place, item }] = data;
   return done(
     isHere
-      ? `${item.name} voltou para ${place.name}.`
-      : `${item.name} não fica mais em ${place.name}.`,
+      ? `${item.name} is back in ${place.name}.`
+      : `${item.name} is no longer in ${place.name}.`,
   );
 }

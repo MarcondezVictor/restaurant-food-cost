@@ -56,7 +56,7 @@ export function Conflict({
   const [isElsewhere, setElsewhere] = useState(false);
   const name = lowerFirst(item.name);
   const say = (answer: CountAnswer | null) =>
-    answer ? answerText(answer, item) : "Deixar sem contar";
+    answer ? answerText(answer, item) : "Leave uncounted";
   const theirs = (label: string): Option => ({
     label,
     picked: false,
@@ -72,21 +72,21 @@ export function Conflict({
     pick: () => onAnswer({ keep: "mine", placeId, seen }),
   });
   const nameOf = (placeId: string) =>
-    places.find((one) => one.id === placeId)?.name ?? "outro lugar";
-  const here = conflict.placeId ? ` em ${nameOf(conflict.placeId)}` : "";
+    places.find((one) => one.id === placeId)?.name ?? "another place";
+  const here = conflict.placeId ? ` in ${nameOf(conflict.placeId)}` : "";
 
   if (conflict.why === "unit")
     return (
       <Frame
-        title={`A medida de ${name} mudou`}
+        title={`The unit of ${name} changed`}
         back={back}
         screen={`medida ${item.id}`}
       >
         <p>
-          Ela mudou enquanto você contava, e o que você colocou não entrou.
-          Conte esse insumo de novo.
+          It changed while you were counting, and what you entered did not go
+          in. Count this ingredient again.
         </p>
-        <OptionButtons options={[theirs("Entendi")]} />
+        <OptionButtons options={[theirs("OK")]} />
       </Frame>
     );
 
@@ -100,12 +100,12 @@ export function Conflict({
         isCorrected={isCorrected}
         intro={
           <p>
-            Isso ficou neste celular, e a contagem fechou com outra resposta. Se
-            a sua está certa, diga por quê.
+            This stayed on this phone, and the count closed with another answer.
+            If yours is right, say why.
           </p>
         }
         keep={theirs(
-          `Deixar ${conflict.stored ? say(conflict.stored) : "sem contar"}`,
+          conflict.stored ? `Keep ${say(conflict.stored)}` : "Leave uncounted",
         )}
         back={back}
         onAnswer={(fix) =>
@@ -122,16 +122,18 @@ export function Conflict({
   if (conflict.why === "changed")
     return (
       <Frame
-        title="Qual está certo?"
+        title="Which one is right?"
         back={back}
         note={item.name}
         screen={`conflito ${item.id}`}
       >
         <p>
-          Outra pessoa já respondeu {name}
-          {here}. {conflict.stored ? "Ela colocou" : "Ela deixou"}{" "}
-          {conflict.stored ? say(conflict.stored) : "sem contar"}, você{" "}
-          {mine ? `colocou ${say(mine)}` : "deixou sem contar"}.
+          Someone else already answered {name}
+          {here}.{" "}
+          {conflict.stored
+            ? `They entered ${say(conflict.stored)}`
+            : "They left it uncounted"}
+          ; you {mine ? `entered ${say(mine)}` : "left it uncounted"}.
         </p>
         <OptionButtons
           options={[
@@ -154,22 +156,22 @@ export function Conflict({
   );
   return (
     <Frame
-      title={`${item.name} já tem lugar`}
+      title={`${item.name} has a place now`}
       back={back}
       screen={`lugar de ${item.id} ${isElsewhere}`}
     >
       {conflict.places.map(({ placeId, answer }) => (
         <p key={placeId}>
           {answer
-            ? `Já contado em ${nameOf(placeId)}: ${say(answer)}.`
-            : `Fica em ${nameOf(placeId)}, e lá ainda falta contar.`}
+            ? `Already counted in ${nameOf(placeId)}: ${say(answer)}.`
+            : `It is in ${nameOf(placeId)}, and it is not counted there yet.`}
         </p>
       ))}
       <p>
-        Você colocou {mine && say(mine)} sem lugar.{" "}
+        You entered {mine && say(mine)} with no place.{" "}
         {isElsewhere
-          ? "Onde você contou?"
-          : "Isso não foi somado, para não contar duas vezes."}
+          ? "Where did you count it?"
+          : "It was not added up, so it does not count twice."}
       </p>
       {isElsewhere ? (
         <OptionButtons
@@ -182,14 +184,14 @@ export function Conflict({
           options={[
             theirs(
               counted.length > 0
-                ? "É a mesma coisa, vale o que já está"
-                : "Vou contar lá",
+                ? "It is the same, keep what is there"
+                : "I will count it there",
             ),
             ...conflict.places.map(({ placeId, answer }) =>
               toPlace(
                 answer
-                  ? `Trocar por ${say(mine)} em ${nameOf(placeId)}`
-                  : `Colocar ${say(mine)} em ${nameOf(placeId)}`,
+                  ? `Change to ${say(mine)} in ${nameOf(placeId)}`
+                  : `Put ${say(mine)} in ${nameOf(placeId)}`,
                 placeId,
                 answer,
               ),
@@ -197,7 +199,7 @@ export function Conflict({
             ...(others.length > 0
               ? [
                   {
-                    label: "Contei em outro lugar",
+                    label: "I counted it somewhere else",
                     picked: false,
                     pick: () => setElsewhere(true),
                   },

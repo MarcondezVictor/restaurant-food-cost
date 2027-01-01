@@ -35,7 +35,7 @@ const MILK = `${HOME}/insumos/${row("1004")}`;
 
 const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const OFFLINE =
-  "Sem internet. O que você contou continua neste celular. Tente de novo quando ela voltar.";
+  "No internet. What you counted is still on this phone. Try again when it is back.";
 
 let page: Page;
 let team: { context: BrowserContext; page: Page };
@@ -93,7 +93,7 @@ const rows = (list: string) =>
 // (CountTable.tsx, issue 105).
 const counted = () =>
   page
-    .getByRole("table", { name: "Insumos da contagem" })
+    .getByRole("table", { name: "Ingredients in the count" })
     .getByRole("row")
     .filter({ has: page.getByRole("cell") });
 const countedRow = (name: string) =>
@@ -102,7 +102,7 @@ const countedRow = (name: string) =>
   });
 const column = (name: string) =>
   page
-    .getByRole("table", { name: "Insumos da contagem" })
+    .getByRole("table", { name: "Ingredients in the count" })
     .getByRole("columnheader", { name, exact: true });
 const COMPUTER = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -115,19 +115,19 @@ const asks = (title: string, on = page) =>
     on.getByRole("heading", { level: 1, name: title, exact: true }),
   ).toBeVisible();
 
-// What is on the shelf: the name, each field, or null for "Acabou".
+// What is on the shelf: the name, each field, or null for "None left".
 type Shelf = [name: string, ...typed: [label: string, text: string][]];
 const SHELF: Record<string, Shelf> = {
-  banana: ["Banana", ["Quantas unidades", "40"]],
-  mushroom: ["Cogumelo", ["Quantos quilos", "1.5"]],
-  flour: ["Farinha", ["Closed bags", "2"], ["Aberto ou solto", "500"]],
-  milk: ["Leite", ["Closed bottles", "6"]],
-  butter: ["Manteiga", ["Quantos quilos", "2"]],
-  sauce: ["Molho branco", ["Closed tubs", "3"], ["Aberto ou solto", "500"]],
-  eggs: ["Ovo", ["Closed trays", "4"]],
-  bread: ["Pão", ["Quantas unidades", "60"]],
-  cheese: ["Queijo"],
-  soda: ["Refrigerante", ["Quantas unidades", "48"]],
+  banana: ["Banana", ["How many units", "40"]],
+  mushroom: ["Mushroom", ["How many kilos", "1.5"]],
+  flour: ["Flour", ["Closed bags", "2"], ["Open or loose", "500"]],
+  milk: ["Milk", ["Closed bottles", "6"]],
+  butter: ["Butter", ["How many kilos", "2"]],
+  sauce: ["White sauce", ["Closed tubs", "3"], ["Open or loose", "500"]],
+  eggs: ["Egg", ["Closed trays", "4"]],
+  bread: ["Bread", ["How many units", "60"]],
+  cheese: ["Cheese"],
+  soda: ["Soda", ["How many units", "48"]],
 };
 const {
   banana,
@@ -144,8 +144,8 @@ const {
 
 // One ingredient, on its own screen.
 async function countOne([name, ...typed]: Shelf, done: string) {
-  await asks(`Quanto tem de ${name.toLowerCase()}?`);
-  if (typed.length === 0) return tap(button("Acabou"));
+  await asks(`${name}: how much is there?`);
+  if (typed.length === 0) return tap(button("None left"));
   for (const [at, [label, text]] of typed.entries()) {
     if (at > 0) await next();
     await type(field(label), text);
@@ -153,16 +153,16 @@ async function countOne([name, ...typed]: Shelf, done: string) {
   await tap(button(done));
 }
 
-// One after the other, from "Contar".
+// One after the other, from "Count".
 async function countAll(shelf: Shelf[]) {
   for (const [at, one] of shelf.entries())
-    await countOne(one, at < shelf.length - 1 ? "Próximo" : "Pronto");
+    await countOne(one, at < shelf.length - 1 ? "Next" : "Done");
 }
 
 async function open(day: RegExp) {
   await page.goto(STOCK);
-  await link("Contar estoque").click();
-  await asks("O estoque é do fim de qual dia?");
+  await link("Count stock").click();
+  await asks("The stock is for the end of which day?");
   await button(day).click();
 }
 
@@ -184,15 +184,15 @@ const RECENT = `finished_at is null
 // A new count of today, with the places of before.
 async function openAgain() {
   cancelAll(RECENT);
-  await open(/^Hoje/);
-  await asks("Onde você vai contar?");
+  await open(/^Today/);
+  await asks("Where will you count?");
 }
 
 // What is stored in the newest count: item, place and what was typed. Only
 // the end of each chain: a correction stands in for the line it corrects.
 const stored = (item: string) =>
   query(`
-    select coalesce(p.name, '-'), string_agg(coalesce(k.name, 'solto') || '=' || a.quantity::float, ' ' order by k.name nulls last)
+    select coalesce(p.name, '-'), string_agg(coalesce(k.name, 'loose') || '=' || a.quantity::float, ' ' order by k.name nulls last)
     from public.stock_count_lines l
     join public.items i on i.id = l.item_id
     left join public.stock_places p on p.id = l.place_id
@@ -212,8 +212,8 @@ const place = (name: string, on = page) =>
 // The second person, in the count that is open.
 async function teamOpens() {
   await team.page.goto(STOCK);
-  await link("Continuar contagem", team.page).click();
-  await asks("Onde você vai contar?", team.page);
+  await link("Go on counting", team.page).click();
+  await asks("Where will you count?", team.page);
 }
 
 async function teamCounts(
@@ -225,18 +225,18 @@ async function teamCounts(
   await place(where, team.page);
   await button(new RegExp(`^${item}`), team.page).click();
   await field(label, team.page).fill(text);
-  await button(/^(Próximo|Pronto)$/, team.page).click();
+  await button(/^(Next|Done)$/, team.page).click();
   // The next question, or the place again.
   await expect(
     team.page.getByRole("heading", {
-      name: `Quanto tem de ${item.toLowerCase()}?`,
+      name: `${item}: how much is there?`,
     }),
   ).toHaveCount(0);
-  const back = button("Voltar", team.page);
-  await expect(back.or(button("Lugares", team.page))).toBeVisible();
+  const back = button("Back", team.page);
+  await expect(back.or(button("Places", team.page))).toBeVisible();
   if (await back.isVisible()) await back.click();
-  await button("Lugares", team.page).click();
-  await asks("Onde você vai contar?", team.page);
+  await button("Places", team.page).click();
+  await asks("Where will you count?", team.page);
 }
 
 // --- taps -------------------------------------------------------------------
@@ -251,39 +251,40 @@ test("C-01. Ten ingredients in one list: 15 taps, 2 next keys and 11 fields", as
   await tap(tabBar(page).getByRole("link", { name: "Stock" }));
   await expectMessage(
     page,
-    "Nenhuma contagem ainda. Duas contagens e as compras entre elas mostram o custo da comida.",
+    "No counts yet. Two counts and the purchases between them show the food cost.",
   );
-  await tap(link("Contar estoque"));
-  await asks("O estoque é do fim de qual dia?");
-  await tap(button(/^Hoje/));
-  await asks("Contar estoque");
-  await has("0 de 10 contados");
-  await tap(button("Contar"));
+  await tap(link("Count stock"));
+  await asks("The stock is for the end of which day?");
+  await tap(button(/^Today/));
+  await asks("Count stock");
+  await has("0 of 10 counted");
+  await tap(button("Count"));
+  // By name, as the list shows them.
   await countAll([
     banana,
-    mushroom,
+    bread,
+    butter,
+    cheese,
+    eggs,
     flour,
     milk,
-    butter,
-    sauce,
-    eggs,
-    bread,
-    cheese,
+    mushroom,
     soda,
+    sauce,
   ]);
-  await asks("Contar estoque");
-  await has("10 de 10 contados");
+  await asks("Count stock");
+  await has("10 of 10 counted");
   await expectNoSideScroll(page, "one list");
-  await tap(button("Terminar contagem"));
-  await expectMessage(page, "Contagem terminada. Você contou tudo.");
+  await tap(button("Finish count"));
+  await expectMessage(page, "Count finished. You counted everything.");
   note(`one list: ${JSON.stringify(count)}`);
   expect(count).toEqual({ taps: 15, fields: 11, next: 2 });
 
-  await has("Completa. Vale como o estoque do fim desse dia.");
+  await has("Complete. It is the stock at the end of that day.");
   await expect(counted()).toHaveCount(10);
-  await hasCounted("Farinha", "10.5 kg", "2 bags + 500 g");
-  expect(stored("Farinha")).toEqual(["-|Bag=2 solto=500"]);
-  expect(stored("Queijo")).toEqual(["-|solto=0"]);
+  await hasCounted("Flour", "10.5 kg", "2 bags + 500 g");
+  expect(stored("Flour")).toEqual(["-|Bag=2 loose=500"]);
+  expect(stored("Cheese")).toEqual(["-|loose=0"]);
   // From here on it is the last count, of a week ago.
   query(`update public.stock_counts set count_date = count_date - 7
     where company_id = '${C}'`);
@@ -293,86 +294,84 @@ test("C-02. The first count by place builds the places: 33 taps, 2 next keys and
   await page.goto(HOME);
   startCounting();
   await tap(tabBar(page).getByRole("link", { name: "Stock" }));
-  await expect(rows("Contagens")).toHaveCount(1);
-  await tap(link("Contar estoque"));
-  await tap(button(/^Ontem/));
+  await expect(rows("Stock counts")).toHaveCount(1);
+  await tap(link("Count stock"));
+  await tap(button(/^Yesterday/));
   let isFirst = true;
   for (const [name, shelf] of [
-    ["Câmara fria", [milk, cheese, butter, eggs]],
-    ["Estoque seco", [flour, sauce, bread, banana]],
+    ["Walk-in cooler", [milk, cheese, butter, eggs]],
+    ["Dry store", [flour, sauce, bread, banana]],
     ["Bar", [soda, mushroom]],
   ] as const) {
     await tap(
       button(
-        isFirst
-          ? "Guarda em mais de um lugar? Separar por lugar"
-          : "Novo lugar",
+        isFirst ? "Kept in more than one place? Split by place" : "New place",
       ),
     );
     isFirst = false;
-    await type(field("Nome do lugar"), name);
-    await tap(button("Criar lugar"));
+    await type(field("Place name"), name);
+    await tap(button("Create place"));
     await asks(name);
     for (const one of shelf) {
       await tap(button(new RegExp(`^${one[0]}`)));
-      await countOne(one, "Pronto");
+      await countOne(one, "Done");
       await asks(name);
     }
-    await tap(button("Pronto"));
-    await asks("Onde você vai contar?");
+    await tap(button("Done"));
+    await asks("Where will you count?");
   }
-  await has("10 de 10 contados");
-  await expect(button(/^Ainda sem lugar/)).toHaveCount(0);
-  await tap(button("Terminar contagem"));
-  await expectMessage(page, "Contagem terminada. Você contou tudo.");
+  await has("10 of 10 counted");
+  await expect(button(/^No place yet/)).toHaveCount(0);
+  await tap(button("Finish count"));
+  await expectMessage(page, "Count finished. You counted everything.");
   note(`new places: ${JSON.stringify(count)}`);
   expect(count).toEqual({ taps: 33, fields: 14, next: 2 });
-  expect(stored("Leite")).toEqual(["Câmara fria|Bottle=6"]);
+  expect(stored("Milk")).toEqual(["Walk-in cooler|Bottle=6"]);
 });
 
 test("C-03. Ten ingredients in three places: 20 taps, 2 next keys and 11 fields", async () => {
   await page.goto(HOME);
   startCounting();
   await tap(tabBar(page).getByRole("link", { name: "Stock" }));
-  await tap(link("Contar estoque"));
+  await tap(link("Count stock"));
   // Yesterday has one, and the question says so.
-  await has("Já existe uma contagem do fim de");
-  await expect(link("Abrir essa contagem")).toBeVisible();
-  await tap(button(/^Hoje/));
+  await has("There is already a count for the end of");
+  await expect(link("Open that count")).toBeVisible();
+  await tap(button(/^Today/));
   for (const [name, shelf] of [
-    ["Câmara fria", [milk, cheese, butter, eggs]],
-    ["Estoque seco", [flour, sauce, bread, banana]],
+    ["Walk-in cooler", [milk, cheese, butter, eggs]],
+    ["Dry store", [flour, sauce, bread, banana]],
     ["Bar", [soda, mushroom]],
   ] as const) {
     await tap(button(new RegExp(`^${name}`)));
     // The order it was first counted in.
-    await expect(rows("Insumos")).toHaveText(
-      shelf.map((one) => new RegExp(`^${one[0]}Falta contar`)),
+    await expect(rows("Ingredients")).toHaveText(
+      shelf.map((one) => new RegExp(`^${one[0]}Not counted`)),
     );
-    await tap(button("Contar"));
+    await tap(button("Count"));
     await countAll([...shelf]);
     // The last one goes back to the places by itself.
-    await asks("Onde você vai contar?");
+    await asks("Where will you count?");
   }
   // On the computer the open count is a page beside the list (issue 105):
   // the main button at the top, and what was counted of each item in all of
   // its places, with no money: an open count has no value yet.
   await page.setViewportSize(COMPUTER);
   await has(
-    "10 de 10 contados. O valor do estoque sai quando a contagem terminar.",
+    "10 of 10 counted. The stock value shows when the count is finished.",
   );
   const finish = page
     .getByRole("main")
-    .getByRole("button", { name: "Terminar contagem", exact: true });
+    .getByRole("button", { name: "Finish count", exact: true });
   await expect(finish).toBeInViewport({ ratio: 1 });
   expect((await finish.boundingBox())!.y).toBeLessThan(200);
   await expect(counted()).toHaveCount(10);
-  await expect(column("Contado")).toBeVisible();
-  await expect(column("Valor")).toHaveCount(0);
-  await hasCounted("Leite", "Câmara fria", "6 L", "6 bottles");
+  await expect(column("Counted")).toBeVisible();
+  await expect(column("Value")).toHaveCount(0);
+  await hasCounted("Milk", "Walk-in cooler", "6 L", "6 bottles");
   await page.setViewportSize(PHONE);
-  await tap(button("Terminar contagem"));
-  await expectMessage(page, "Contagem terminada. Você contou tudo.");
+  await tap(button("Finish count"));
+  await expectMessage(page, "Count finished. You counted everything.");
   note(`three places: ${JSON.stringify(count)}`);
   expect(count).toEqual({ taps: 20, fields: 11, next: 2 });
 });
@@ -382,91 +381,93 @@ test("C-03. Ten ingredients in three places: 20 taps, 2 next keys and 11 fields"
 test("C-04. What is typed wrong says what to do, and the last count is only shown", async () => {
   await openAgain();
   // Nothing counted yet.
-  await button("Terminar contagem").click();
-  await expectMessage(page, "Conte pelo menos um insumo antes de terminar.");
+  await button("Finish count").click();
+  await expectMessage(page, "Count at least one ingredient before finishing.");
 
-  await place("Câmara fria");
-  await button("Contar").click();
-  await asks("Quanto tem de leite?");
-  await has("Última vez: 6 bottles, sem lugar, em");
+  await place("Walk-in cooler");
+  await button("Count").click();
+  await asks("Milk: how much is there?");
+  await has("Last time: 6 bottles, with no place, on");
   await expect(field("Closed bottles")).toHaveValue("");
-  await button("Próximo").click();
+  await button("Next").click();
   await expectMessage(
     page,
-    "Escreva quanto tem. Se não tem nada, toque em “Acabou”.",
+    "Type how much there is. If there is none, tap “None left”.",
   );
   await field("Closed bottles").fill("2.5");
   await page.keyboard.press("Enter");
   await expectMessage(
     page,
-    "Conte só as embalagens fechadas. O que está aberto vai no outro campo.",
+    "Count only the closed packages. What is open goes in the other field.",
   );
   await field("Closed bottles").fill("3");
-  await field("Aberto ou solto").fill("500");
-  await expectMessage(page, "Entendi: 3 bottles + 500 ml = 3.5 L.");
+  await field("Open or loose").fill("500");
+  await expectMessage(page, "Read as 3 bottles + 500 ml = 3.5 L.");
   await page.keyboard.press("Enter");
-  await asks("Quanto tem de queijo?");
-  await button("Pular").click();
-  await asks("Quanto tem de manteiga?");
-  await field("Quantos quilos").fill("1500");
+  await asks("Cheese: how much is there?");
+  await button("Skip").click();
+  await asks("Butter: how much is there?");
+  await field("How many kilos").fill("1500");
   await expectMessage(page, "Read as 1,500 kg = 1,500,000 g.");
   await page.getByText("g", { exact: true }).click();
   await expectMessage(page, "Read as 1,500 g = 1.5 kg.");
-  await button("Próximo").click();
+  await button("Next").click();
 
   // In two kinds of package.
-  await asks("Quanto tem de ovo?");
-  await button("Tem em outra embalagem").click();
+  await asks("Egg: how much is there?");
+  await button("It has another package").click();
   await field("Closed boxes").fill("1");
   await field("Closed trays").fill("3");
-  await expectMessage(page, "Entendi: 1 box + 3 trays = 450 units.");
-  await button("Próximo").click();
-  await asks("Quanto tem de queijo?");
-  await button("Voltar").click();
-  await has("3 de 4 contados");
-  await button("Lugares").click();
-  await asks("Onde você vai contar?");
-  await expect.poll(() => stored("Ovo")).toEqual(["Câmara fria|Box=1 Tray=3"]);
+  await expectMessage(page, "Read as 1 box + 3 trays = 450 units.");
+  await button("Next").click();
+  await asks("Cheese: how much is there?");
+  await button("Back").click();
+  await has("3 of 4 counted");
+  await button("Places").click();
+  await asks("Where will you count?");
+  await expect
+    .poll(() => stored("Egg"))
+    .toEqual(["Walk-in cooler|Box=1 Tray=3"]);
 });
 
 test("C-05. Closing with something missing, a size nobody knows, and correcting later", async () => {
   query(`update public.item_packages set quantity = null, quantity_status = 'missing'
     where id = '${row("1103")}'`);
   await page.reload();
-  await place("Estoque seco");
-  await button("Contar").click();
-  await asks("Quanto tem de farinha?");
+  await place("Dry store");
+  await button("Count").click();
+  await asks("Flour: how much is there?");
   await field("Closed bags").fill("2");
-  await has("Falta saber quanto vem em 1 bag. Pode contar assim mesmo");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await has("Missing: how much comes in 1 bag. You can count it anyway");
+  await button("Next").click();
+  await button("Back").click();
+  await button("Places").click();
 
-  await button("Terminar contagem").click();
-  await asks("Faltam 6 insumos");
-  await has("A contagem fica parcial, e o custo da comida sai como estimado.");
+  await button("Finish count").click();
+  await asks("6 ingredients not counted");
+  await has("The count is partial, and the food cost is estimated.");
   await expectNoSideScroll(page, "closing");
   // One of them from here, and back.
-  await button(/^Queijo/).click();
-  await button("Acabou").click();
-  await asks("Faltam 5 insumos");
-  await button("Voltar e contar").click();
-  await asks("Onde você vai contar?");
-  await button("Terminar contagem").click();
-  await button("Terminar assim mesmo").click();
+  await button(/^Cheese/).click();
+  await button("None left").click();
+  await asks("5 ingredients not counted");
+  await button("Go back and count").click();
+  await asks("Where will you count?");
+  await button("Finish count").click();
+  await button("Finish anyway").click();
   await expectMessage(
     page,
-    "Contagem terminada. Ficou parcial: faltaram 5 insumos.",
+    "Count finished. It is partial: 5 ingredients not counted.",
   );
 
-  await has("Parcial, faltaram 5. Vale como o estoque do fim desse dia.");
-  await expect(rows("Faltou contar")).toHaveCount(5);
-  const flourRow = countedRow("Farinha");
+  await has("Partial, 5 not counted. It is the stock at the end of that day.");
+  await expect(rows("Not counted")).toHaveCount(5);
+  const flourRow = countedRow("Flour");
   await expect(flourRow).toContainText("Missing");
-  await expect(flourRow).toContainText("Falta saber quanto vem em 1 bag.");
+  await expect(flourRow).toContainText("Missing: how much comes in 1 bag.");
   await expectNoSideScroll(page, "closed");
-  await button(/^Farinha/).click();
-  await link("Responder").click();
+  await button(/^Flour/).click();
+  await link("Answer").click();
   await asks("How much comes in 1 bag?");
   await page.getByRole("textbox").fill("5");
   await button("Continue").click();
@@ -478,98 +479,96 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
     )
     .toEqual(["5000"]);
   await page.goto(STOCK);
-  await rows("Contagens").first().getByRole("link").click();
-  await hasCounted("Farinha", "Estoque seco", "10 kg", "2 bags");
+  await rows("Stock counts").first().getByRole("link").click();
+  await hasCounted("Flour", "Dry store", "10 kg", "2 bags");
 
   // What was left can still be answered, and undone.
   await button(/^Banana/).click();
-  await field("Quantas unidades").fill("12");
-  await button("Salvar").click();
-  await expectMessage(page, "Entrou na contagem.");
-  await has("Parcial, faltaram 4.");
-  await has(
-    /^Estoque seco: Não foi contado\. Entrou depois de fechar, em .+, por você\.$/,
-  );
-  expect(stored("Banana")).toEqual(["Estoque seco|solto=12"]);
+  await field("How many units").fill("12");
+  await button("Save").click();
+  await expectMessage(page, "Added to the count.");
+  await has("Partial, 4 not counted.");
+  await has(/^Dry store: Not counted\. Added after closing, on .+, by you\.$/);
+  expect(stored("Banana")).toEqual(["Dry store|loose=12"]);
   await undo();
-  await expectMessage(page, "Desfeito. O que tinha antes voltou.");
-  await has("Parcial, faltaram 5.");
-  expect(stored("Banana")).toEqual(["Estoque seco|"]);
+  await expectMessage(page, "Undone. It is back as it was.");
+  await has("Partial, 5 not counted.");
+  expect(stored("Banana")).toEqual(["Dry store|"]);
 
   // Over an answer, it asks why first, and keeps both.
-  await button(/^Farinha/).click();
+  await button(/^Flour/).click();
   await field("Closed bags").fill("3");
-  await button("Salvar").click();
-  await asks("Por que mudou?");
-  await has("Na contagem: 2 bags. Agora: 3 bags (1 bag a mais).");
+  await button("Save").click();
+  await asks("Why did it change?");
+  await has("In the count: 2 bags. Now: 3 bags (1 bag more).");
   await expectNoSideScroll(page, "reason");
-  await button("Outro motivo").click();
-  await asks("O que aconteceu?");
-  await field("O que aconteceu").fill("  Achei um saco   atrás da porta ");
-  await button("Salvar").click();
-  await expectMessage(page, "Contagem corrigida.");
-  await hasCounted("Farinha", "15 kg", "3 bags");
+  await button("Another reason").click();
+  await asks("What happened?");
+  await field("What happened").fill("  Found a bag   behind the door ");
+  await button("Save").click();
+  await expectMessage(page, "Count corrected.");
+  await hasCounted("Flour", "15 kg", "3 bags");
   await has(
-    /^Estoque seco: Na contagem: 2 bags\. Corrigido em .+, por você: 3 bags \(1 bag a mais\)\. “Achei um saco atrás da porta”$/,
+    /^Dry store: In the count: 2 bags\. Corrected on .+, by you: 3 bags \(1 bag more\)\. “Found a bag behind the door”$/,
   );
-  expect(stored("Farinha")).toEqual(["Estoque seco|Bag=3"]);
+  expect(stored("Flour")).toEqual(["Dry store|Bag=3"]);
   await undo();
-  await expectMessage(page, "Desfeito. O que tinha antes voltou.");
-  await hasCounted("Farinha", "Estoque seco", "10 kg", "2 bags");
-  expect(stored("Farinha")).toEqual(["Estoque seco|Bag=2"]);
+  await expectMessage(page, "Undone. It is back as it was.");
+  await hasCounted("Flour", "Dry store", "10 kg", "2 bags");
+  expect(stored("Flour")).toEqual(["Dry store|Bag=2"]);
 });
 
 test("C-06. Another day, cancelling and bringing back", async () => {
-  await button("Mudar o dia").click();
-  await asks("O estoque é do fim de qual dia?");
-  await button("Outro dia").click();
-  await field("Dia da contagem").fill("2099-01-01");
-  await button("Salvar").click();
+  await button("Change the day").click();
+  await asks("The stock is for the end of which day?");
+  await button("Another day").click();
+  await field("Day of the count").fill("2099-01-01");
+  await button("Save").click();
   await expectMessage(
     page,
-    "Esse dia ainda não chegou. Escolha hoje ou um dia antes.",
+    "This day has not come yet. Choose today or a day before.",
   );
   // Not to before a count that is closed.
-  await field("Dia da contagem").fill("2025-01-31");
-  await button("Salvar").click();
-  await has("Tem uma contagem fechada entre esses dois dias, de");
+  await field("Day of the count").fill("2025-01-31");
+  await button("Save").click();
+  await has("There is a closed count between these two days, of");
   await page.goto(page.url().split("?")[0]);
   const heading = page.getByRole("heading", { level: 1 });
   const before = await heading.innerText();
-  await button("Mudar o dia").click();
-  await button(/^Ontem/).click();
-  await has("Agora é do fim de");
+  await button("Change the day").click();
+  await button(/^Yesterday/).click();
+  await has("Now it is for the end of");
   await expect(heading).not.toHaveText(before);
-  await expect(heading).toContainText("Contagem de");
+  await expect(heading).toContainText("Count of");
   await undo();
   await asks(before);
 
   const address = page.url();
-  await button("Cancelar contagem").click();
-  await expectMessage(page, "Contagem cancelada.");
-  await asks("Estoque");
+  await button("Cancel count").click();
+  await expectMessage(page, "Count cancelled.");
+  await asks("Stock");
   await undo();
-  await expectMessage(page, "A contagem voltou.");
+  await expectMessage(page, "The count is back.");
   await page.goto(address);
-  await button("Cancelar contagem").click();
-  await asks("Estoque");
+  await button("Cancel count").click();
+  await asks("Stock");
 
   // Its day is taken by a new one, first open and then closed.
-  await open(/^Hoje/);
+  await open(/^Today/);
   await place("Bar");
-  await button("Contar").click();
-  await field("Quantas unidades").fill("5");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await button("Count").click();
+  await field("How many units").fill("5");
+  await button("Next").click();
+  await button("Back").click();
+  await button("Places").click();
   await page.goto(STOCK);
-  await link("Ver canceladas").click();
-  await asks("Contagens canceladas");
+  await link("See cancelled").click();
+  await asks("Cancelled counts");
   await page.goto(address);
-  await has("Esta contagem está cancelada.");
-  await button("Trazer de volta").click();
+  await has("This count is cancelled.");
+  await button("Bring back").click();
   await expect(
-    page.getByText(/^(Termine a contagem aberta|Já existe outra contagem)/),
+    page.getByText(/^(Finish the open count|There is already another count)/),
   ).toBeVisible();
 });
 
@@ -577,35 +576,35 @@ test("C-06. Another day, cancelling and bringing back", async () => {
 
 test("C-07. Closed halfway, no internet between two places, and a lost answer", async () => {
   await openAgain();
-  await place("Câmara fria");
-  await button("Contar").click();
+  await place("Walk-in cooler");
+  await button("Count").click();
   await field("Closed bottles").fill("2");
-  await button("Próximo").click();
-  await asks("Quanto tem de queijo?");
+  await button("Next").click();
+  await asks("Cheese: how much is there?");
   // The page closes before anything is sent.
   const address = new URL(page.url()).pathname;
   await page.goto(HOME);
-  await has("0 de 10 contados");
-  await link(/^Contagem aberta/).click();
-  await has("1 de 10 contados");
-  expect(stored("Leite")).toEqual([]);
+  await has("0 of 10 counted");
+  await link(/^Open count/).click();
+  await has("1 of 10 counted");
+  expect(stored("Milk")).toEqual([]);
 
   await page.context().setOffline(true);
   await place("Bar");
-  await button("Contar").click();
-  await field("Quantas unidades").fill("7");
-  await button("Próximo").click();
-  await field("Quantos quilos").fill("0.8");
-  await button("Pronto").click();
-  await asks("Onde você vai contar?");
+  await button("Count").click();
+  await field("How many units").fill("7");
+  await button("Next").click();
+  await field("How many kilos").fill("0.8");
+  await button("Done").click();
+  await asks("Where will you count?");
   await expectMessage(page, OFFLINE);
-  await place("Estoque seco");
+  await place("Dry store");
   await button(/^Banana/).click();
-  await field("Quantas unidades").fill("9");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await button("Lugares").click();
-  await has("4 de 10 contados");
+  await field("How many units").fill("9");
+  await button("Next").click();
+  await button("Back").click();
+  await button("Places").click();
+  await has("4 of 10 counted");
   expect(new URL(page.url()).pathname).toBe(address);
   await page.context().setOffline(false);
 
@@ -617,14 +616,14 @@ test("C-07. Closed halfway, no internet between two places, and a lost answer", 
     await route.fetch();
     await route.abort();
   });
-  await button("Terminar contagem").click();
-  await expect.poll(() => stored("Banana")).toEqual(["Estoque seco|solto=9"]);
+  await button("Finish count").click();
+  await expect.poll(() => stored("Banana")).toEqual(["Dry store|loose=9"]);
   await expectMessage(page, OFFLINE);
   await page.unroute("**/*");
-  await button("Terminar contagem").click();
-  await asks("Faltam 6 insumos");
-  expect(stored("Leite")).toEqual(["Câmara fria|Bottle=2"]);
-  expect(stored("Refrigerante")).toEqual(["Bar|solto=7"]);
+  await button("Finish count").click();
+  await asks("6 ingredients not counted");
+  expect(stored("Milk")).toEqual(["Walk-in cooler|Bottle=2"]);
+  expect(stored("Soda")).toEqual(["Bar|loose=7"]);
 });
 
 // --- two people -------------------------------------------------------------
@@ -632,162 +631,171 @@ test("C-07. Closed halfway, no internet between two places, and a lost answer", 
 test("C-08. Two people: the same count, two answers for one line, and one closes it", async () => {
   await openAgain();
   await teamOpens();
-  await place("Câmara fria");
-  await button("Contar").click();
+  await place("Walk-in cooler");
+  await button("Count").click();
   await field("Closed bottles").fill("3");
-  await button("Próximo").click();
-  await teamCounts("Câmara fria", "Leite", "Closed bottles", "4");
-  expect(stored("Leite")).toEqual(["Câmara fria|Bottle=4"]);
+  await button("Next").click();
+  await teamCounts("Walk-in cooler", "Milk", "Closed bottles", "4");
+  expect(stored("Milk")).toEqual(["Walk-in cooler|Bottle=4"]);
 
-  await button("Voltar").click();
-  await button("Lugares").click();
-  await asks("Qual está certo?");
-  await has("Outra pessoa já respondeu leite em Câmara fria.");
-  await has("Ela colocou 4 bottles, você colocou 3 bottles.");
-  expect(stored("Leite")).toEqual(["Câmara fria|Bottle=4"]);
+  await button("Back").click();
+  await button("Places").click();
+  await asks("Which one is right?");
+  await has("Someone else already answered milk in Walk-in cooler.");
+  await has("They entered 4 bottles; you entered 3 bottles.");
+  expect(stored("Milk")).toEqual(["Walk-in cooler|Bottle=4"]);
   await button("3 bottles").click();
-  await asks("Onde você vai contar?");
-  await expect.poll(() => stored("Leite")).toEqual(["Câmara fria|Bottle=3"]);
+  await asks("Where will you count?");
+  await expect.poll(() => stored("Milk")).toEqual(["Walk-in cooler|Bottle=3"]);
 
   // Someone closes it while this phone still has an answer.
   await place("Bar");
-  await button("Contar").click();
-  await field("Quantas unidades").fill("11");
-  await button("Próximo").click();
-  await button("Terminar contagem", team.page).click();
-  await button("Terminar assim mesmo", team.page).click();
-  await has("Contagem terminada. Ficou parcial", team.page);
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await button("Count").click();
+  await field("How many units").fill("11");
+  await button("Next").click();
+  await button("Finish count", team.page).click();
+  await button("Finish anyway", team.page).click();
+  await has("Count finished. It is partial", team.page);
+  await button("Back").click();
+  await button("Places").click();
   await expectMessage(
     page,
-    "Outra pessoa terminou esta contagem. O que você contou entrou também.",
+    "Someone else finished this count. What you counted went in too.",
   );
-  await has("Vale como o estoque do fim desse dia.");
-  expect(stored("Refrigerante")).toEqual(["Bar|solto=11"]);
+  await has("It is the stock at the end of that day.");
+  expect(stored("Soda")).toEqual(["Bar|loose=11"]);
 });
 
 // --- places -----------------------------------------------------------------
 
 test("C-09. Counted with no place: putting it in one moves it, and it never adds up twice", async () => {
   await openAgain();
-  await place("Câmara fria");
-  await button(/^Queijo/).click();
-  await button("Não fica mais aqui").click();
-  await expectMessage(page, "Queijo não fica mais em Câmara fria.");
+  await place("Walk-in cooler");
+  await button(/^Cheese/).click();
+  await button("No longer here").click();
+  await expectMessage(page, "Cheese is no longer in Walk-in cooler.");
   await undo();
-  await expectMessage(page, "Queijo voltou para Câmara fria.");
+  await expectMessage(page, "Cheese is back in Walk-in cooler.");
   await page.goto(page.url().split("?")[0]);
-  await place("Câmara fria");
-  await button(/^Queijo/).click();
-  await button("Não fica mais aqui").click();
-  await expectMessage(page, "Queijo não fica mais em Câmara fria.");
+  await place("Walk-in cooler");
+  await button(/^Cheese/).click();
+  await button("No longer here").click();
+  await expectMessage(page, "Cheese is no longer in Walk-in cooler.");
   await page.goto(page.url().split("?")[0]);
-  await place("Ainda sem lugar");
-  await button(/^Queijo/).click();
-  await field("Quantos quilos").fill("2");
-  await button("Pronto").click();
-  await expect.poll(() => stored("Queijo")).toEqual(["-|solto=2000"]);
+  await place("No place yet");
+  await button(/^Cheese/).click();
+  await field("How many kilos").fill("2");
+  await button("Done").click();
+  await expect.poll(() => stored("Cheese")).toEqual(["-|loose=2000"]);
 
   await place("Bar");
-  await expect(button(/^Queijo/)).toContainText("Já contado sem lugar: 2 kg");
-  await button(/^Queijo/).click();
-  await has(
-    "Já contado sem lugar: 2 kg. Se você continuar, isso passa para Bar e não soma duas vezes.",
+  await expect(button(/^Cheese/)).toContainText(
+    "Already counted with no place: 2 kg",
   );
-  await expect(field("Quantos quilos")).toHaveValue("2");
-  await button("Pronto").click();
+  await button(/^Cheese/).click();
+  await has(
+    "Already counted with no place: 2 kg. If you go on, it moves to Bar and does not add up twice.",
+  );
+  await expect(field("How many kilos")).toHaveValue("2");
+  await button("Done").click();
   await asks("Bar");
-  await button("Lugares").click();
-  await expect.poll(() => stored("Queijo")).toEqual(["Bar|solto=2000"]);
-  await expect(button(/^Ainda sem lugar/)).toHaveCount(0);
+  await button("Places").click();
+  await expect.poll(() => stored("Cheese")).toEqual(["Bar|loose=2000"]);
+  await expect(button(/^No place yet/)).toHaveCount(0);
 
   // In two places on purpose: says what is already there.
-  await place("Câmara fria");
-  await expect(button(/^Queijo/)).toContainText("Já contado em Bar: 2 kg");
-  await button(/^Queijo/).click();
-  await has("Já contado em Bar: 2 kg. Conte só o que está aqui.");
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await place("Walk-in cooler");
+  await expect(button(/^Cheese/)).toContainText("Already counted in Bar: 2 kg");
+  await button(/^Cheese/).click();
+  await has("Already counted in Bar: 2 kg. Count only what is here.");
+  await button("Back").click();
+  await button("Places").click();
 });
 
 test("C-10. Sent with no place when someone already put it in one", async () => {
   // Nobody knows where the cheese is, on both phones.
   query(`update public.stock_place_items s set removed_at = now() from public.items i
-    where i.id = s.item_id and i.name = 'Queijo' and s.company_id = '${C}'`);
+    where i.id = s.item_id and i.name = 'Cheese' and s.company_id = '${C}'`);
   await page.reload();
   await teamOpens();
-  await place("Ainda sem lugar");
-  await button(/^Queijo/).click();
-  await field("Quantos quilos").fill("3");
-  await teamCounts("Câmara fria", "Queijo", "Quantos quilos", "0.5");
-  expect(stored("Queijo")).toEqual(["Câmara fria|solto=500"]);
+  await place("No place yet");
+  await button(/^Cheese/).click();
+  await field("How many kilos").fill("3");
+  await teamCounts("Walk-in cooler", "Cheese", "How many kilos", "0.5");
+  expect(stored("Cheese")).toEqual(["Walk-in cooler|loose=500"]);
 
-  await button("Pronto").click();
-  await asks("Queijo já tem lugar");
-  await expectMessage(page, "Já contado em Câmara fria: 500 g.");
-  await has("Você colocou 3 kg sem lugar.");
+  await button("Done").click();
+  await asks("Cheese has a place now");
+  await expectMessage(page, "Already counted in Walk-in cooler: 500 g.");
+  await has("You entered 3 kg with no place.");
   await expectNoSideScroll(page, "placed");
-  expect(stored("Queijo")).toEqual(["Câmara fria|solto=500"]);
-  await button("Contei em outro lugar").click();
-  await button("Estoque seco").click();
-  await asks("Onde você vai contar?");
+  expect(stored("Cheese")).toEqual(["Walk-in cooler|loose=500"]);
+  await button("I counted it somewhere else").click();
+  await button("Dry store").click();
+  await asks("Where will you count?");
   await expect
-    .poll(() => stored("Queijo"))
-    .toEqual(["Câmara fria|solto=500", "Estoque seco|solto=3000"]);
+    .poll(() => stored("Cheese"))
+    .toEqual(["Walk-in cooler|loose=500", "Dry store|loose=3000"]);
 });
 
 test("C-11. Arranging the places, and the warning before one is taken out", async () => {
-  await button("Arrumar lugares").click();
-  const names = () => rows("Lugares").getByRole("heading", { level: 2 });
-  await button("Subir Bar").click();
-  await expectMessage(page, "Ordem nova salva.");
-  await expect(names()).toHaveText(["Câmara fria", "Bar", "Estoque seco"]);
-  await button("Mudar nome de Bar").click();
-  await field("Nome do lugar").fill("câmara  fria");
-  await button("Salvar").click();
-  await expectMessage(page, "Você já tem “câmara fria”.");
-  await field("Nome do lugar").fill("Adega");
-  await button("Salvar").click();
-  await expectMessage(page, "Agora o nome é “Adega”.");
+  await button("Arrange places").click();
+  const names = () => rows("Places").getByRole("heading", { level: 2 });
+  await button("Move up Bar").click();
+  await expectMessage(page, "New order saved.");
+  await expect(names()).toHaveText(["Walk-in cooler", "Bar", "Dry store"]);
+  await button("Rename Bar").click();
+  await field("Place name").fill("walk-in  cooler");
+  await button("Save").click();
+  await expectMessage(page, "You already have “walk-in cooler”.");
+  await field("Place name").fill("Wine cellar");
+  await button("Save").click();
+  await expectMessage(page, "Now the name is “Wine cellar”.");
   await undo();
-  await expectMessage(page, "Agora o nome é “Bar”.");
+  await expectMessage(page, "Now the name is “Bar”.");
 
   // Cold room: cheese is counted there, milk is not.
-  await button("Tirar lugar Câmara fria").click();
+  await button("Remove place Walk-in cooler").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(
-    "Tirar Câmara fria com a contagem aberta?",
+    "Remove Walk-in cooler with the count open?",
   );
   await expect(dialog).toContainText(
-    "O que já foi contado aqui continua valendo nesta contagem.",
+    "What was already counted here still counts in this count.",
   );
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(names()).toHaveCount(3);
-  await button("Tirar lugar Câmara fria").click();
-  await dialog.getByRole("button", { name: "Tirar lugar" }).click();
-  await expectMessage(page, "Câmara fria saiu da lista.");
-  await button("Lugares").click();
-  await expect(button(/^Câmara fria/)).toContainText("1 de 1 · saiu da lista");
-  await expect(button(/^Ainda sem lugar/)).toContainText("3 insumos");
-  await place("Câmara fria");
-  await has("Este lugar saiu da lista. O que foi contado aqui continua");
-  await button("Lugares").click();
+  await button("Remove place Walk-in cooler").click();
+  await dialog.getByRole("button", { name: "Remove place" }).click();
+  await expectMessage(page, "Walk-in cooler left the list.");
+  await button("Places").click();
+  await expect(button(/^Walk-in cooler/)).toContainText(
+    "1 of 1 · left the list",
+  );
+  await expect(button(/^No place yet/)).toContainText("3 ingredients");
+  await place("Walk-in cooler");
+  await has("This place left the list. What was counted here is still");
+  await button("Places").click();
 
   // Counting the same cheese again somewhere else says it is already there.
   await place("Bar");
-  await button(/^Queijo/).click();
-  await has("Já contado em Câmara fria: 500 g. Conte só o que está aqui.");
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await button(/^Cheese/).click();
+  await has(
+    "Already counted in Walk-in cooler: 500 g. Count only what is here.",
+  );
+  await button("Back").click();
+  await button("Places").click();
 
   // The same name brings it back, with what was in it.
-  await button("Novo lugar").click();
-  await field("Nome do lugar").fill("Câmara fria");
-  await button("Criar lugar").click();
-  await expectMessage(page, "Câmara fria voltou, com os insumos que tinha.");
-  await asks("Câmara fria");
-  await has("1 de 4 contados");
+  await button("New place").click();
+  await field("Place name").fill("Walk-in cooler");
+  await button("Create place").click();
+  await expectMessage(
+    page,
+    "Walk-in cooler is back, with the ingredients it had.",
+  );
+  await asks("Walk-in cooler");
+  await has("1 of 4 counted");
 });
 
 // --- the warnings -----------------------------------------------------------
@@ -796,39 +804,39 @@ test("C-12. A count left open asks before going on", async () => {
   query(`update public.stock_counts set count_date = date '2025-02-14'
     where company_id = '${C}' and finished_at is null and cancelled_at is null`);
   await page.goto(STOCK);
-  await link("Continuar contagem").click();
-  await asks("A contagem de 14 Feb 2025 ficou aberta");
+  await link("Go on counting").click();
+  await asks("The count of 14 Feb 2025 was left open");
   await expectNoSideScroll(page, "left open");
-  await button(/^Continuar, é do fim de 14 Feb 2025/).click();
-  await asks("Onde você vai contar?");
+  await button(/^Go on, it is for the end of 14 Feb 2025/).click();
+  await asks("Where will you count?");
   // Asked once a day, not at every visit.
   await page.reload();
-  await asks("Onde você vai contar?");
+  await asks("Where will you count?");
 
   await team.page.goto(page.url());
-  await button(/^Mudar o dia/, team.page).click();
-  await button(/^Hoje/, team.page).click();
-  await has("Agora é do fim de", team.page);
-  await asks("Onde você vai contar?", team.page);
+  await button(/^Change the day/, team.page).click();
+  await button(/^Today/, team.page).click();
+  await has("Now it is for the end of", team.page);
+  await asks("Where will you count?", team.page);
   query(`update public.stock_counts set count_date = date '2025-02-14'
     where company_id = '${C}' and finished_at is null and cancelled_at is null`);
   await team.page.evaluate(() => localStorage.clear());
   await team.page.reload();
-  await button(/^Cancelar esta contagem/, team.page).click();
-  await has("Contagem cancelada.", team.page);
+  await button(/^Cancel this count/, team.page).click();
+  await has("Count cancelled.", team.page);
   await button("Undo", team.page).click();
-  await has("A contagem voltou.", team.page);
+  await has("The count is back.", team.page);
 });
 
 test("C-13. A package corrected after it was counted changes the count only when someone says so", async () => {
   await openAgain();
-  await place("Câmara fria");
-  await button("Contar").click();
+  await place("Walk-in cooler");
+  await button("Count").click();
   await field("Closed bottles").fill("4");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await button("Lugares").click();
-  await expect.poll(() => stored("Leite")).toEqual(["Câmara fria|Bottle=4"]);
+  await button("Next").click();
+  await button("Back").click();
+  await button("Places").click();
+  await expect.poll(() => stored("Milk")).toEqual(["Walk-in cooler|Bottle=4"]);
   const size = (value: number) =>
     query(
       `update public.item_packages set quantity = ${value} where id = '${row("1104")}'`,
@@ -842,39 +850,39 @@ test("C-13. A package corrected after it was counted changes the count only when
 
   size(900);
   await page.reload();
-  await place("Câmara fria");
-  await expect(button(/^Leite/)).toContainText(
-    "A embalagem mudou depois. Toque para ver.",
+  await place("Walk-in cooler");
+  await expect(button(/^Milk/)).toContainText(
+    "The package changed later. Tap to see.",
   );
-  await button(/^Leite/).click();
-  await has("Foi contado quando 1 bottle tinha 1 L. Hoje tem 900 ml.");
+  await button(/^Milk/).click();
+  await has("It was counted when 1 bottle had 1 L. Today it has 900 ml.");
   expect(base()).toEqual(["4000"]);
-  await button("Usar 900 ml nesta contagem").click();
+  await button("Use 900 ml in this count").click();
   const dialog = page.getByRole("dialog");
   recalculate = await capture(page, () =>
-    dialog.getByRole("button", { name: "Usar 900 ml" }).click(),
+    dialog.getByRole("button", { name: "Use 900 ml" }).click(),
   );
-  await expectMessage(page, "Contagem atualizada com a embalagem de hoje.");
-  await expect(page.getByText(/Foi contado quando/)).toHaveCount(0);
+  await expectMessage(page, "Count updated with the package of today.");
+  await expect(page.getByText(/It was counted when/)).toHaveCount(0);
   expect(base()).toEqual(["3600"]);
-  await button("Voltar").click();
-  await button("Lugares").click();
+  await button("Back").click();
+  await button("Places").click();
 
   // In a closed count too.
-  await button("Terminar contagem").click();
-  await button("Terminar assim mesmo").click();
-  await hasCounted("Leite", "Câmara fria", "3.6 L", "4 bottles");
+  await button("Finish count").click();
+  await button("Finish anyway").click();
+  await hasCounted("Milk", "Walk-in cooler", "3.6 L", "4 bottles");
   size(1000);
   await page.reload();
-  await expect(button(/^Leite/)).toContainText("A embalagem mudou depois.");
-  await button(/^Leite/).click();
+  await expect(button(/^Milk/)).toContainText("The package changed later.");
+  await button(/^Milk/).click();
   // Closed, it is a correction: one tap, with undo.
-  await button("Usar 1 L nesta contagem").click();
-  await expectMessage(page, "Contagem corrigida com a embalagem de hoje.");
-  await button("Voltar").click();
-  await hasCounted("Leite", "4 L", "4 bottles");
+  await button("Use 1 L in this count").click();
+  await expectMessage(page, "Count corrected with the package of today.");
+  await button("Back").click();
+  await hasCounted("Milk", "4 L", "4 bottles");
   await has(
-    /^Câmara fria: Na contagem: 4 bottles\. Corrigido em .+, por você, com a embalagem de hoje\.$/,
+    /^Walk-in cooler: In the count: 4 bottles\. Corrected on .+, by you, with the package of today\.$/,
   );
 });
 
@@ -884,7 +892,7 @@ test("C-14. A counted ingredient keeps its recipe unit, and the screen says why"
     "This ingredient has or had a package, a supplier, a stock count or a recipe",
   );
   await page.goto(MILK);
-  await asks("Leite");
+  await asks("Milk");
 });
 
 // --- roles ------------------------------------------------------------------
@@ -895,62 +903,62 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
   // Each action as the owner's phone sends it.
   cancelAll(RECENT);
   await page.goto(`${STOCK}/contar`);
-  const start = await capture(page, () => button(/^Hoje/).click());
-  await asks("Onde você vai contar?");
+  const start = await capture(page, () => button(/^Today/).click());
+  await asks("Where will you count?");
   const address = new URL(page.url()).pathname;
   const actions: Captured[] = [recalculate, start];
   const record = async (act: () => Promise<unknown>) =>
     actions.push(await capture(page, act));
 
-  await button("Arrumar lugares").click();
-  await record(() => button("Descer Câmara fria").click());
-  await expectMessage(page, "Ordem nova salva.");
-  await button("Mudar nome de Bar").click();
-  await field("Nome do lugar").fill("Adega");
-  await record(() => button("Salvar").click());
-  await expectMessage(page, "Agora o nome é “Adega”.");
-  await button("Tirar lugar Adega").click();
+  await button("Arrange places").click();
+  await record(() => button("Move down Walk-in cooler").click());
+  await expectMessage(page, "New order saved.");
+  await button("Rename Bar").click();
+  await field("Place name").fill("Wine cellar");
+  await record(() => button("Save").click());
+  await expectMessage(page, "Now the name is “Wine cellar”.");
+  await button("Remove place Wine cellar").click();
   await record(() =>
     page
       .getByRole("dialog")
-      .getByRole("button", { name: "Tirar lugar" })
+      .getByRole("button", { name: "Remove place" })
       .click(),
   );
-  await expectMessage(page, "Adega saiu da lista.");
+  await expectMessage(page, "Wine cellar left the list.");
   await record(undo);
-  await expectMessage(page, "Adega voltou.");
-  await button("Lugares").click();
-  await button("Novo lugar").click();
-  await field("Nome do lugar").fill("Freezer");
-  await record(() => button("Criar lugar").click());
+  await expectMessage(page, "Wine cellar is back.");
+  await button("Places").click();
+  await button("New place").click();
+  await field("Place name").fill("Freezer");
+  await record(() => button("Create place").click());
   await asks("Freezer");
   await button(/^Banana/).click();
-  await field("Quantas unidades").fill("3");
-  await button("Pronto").click();
-  await record(() => button("Lugares").click());
+  await field("How many units").fill("3");
+  await button("Done").click();
+  await record(() => button("Places").click());
   await place("Freezer");
   await button(/^Banana/).click();
-  await record(() => button("Não fica mais aqui").click());
-  await expectMessage(page, "Banana não fica mais em Freezer.");
+  await record(() => button("No longer here").click());
+  await expectMessage(page, "Banana is no longer in Freezer.");
   await undo();
-  await expectMessage(page, "Banana voltou para Freezer.");
+  await expectMessage(page, "Banana is back in Freezer.");
   await page.goto(address);
-  await button("Terminar contagem").click();
+  await button("Finish count").click();
   // It sends the answers first, and then closes.
   actions.push(
     await capture(
       page,
-      () => button("Terminar assim mesmo").click(),
+      () => button("Finish anyway").click(),
       (body) => !body.includes("answers"),
     ),
   );
-  await button("Mudar o dia").click();
-  await record(() => button(/^Ontem/).click());
-  await has("Agora é do fim de");
-  await record(() => button("Cancelar contagem").click());
-  await expectMessage(page, "Contagem cancelada.");
+  await button("Change the day").click();
+  await record(() => button(/^Yesterday/).click());
+  await has("Now it is for the end of");
+  await record(() => button("Cancel count").click());
+  await expectMessage(page, "Count cancelled.");
   await record(undo);
-  await expectMessage(page, "A contagem voltou.");
+  await expectMessage(page, "The count is back.");
   expect(actions).toHaveLength(13);
 
   const all = () =>
@@ -1011,7 +1019,7 @@ function makeStock(): string {
     insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
       values ('${row("2105")}', '${C}', '${item(5)}', 'Tub', 500, 'simulated');
     insert into public.suppliers (id, company_id, name)
-      values ('${row("2001")}', '${C}', 'Atacado Exemplo');
+      values ('${row("2001")}', '${C}', 'Example Wholesale');
     insert into public.supplier_items (id, company_id, supplier_id, item_id, package_id, loose_unit)
     values
       ('${row("2201")}', '${C}', '${row("2001")}', '${item(1)}', null, 'un'),
@@ -1060,14 +1068,14 @@ function makeStock(): string {
 test("C-16. What a closed count is worth: 2 taps, what is missing, and answering it", async () => {
   const address = makeStock();
   const worth = (name: string) =>
-    rows("Valor por insumo").filter({ hasText: name }).first();
+    rows("Value by ingredient").filter({ hasText: name }).first();
 
   await page.goto(HOME);
   startCounting();
   await tap(tabBar(page).getByRole("link", { name: "Stock" }));
-  await tap(rows("Contagens").first().getByRole("link"));
+  await tap(rows("Stock counts").first().getByRole("link"));
   await has(
-    "1 insumo não foi contado e 4 ainda estão sem valor. Sem eles, o estoque soma R$ 182.00, uma parte estimada.",
+    "1 ingredient was not counted and 4 have no value yet. Without them, the stock adds up to R$ 182.00, part of it estimated.",
   );
   expect(count).toEqual({ taps: 2, fields: 0, next: 0 });
   await expect(page).toHaveURL(address);
@@ -1077,37 +1085,35 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   // the value, and a table of what each item is worth, at its average cost,
   // with its status; every column fits beside the list.
   await page.setViewportSize(COMPUTER);
-  await has("Valor do estoque");
-  for (const name of ["Contado", "Valor"])
+  await has("Stock value");
+  for (const name of ["Counted", "Value"])
     await expect(column(name)).toBeVisible();
   const status = (await column("Status").boundingBox())!;
   const room = (await page.getByRole("main").boundingBox())!;
   expect(room.width).toBeGreaterThan(600);
   expect(status.x + status.width).toBeLessThanOrEqual(room.x + room.width);
-  await hasCounted("Leite", "10 L", "R$ 4.00/l", "R$ 40.00", "Real");
+  await hasCounted("Milk", "10 L", "R$ 4.00/l", "R$ 40.00", "Real");
   // No invoice: no cost, no value, and the row says so.
-  await expect(
-    countedRow("Refrigerante").getByText(/Falta|Missing/),
-  ).toHaveCount(2);
+  await expect(countedRow("Soda").getByText(/Falta|Missing/)).toHaveCount(2);
   await page.setViewportSize(PHONE);
 
-  await button("Ver por insumo").click();
-  await asks("Valor por insumo");
-  await expect(rows("Valor por insumo")).toHaveCount(8);
-  await expect(rows("Valor por insumo").last()).toContainText("Leite");
-  await expect(worth("Leite")).toContainText("10 L × R$ 4.00 per litre");
-  await expect(worth("Leite")).toContainText("R$ 40.00");
-  await expect(worth("Cogumelo")).toContainText("Não foi contado.");
-  await expect(worth("Refrigerante")).toContainText("Falta uma nota.");
-  await expect(worth("Molho branco")).toContainText("Falta a receita.");
-  await expect(worth("Queijo")).toContainText(
-    "Estimado: tem mais do que entrou. Falta lançar uma nota?",
+  await button("See by ingredient").click();
+  await asks("Value by ingredient");
+  await expect(rows("Value by ingredient")).toHaveCount(8);
+  await expect(rows("Value by ingredient").last()).toContainText("Milk");
+  await expect(worth("Milk")).toContainText("10 L × R$ 4.00 per litre");
+  await expect(worth("Milk")).toContainText("R$ 40.00");
+  await expect(worth("Mushroom")).toContainText("Not counted.");
+  await expect(worth("Soda")).toContainText("Missing: an invoice.");
+  await expect(worth("White sauce")).toContainText("Missing: the recipe.");
+  await expect(worth("Cheese")).toContainText(
+    "Estimated: there is more than came in. Is an invoice missing?",
   );
   // A new size does not change what was counted with the guess.
-  await expect(worth("Manteiga")).toContainText(
-    "Estimado: a quantidade contada é um chute. Toque para corrigir a contagem.",
+  await expect(worth("Butter")).toContainText(
+    "Estimated: the counted quantity is a guess. Tap to correct the count.",
   );
-  await expect(worth("Manteiga")).not.toContainText("responder");
+  await expect(worth("Butter")).not.toContainText("answer");
   await expectNoSideScroll(page, "value by item");
 
   // The doubt opens the invoice, at its question.
@@ -1119,42 +1125,42 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
 
   // The size that is missing opens its question, and the value is one tap away:
   // a closed count keeps the costs it had.
-  await worth("Farinha").getByRole("link").click();
+  await worth("Flour").getByRole("link").click();
   await asks("How much comes in 1 bag?");
   await page.getByRole("textbox").fill("5");
   await button("Continue").click();
-  await asks("Farinha");
+  await asks("Flour");
   await page.goto(`${address}?passo=valor`);
-  await has("O custo de 1 insumo mudou depois que esta contagem fechou.");
-  await has("O que dá para somar vai de R$ 182.00 para R$ 191.00.");
-  await expect(worth("Farinha")).toContainText(
-    "Já dá para saber o custo: R$ 3.60 per kilo.",
+  await has("The cost of 1 ingredient changed after this count closed.");
+  await has("What can be added up goes from R$ 182.00 to R$ 191.00.");
+  await expect(worth("Flour")).toContainText(
+    "The cost is known now: R$ 3.60 per kilo.",
   );
   await expectNoSideScroll(page, "value with a change");
-  await button("Atualizar o valor").click();
+  await button("Update the value").click();
   await expectMessage(
     page,
-    "Valor atualizado. O que dá para somar é R$ 191.00.",
+    "Value updated. What can be added up is R$ 191.00.",
   );
-  await expect(worth("Farinha")).toContainText("R$ 9.00");
-  await expect(button("Atualizar o valor")).toHaveCount(0);
+  await expect(worth("Flour")).toContainText("R$ 9.00");
+  await expect(button("Update the value")).toHaveCount(0);
 
   // What is of the count is answered in it, and comes back to the list.
-  await worth("Cogumelo").getByRole("button").click();
-  await asks("Quanto tem de cogumelo?");
-  await button("Acabou").click();
-  await asks("Valor por insumo");
-  await expect(worth("Cogumelo")).toContainText("Acabou");
-  await worth("Manteiga").getByRole("button").click();
+  await worth("Mushroom").getByRole("button").click();
+  await asks("Mushroom: how much is there?");
+  await button("None left").click();
+  await asks("Value by ingredient");
+  await expect(worth("Mushroom")).toContainText("None left");
+  await worth("Butter").getByRole("button").click();
   await field("Closed tubs").fill("");
-  await field("Aberto ou solto").fill("1000");
-  await button("Salvar").click();
-  await asks("Por que mudou?");
-  await has("Na contagem: 2 tubs.");
-  await button("Contei errado").click();
-  await asks("Valor por insumo");
-  await expect(worth("Manteiga")).toContainText("1 kg × R$ 42.00 per kilo");
-  await expect(worth("Manteiga")).not.toContainText(/Estimado|Estimated/);
+  await field("Open or loose").fill("1000");
+  await button("Save").click();
+  await asks("Why did it change?");
+  await has("In the count: 2 tubs.");
+  await button("I counted wrong").click();
+  await asks("Value by ingredient");
+  await expect(worth("Butter")).toContainText("1 kg × R$ 42.00 per kilo");
+  await expect(worth("Butter")).not.toContainText(/Estimated/);
 
   // The rest answered, only the cheese is an estimate.
   query(`
@@ -1171,16 +1177,16 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
       values ('${C}', '${row("2416")}', '${row("1006")}', null, 0);
     commit;`);
   await page.goto(address);
-  await has("O custo de 2 insumos mudou depois que esta contagem fechou.");
-  await button("Atualizar o valor").click();
-  await expectMessage(page, "Valor atualizado. O estoque vale R$ 292.00.");
-  await has("Quando fechou, o que dava para somar era R$ 182.00.");
+  await has("The cost of 2 ingredients changed after this count closed.");
+  await button("Update the value").click();
+  await expectMessage(page, "Value updated. The stock is worth R$ 292.00.");
+  await has("When it closed, what could be added up was R$ 182.00.");
   // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
   // Not the one in the message.
   await expect(page.getByText("R$ 292.00", { exact: true })).toBeVisible();
-  await has("Estimated: o valor de 1 insumo não é certo.");
+  await has("Estimated: the value of 1 ingredient is not certain.");
   const groups = page
-    .getByRole("list", { name: "Valor por grupo" })
+    .getByRole("list", { name: "Value by group" })
     .getByRole("listitem");
   await expect(groups).toHaveCount(2);
   await expect(groups.first()).toContainText("Food");
@@ -1188,11 +1194,11 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await expect(groups.last()).toContainText("R$ 96.00");
 
   // Cancelled, it has no value.
-  await button("Cancelar contagem").click();
-  await expectMessage(page, "Contagem cancelada.");
+  await button("Cancel count").click();
+  await expectMessage(page, "Count cancelled.");
   await page.goto(address);
-  await has("Esta contagem está cancelada.");
-  await expect(page.getByText("Valor do estoque")).toHaveCount(0);
+  await has("This count is cancelled.");
+  await expect(page.getByText("Stock value")).toHaveCount(0);
 });
 
 // Where the closed counts of C-17 are, from the older one.
@@ -1229,81 +1235,83 @@ const makeRecipe = () =>
 test("C-17. A late invoice: the count before says so first, and one tap updates it, with undo", async () => {
   const older = `${STOCK}/${row("2000")}`;
   await page.goto(older);
-  await button("Trazer de volta").click();
-  await expectMessage(page, "A contagem voltou.");
+  await button("Bring back").click();
+  await expectMessage(page, "The count is back.");
   const olderDay = dayOfCount(row("2000"));
   makeRecipe();
 
-  await open(/^Hoje/);
-  await asks("Contar estoque");
+  await open(/^Today/);
+  await asks("Count stock");
   const newer = new URL(page.url()).pathname;
-  await button(/^Leite/).click();
+  await button(/^Milk/).click();
   await field("Closed bottles").fill("5");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await button(/^Molho branco/).click();
+  await button("Next").click();
+  await button("Back").click();
+  await button(/^White sauce/).click();
   await field("Closed tubs").fill("1");
-  await button("Próximo").click();
-  await button("Voltar").click();
-  await has("2 de 8 contados");
+  await button("Next").click();
+  await button("Back").click();
+  await has("2 of 8 counted");
   lateInvoice();
 
   // Closing says it, and offers the update where it still helps.
-  await button("Terminar contagem").click();
-  await button("Terminar assim mesmo").click();
-  await asks(`A contagem de ${olderDay} mudou`);
+  await button("Finish count").click();
+  await button("Finish anyway").click();
+  await asks(`The count of ${olderDay} changed`);
   // The milk. The sauce had run out, and still has its cost.
   await has(
-    `mudou depois que a contagem de ${olderDay} fechou. Esta contagem começa dos custos dela.`,
+    `changed after the count of ${olderDay} closed. This count starts from its costs.`,
   );
   await expectNoSideScroll(page, "the count before");
-  await button(`Atualizar a de ${olderDay}`).click();
-  await asks(`Contagem de ${olderDay} atualizada`);
+  await button(`Update the one of ${olderDay}`).click();
+  await asks(`Count of ${olderDay} updated`);
   // 40 of milk is 44 now.
-  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296.00.");
+  await expectMessage(page, "Value updated. The stock is worth R$ 296.00.");
   await undo();
-  await expectMessage(page, "Desfeito. O valor de antes voltou.");
-  await asks(`A contagem de ${olderDay} mudou`);
-  await button("Terminar sem atualizar").click();
-  await has("Contagem terminada. Ficou parcial");
-  await has("Fechada em");
+  await expectMessage(page, "Undone. The value is back as it was.");
+  await asks(`The count of ${olderDay} changed`);
+  await button("Finish without updating").click();
+  await has("Count finished. It is partial");
+  await has("Closed on");
 
   // Closed without it, the notice stays, with the way there.
-  await has("Esta começa dos custos dela.");
+  await has("This one starts from its costs.");
   await expectNoSideScroll(page, "notices");
-  await link(`Ver a contagem de ${olderDay}`).click();
-  await asks(`Contagem de ${olderDay}`);
-  await has("O estoque vai de R$ 292.00 para R$ 296.00.");
+  await link(`See the count of ${olderDay}`).click();
+  await asks(`Count of ${olderDay}`);
+  await has("The stock goes from R$ 292.00 to R$ 296.00.");
 
   // A later count started from this one, so it stays, on its day.
   const newerDay = dayOfCount(idOf(newer));
-  const used = `Já tem uma contagem fechada depois desta, de ${newerDay}. `;
-  await button("Cancelar contagem").click();
-  await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);
+  const used = `There is a closed count after this one, of ${newerDay}. `;
+  await button("Cancel count").click();
+  await expectMessage(page, `${used}To correct an ingredient, tap it.`);
   await button("Close message").click();
-  await button("Mudar o dia").click();
-  await button(/^Ontem/).click();
-  await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);
+  await button("Change the day").click();
+  await button(/^Yesterday/).click();
+  await expectMessage(page, `${used}To correct an ingredient, tap it.`);
   await page.goto(older);
 
   const updateCosts = await capture(page, () =>
-    button("Atualizar o valor").click(),
+    button("Update the value").click(),
   );
-  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296.00.");
-  await expect(button("Atualizar o valor")).toHaveCount(0);
+  await expectMessage(page, "Value updated. The stock is worth R$ 296.00.");
+  await expect(button("Update the value")).toHaveCount(0);
   const undoCosts = await capture(page, undo);
-  await expectMessage(page, "Desfeito. O valor de antes voltou.");
-  await has("O estoque vai de R$ 292.00 para R$ 296.00.");
-  await button("Atualizar o valor").click();
-  await expectMessage(page, "Valor atualizado. O estoque vale R$ 296.00.");
+  await expectMessage(page, "Undone. The value is back as it was.");
+  await has("The stock goes from R$ 292.00 to R$ 296.00.");
+  await button("Update the value").click();
+  await expectMessage(page, "Value updated. The stock is worth R$ 296.00.");
 
   // The one after started from the old cost: now it has its own update.
   await page.goto(newer);
-  await has("mudou depois que esta contagem fechou.");
-  await expect(page.getByText("Esta começa dos custos dela.")).toHaveCount(0);
-  await button("Atualizar o valor").click();
-  await has("Valor atualizado.");
-  await expect(button("Atualizar o valor")).toHaveCount(0);
+  await has("changed after this count closed.");
+  await expect(page.getByText("This one starts from its costs.")).toHaveCount(
+    0,
+  );
+  await button("Update the value").click();
+  await has("Value updated.");
+  await expect(button("Update the value")).toHaveCount(0);
 
   // Nobody else does it, and nothing is written.
   const all = () =>
@@ -1327,30 +1335,32 @@ test("C-18. A recipe that changed after the count closed is used only when someo
     `update public.recipes set yield_quantity = 2000 where id = '${RECIPE}'`,
   );
   await page.reload();
-  await button("Ver por insumo").click();
-  const sauceRow = rows("Valor por insumo").filter({ hasText: "Molho branco" });
+  await button("See by ingredient").click();
+  const sauceRow = rows("Value by ingredient").filter({
+    hasText: "White sauce",
+  });
   // 2 L at R$ 4.40 in one kilo, and then in two.
   await expect(sauceRow).toContainText("2 kg × R$ 8.80 per kilo");
   await expect(sauceRow).toContainText(
-    "A receita mudou depois que fechou. Hoje daria R$ 4.40 per kilo. Toque para ver.",
+    "The recipe changed after it closed. Today it would be R$ 4.40 per kilo. Tap to see.",
   );
-  await expect(button("Atualizar o valor")).toHaveCount(0);
+  await expect(button("Update the value")).toHaveCount(0);
   await sauceRow.getByRole("button").click();
-  await asks("Molho branco");
+  await asks("White sauce");
   await has(
-    "Com a receita guardada, o custo é R$ 8.80 per kilo. Hoje daria R$ 4.40 per kilo.",
+    "With the stored recipe, the cost is R$ 8.80 per kilo. Today it would be R$ 4.40 per kilo.",
   );
   await expectNoSideScroll(page, "recipe of today");
-  await button("Deixar como está").click();
+  await button("Keep it as it is").click();
   await sauceRow.getByRole("button").click();
-  await button("Usar a receita de hoje").click();
-  await asks("Valor por insumo");
-  await has("Valor atualizado.");
+  await button("Use the recipe of today").click();
+  await asks("Value by ingredient");
+  await has("Value updated.");
   await expect(sauceRow).toContainText("2 kg × R$ 4.40 per kilo");
-  await expect(sauceRow).not.toContainText("A receita mudou");
+  await expect(sauceRow).not.toContainText("The recipe changed");
   await undo();
-  await expectMessage(page, "Desfeito. O valor de antes voltou.");
-  await expect(sauceRow).toContainText("Hoje daria R$ 4.40 per kilo.");
+  await expectMessage(page, "Undone. The value is back as it was.");
+  await expect(sauceRow).toContainText("Today it would be R$ 4.40 per kilo.");
 });
 
 test("C-19. A count comes back only while no later one started without it", async () => {
@@ -1359,17 +1369,17 @@ test("C-19. A count comes back only while no later one started without it", asyn
   const newerDay = dayOfCount(idOf(newer));
   for (const address of [newer, older]) {
     await page.goto(address);
-    await button("Cancelar contagem").click();
-    await expectMessage(page, "Contagem cancelada.");
+    await button("Cancel count").click();
+    await expectMessage(page, "Count cancelled.");
   }
   await page.goto(newer);
-  await button("Trazer de volta").click();
-  await expectMessage(page, "A contagem voltou.");
+  await button("Bring back").click();
+  await expectMessage(page, "The count is back.");
   await page.goto(older);
-  await button("Trazer de volta").click();
+  await button("Bring back").click();
   await expectMessage(
     page,
-    `Já tem uma contagem fechada depois desta, de ${newerDay}. Para trazer esta de volta, cancele a outra antes.`,
+    `There is a closed count after this one, of ${newerDay}. To bring this one back, cancel the other one first.`,
   );
 });
 
@@ -1386,7 +1396,7 @@ function makePeriods(): string {
       where company_id = '${C}' and cancelled_at is null;
     insert into public.items (id, company_id, name, kind, item_group, base_unit, unit_size_status, loss_percent, loss_status)
       select ('e2e00000-0000-4000-8000-0000000031' || lpad(n::text, 2, '0'))::uuid, '${C}',
-        'Tempero ' || lpad(n::text, 2, '0'), 'purchased', 'food', 'un', 'missing', 0, 'informed'
+        'Spice ' || lpad(n::text, 2, '0'), 'purchased', 'food', 'un', 'missing', 0, 'informed'
       from generate_series(1, 19) as n;
     insert into public.supplier_items (id, company_id, supplier_id, item_id, loose_unit)
       select ('e2e00000-0000-4000-8000-0000000032' || lpad(n::text, 2, '0'))::uuid, '${C}', '${row("2001")}',
@@ -1430,7 +1440,7 @@ function makePeriods(): string {
     insert into counted (count_id, item_id, quantity)
       select c.id::uuid, i.id, 1
       from public.items i, unnest(array['${first}', '${second}', '${third}']) as c(id)
-      where i.company_id = '${C}' and i.name like 'Tempero %';
+      where i.company_id = '${C}' and i.name like 'Spice %';
     -- One at a time: only one is open, and each starts from the costs of the
     -- one before.
     do $$
@@ -1470,107 +1480,105 @@ test("C-20. What left the stock: what does not add up first, each number opens i
 
   // The first one has nothing to start from.
   await page.goto(`${STOCK}/${row("3001")}`);
-  await has("Valor do estoque");
-  await expect(button(/^O que saiu/)).toHaveCount(0);
+  await has("Stock value");
+  await expect(button(/^What was used/)).toHaveCount(0);
 
   await page.goto(address);
   startCounting();
-  await tap(button(`O que saiu desde ${from}`));
-  await asks("O que saiu do estoque");
+  await tap(button(`What was used since ${from}`));
+  await asks("What was used from stock");
   expect(count).toEqual({ taps: 1, fields: 0, next: 0 });
-  await has(`De ${from} a ${to} · 7 dias`);
-  await has(`Comparado com ${older} a ${from} · 14 dias`);
+  await has(`From ${from} to ${to} · 7 days`);
+  await has(`Compared with ${older} to ${from} · 14 days`);
   await has(
-    "1 insumo tem mais no estoque do que podia ter. Falta uma nota, ou uma contagem está errada.",
+    "1 ingredient has more in stock than possible. An invoice is missing, or a count is wrong.",
   );
-  await expect(rows("Conferir")).toHaveCount(1);
-  await expect(used("Queijo")).toContainText("1 kg a mais do que podia ter");
-  await expect(rows("O que saiu")).toHaveCount(20);
+  await expect(rows("Check")).toHaveCount(1);
+  await expect(used("Cheese")).toContainText("1 kg more than it could have");
+  await expect(rows("What was used")).toHaveCount(20);
   // The most expensive first, compared per day.
-  await expect(rows("O que saiu").first()).toContainText("Leite");
-  await expect(used("Leite")).toContainText("24 L");
-  await expect(used("Leite")).toContainText("R$ 96.00");
-  await expect(used("Leite")).toContainText(
-    "Por dia: 3.43 L agora, 3 L antes.",
-  );
-  await expect(used("Molho branco")).toContainText("500 g a menos no estoque");
-  await has("Mais 1 insumo. Procure pelo nome.");
+  await expect(rows("What was used").first()).toContainText("Milk");
+  await expect(used("Milk")).toContainText("24 L");
+  await expect(used("Milk")).toContainText("R$ 96.00");
+  await expect(used("Milk")).toContainText("Per day: 3.43 L now, 3 L before.");
+  await expect(used("White sauce")).toContainText("500 g less in stock");
+  await has("1 ingredient more. Search by name.");
   await expectNoSideScroll(page, "usage");
 
   // The search looks at every one, also past the 20.
-  await expect(used("Tempero 19")).toHaveCount(0);
-  await field("Search by name").fill("tempero 19");
-  await expect(rows("Achados")).toHaveCount(1);
-  await expect(used("Tempero 19")).toContainText("1 unit");
+  await expect(used("Spice 19")).toHaveCount(0);
+  await field("Search by name").fill("spice 19");
+  await expect(rows("Found")).toHaveCount(1);
+  await expect(used("Spice 19")).toContainText("1 unit");
   await field("Search by name").fill("xyz");
-  await has("Nenhum insumo com esse nome.");
+  await has("No ingredient with this name.");
   await field("Search by name").fill("");
 
   // Each number opens the place where it is corrected.
-  await used("Queijo").getByRole("button").click();
-  await asks("Queijo");
-  await has("A conta não fecha");
-  await expect(rows("A conta")).toHaveCount(3);
-  await expect(rows("A conta").nth(0)).toContainText("2 kg");
-  await expect(rows("A conta").nth(1)).toContainText("Entrou: 1 kg");
+  await used("Cheese").getByRole("button").click();
+  await asks("Cheese");
+  await has("The numbers do not add up");
+  await expect(rows("The numbers")).toHaveCount(3);
+  await expect(rows("The numbers").nth(0)).toContainText("2 kg");
+  await expect(rows("The numbers").nth(1)).toContainText("Purchases: 1 kg");
   await expectNoSideScroll(page, "usage of one item");
-  await expect(rows("A conta").nth(0).getByRole("link")).toHaveAttribute(
+  await expect(rows("The numbers").nth(0).getByRole("link")).toHaveAttribute(
     "href",
     `${STOCK}/${row("3002")}?passo=item-${row("1009")}`,
   );
-  await expect(rows("A conta").nth(1).getByRole("link")).toHaveAttribute(
+  await expect(rows("The numbers").nth(1).getByRole("link")).toHaveAttribute(
     "href",
     `${HOME}/compras/lancar`,
   );
-  await rows("A conta").nth(2).getByRole("button").click();
-  await field("Quantos quilos").fill("1");
-  await button("Salvar").click();
-  await asks("Por que mudou?");
-  await button("Contei errado").click();
-  await asks("Queijo");
+  await rows("The numbers").nth(2).getByRole("button").click();
+  await field("How many kilos").fill("1");
+  await button("Save").click();
+  await asks("Why did it change?");
+  await button("I counted wrong").click();
+  await asks("Cheese");
   await result("2 kg");
-  await expect(page.getByText("A conta não fecha")).toHaveCount(0);
-  await button("Voltar").click();
-  await asks("O que saiu do estoque");
-  await expect(rows("Conferir")).toHaveCount(0);
-  await expect(used("Queijo")).toContainText("R$ 100.00");
+  await expect(page.getByText("The numbers do not add up")).toHaveCount(0);
+  await button("Back").click();
+  await asks("What was used from stock");
+  await expect(rows("Check")).toHaveCount(0);
+  await expect(used("Cheese")).toContainText("R$ 100.00");
 
   // What nobody counted is counted from here, and has no cost: no invoice.
-  await has(/^5 insumos sem número: não foram contados/);
-  await button("Ver o que falta").click();
-  await expect(used("Banana")).toContainText(`Não foi contado em ${to}.`);
+  await has(/^5 ingredients with no number: they were not counted/);
+  await button("See what is missing").click();
+  await expect(used("Banana")).toContainText(`Not counted on ${to}.`);
   await used("Banana").getByRole("button").click();
-  await rows("A conta").nth(2).getByRole("button").click();
-  await asks("Quanto tem de banana?");
-  await field("Quantas unidades").fill("3");
-  await button("Salvar").click();
+  await rows("The numbers").nth(2).getByRole("button").click();
+  await asks("Banana: how much is there?");
+  await field("How many units").fill("3");
+  await button("Save").click();
   await asks("Banana");
   await result("2 units");
-  await expect(rows("O motivo")).toContainText("Falta uma nota.");
-  await button("Voltar").click();
+  await expect(rows("The reason")).toContainText("Missing: an invoice.");
+  await button("Back").click();
 
   // The file is made on the phone, with no internet.
   await page.context().setOffline(true);
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    button("Baixar para o Excel").click(),
+    button("Download for Excel").click(),
   ]);
   await page.context().setOffline(false);
   const days = query(
     `select count_date from public.stock_counts where id in ('${row("3002")}', '${closed}') order by count_date`,
   );
   expect(file.suggestedFilename()).toBe(
-    `saiu-do-estoque-${days[0]}-a-${days[1]}.csv`,
+    `stock-used-${days[0]}-to-${days[1]}.csv`,
   );
   const lines = readFileSync(await file.path(), "utf8").split("\r\n");
-  expect(lines[0]).toMatch(/^\uFEFFInsumo;Grupo;Unidade;/);
+  expect(lines[0]).toMatch(/^\uFEFFIngredient,Group,Unit,/);
   // Every one, and not only the 20: 27 items, the head and the last break.
   expect(lines).toHaveLength(29);
-  expect(lines[1]).toMatch(/^Queijo;Food;kg;2;1;1;2;50;100;/);
-  expect(lines[2]).toMatch(/^Leite;Food;L;8;20;4;24;4;96;Real;42;168;Real$/);
+  expect(lines[1]).toMatch(/^Cheese,Food,kg,2,1,1,2,50,100,/);
+  expect(lines[2]).toMatch(/^Milk,Food,L,8,20,4,24,4,96,Real,42,168,Real$/);
 
   // The period before is the first one: nothing to compare with.
   await page.goto(`${STOCK}/${row("3002")}`);
-  await button(`O que saiu desde ${older}`).click();
-  await has("É o primeiro período. No próximo já dá para comparar.");
+  await button(`What was used since ${older}`).click();
+  await has("It is the first period. The next one can be compared.");
 });

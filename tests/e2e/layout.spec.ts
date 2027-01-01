@@ -159,7 +159,7 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${EDIT}?passo=conferir`, "Save to check", false],
     [`${EDIT}/colocar`, "Add a new ingredient", false],
     [`${EDIT}/insumo-novo`, "Continue", false],
-    [STOCK, "Contar estoque", true],
+    [STOCK, "Count stock", true],
     [`${STOCK}/${COUNT}`, null, true],
   ];
   for (const size of [COMMON, SMALL]) {
@@ -359,7 +359,7 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   ).toBeInViewport({ ratio: 1 });
 });
 
-test("L-06. On the computer Invoices and Contagens keep the list beside what was chosen in it", async () => {
+test("L-06. On the computer Invoices and Stock counts keep the list beside what was chosen in it", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const supplier = /^Example Food Distributor/;
 
@@ -436,14 +436,14 @@ test("L-06. On the computer Invoices and Contagens keep the list beside what was
   // The same for the counts.
   await page.goto(STOCK);
   await expect(
-    page.getByRole("link", { name: "Contar estoque", exact: true }),
+    page.getByRole("link", { name: "Count stock", exact: true }),
   ).toHaveCount(1);
   await page
-    .getByRole("list", { name: "Contagens" })
+    .getByRole("list", { name: "Stock counts" })
     .getByRole("link", { name: /^14 Dec/ })
     .click();
   await expect(page).toHaveURL(new RegExp(`${STOCK}/${COUNT}$`));
-  const counts = page.getByRole("navigation", { name: "Estoque" });
+  const counts = page.getByRole("navigation", { name: "Stock" });
   await expect(counts.getByRole("link", { name: /^14 Dec/ })).toHaveAttribute(
     "aria-current",
     "page",

@@ -30,15 +30,15 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000001001', company, 'Banana', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001002', company, 'Cogumelo', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001003', company, 'Farinha', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001004', company, 'Leite', 'purchased', 'food', 'ml', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001005', company, 'Manteiga', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001006', company, 'Molho branco', 'prepared', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001007', company, 'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001008', company, 'Pão', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001009', company, 'Queijo', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000001010', company, 'Refrigerante', 'purchased', 'beverage', 'un', 'missing', 0, 'informed')
+    ('e2e00000-0000-4000-8000-000000001002', company, 'Mushroom', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001003', company, 'Flour', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001004', company, 'Milk', 'purchased', 'food', 'ml', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001005', company, 'Butter', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001006', company, 'White sauce', 'prepared', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001007', company, 'Egg', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001008', company, 'Bread', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001009', company, 'Cheese', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000001010', company, 'Soda', 'purchased', 'beverage', 'un', 'missing', 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (

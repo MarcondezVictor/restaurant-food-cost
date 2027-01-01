@@ -91,10 +91,10 @@ import {
 } from "./useChange.ts";
 
 const OFFLINE =
-  "Sem internet. O que você contou continua neste celular. Tente de novo quando ela voltar.";
-const PLACE_HINT = "Como “Câmara fria” ou “Bar”.";
+  "No internet. What you counted is still on this phone. Try again when it is back.";
+const PLACE_HINT = "Like “Walk-in cooler” or “Bar”.";
 // An open count has no value yet (askStockValue): no money on its page.
-const NO_VALUE_YET = "O valor do estoque sai quando a contagem terminar.";
+const NO_VALUE_YET = "The stock value shows when the count is finished.";
 
 type Props = {
   companyId: string;
@@ -131,8 +131,8 @@ export function CountScreen(props: Props) {
   const list = `/empresa/${props.companyId}/estoque`;
   if (!useHydrated())
     return (
-      <Opening back={{ label: "Estoque", href: list }}>
-        Abrindo a contagem…
+      <Opening back={{ label: "Stock", href: list }}>
+        Opening the count…
       </Opening>
     );
   return <Editor key={props.data.count.id} {...props} />;
@@ -216,14 +216,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   const nameOf = (placeId: string | null) =>
     placeId === null
       ? NO_PLACE
-      : (places.find((one) => one.id === placeId)?.name ?? "Outro lugar");
+      : (places.find((one) => one.id === placeId)?.name ?? "Another place");
   const entriesOf = (itemId: string) =>
     groups.flatMap((group) =>
       group.entries.filter((one) => one.item.id === itemId),
     );
-  const toList: Back = { label: "Estoque", href: listPath };
+  const toList: Back = { label: "Stock", href: listPath };
   const toStart: Back = {
-    label: !count.finished && hasPlaces ? "Lugares" : "Contagem",
+    label: !count.finished && hasPlaces ? "Places" : "Count",
     onClick: () => close(),
   };
 
@@ -257,7 +257,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     setServer((old) => ({ ...old, lines: result.lines }));
     if (result.finished && !count.finished)
       toast({
-        message: `Outra pessoa terminou esta contagem.${sent.length > 0 ? " O que você contou entrou também." : ""}`,
+        message: `Someone else finished this count.${sent.length > 0 ? " What you counted went in too." : ""}`,
       });
     return waiting.current.length > 0 ? null : result.lines;
   }
@@ -268,7 +268,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     if (!saved) return;
     const now = groupsOf(data, saved, NO_DRAFT);
     if (now.every((group) => group.counted === 0))
-      return setNotice("Conte pelo menos um insumo antes de terminar.");
+      return setNotice("Count at least one ingredient before finishing.");
     if (!isSure.missing && missingIn(now).length > 0) return open("terminar");
     const result = await finishCount({
       companyId,
@@ -343,7 +343,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
     if (!newest) return;
     if (costId) router.replace(costOf(costId));
     toast({
-      message: before ? "Contagem corrigida." : "Entrou na contagem.",
+      message: before ? "Count corrected." : "Added to the count.",
       undo:
         newest.corrections.length > 0
           ? () => void undoFix(newest.id)
@@ -398,7 +398,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       if (!(await call(false))) return;
     } else
       toast({
-        message: `${item.name} não fica mais em ${nameOf(placeId)}.`,
+        message: `${item.name} is no longer in ${nameOf(placeId)}.`,
         undo: putBack,
       });
     const next = dropAnswer(latest.current, spot);
@@ -502,7 +502,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       <ChangeDay
         date={count.date}
         today={today}
-        back={{ label: "Voltar", onClick: () => close() }}
+        back={{ label: "Back", onClick: () => close() }}
         onAnswer={async (date) => {
           if (date === count.date) return close();
           const call = (to: string, seen: string) =>
@@ -532,7 +532,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         after={fixing.answer}
         isCorrected={(fixed?.corrections.length ?? 0) > 0}
         back={{
-          label: "Voltar",
+          label: "Back",
           onClick: () => close(stepOf(fixing.item.id, fixing.placeId), from),
         }}
         onAnswer={(fix) => {
@@ -581,11 +581,9 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           }
         }
         today={today}
-        label={
-          !isOpen ? "Salvar" : isWalking && following ? "Próximo" : "Pronto"
-        }
+        label={!isOpen ? "Save" : isWalking && following ? "Next" : "Done"}
         back={{
-          label: "Voltar",
+          label: "Back",
           onClick: () =>
             count.finished
               ? comeBack()
@@ -631,13 +629,13 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           title={spots[0].item.name}
           back={
             costId || goesBack(from)
-              ? { label: "Voltar", onClick: comeBack }
+              ? { label: "Back", onClick: comeBack }
               : toStart
           }
           screen={`item ${spots[0].item.id}`}
         >
-          <p>Onde você quer corrigir?</p>
-          <Rows label="Lugares">
+          <p>Where do you want to correct it?</p>
+          <Rows label="Places">
             {spots.map((one) => (
               <Row
                 key={one.placeId}
@@ -648,7 +646,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
                   line={
                     one.answer
                       ? answerText(one.answer, one.item)
-                      : "Não foi contado"
+                      : "Not counted"
                   }
                 />
               </Row>
@@ -693,7 +691,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           itemId={usedId}
           base={`/empresa/${companyId}`}
           dayOf={costs.dayOf}
-          back={{ label: "Voltar", onClick: () => close(USAGE_STEP) }}
+          back={{ label: "Back", onClick: () => close(USAGE_STEP) }}
           onCount={
             items.some((one) => one.id === usedId)
               ? () => open(`item-${usedId}`, wanted)
@@ -711,7 +709,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         <RecipeChange
           value={value}
           item={recipeOf}
-          back={{ label: "Voltar", onClick: () => close(VALUE_STEP) }}
+          back={{ label: "Back", onClick: () => close(VALUE_STEP) }}
           onUse={() =>
             storeCosts({ countId, itemId: recipeOf.id }, (isStored) => {
               if (isStored) close(VALUE_STEP);
@@ -724,7 +722,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       count.cancelled
         ? toast({
             tone: "danger",
-            message: "Traga a contagem de volta para corrigir.",
+            message: "Bring the count back to correct it.",
           })
         : go();
     return (
@@ -757,10 +755,10 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           // Side by side on the computer, as wide as their words.
           <div className="flex flex-col gap-2.5 lg:flex-row lg:[&>*]:w-auto">
             <ButtonLink variant="secondary" href={costOf(countId)}>
-              Custo da comida desde {formatDay(data.last.date, today)}
+              Food cost since {formatDay(data.last.date, today)}
             </ButtonLink>
             <Button variant="secondary" onClick={() => open(USAGE_STEP)}>
-              O que saiu desde {formatDay(data.last.date, today)}
+              What was used since {formatDay(data.last.date, today)}
             </Button>
           </div>
         )}
@@ -768,16 +766,16 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         {draft.answers.length > 0 && !count.cancelled && (
           <div className="flex flex-col gap-3 rounded-card border border-simulated bg-surface p-4">
             <p>
-              Você contou {itemsCount(draft.answers.length)} neste celular que
-              ainda não entrou nesta contagem.
+              You counted {itemsCount(draft.answers.length)} on this phone that
+              did not go into this count yet.
             </p>
             <Button
               variant="secondary"
               onClick={async () => {
-                if (await send()) toast({ message: "Entrou na contagem." });
+                if (await send()) toast({ message: "Added to the count." });
               }}
             >
-              Colocar na contagem
+              Add to the count
             </Button>
           </div>
         )}
@@ -822,7 +820,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
 
   const active = places.filter((one) => !one.archived);
   const toArrange: Back = {
-    label: "Voltar",
+    label: "Back",
     onClick: () => close("arrumar"),
   };
   const renamed = active.find(({ id }) => id === NAME_STEP.exec(wanted)?.[1]);
@@ -831,7 +829,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       <PlaceName
         key={wanted}
         start={renamed.name}
-        label="Salvar"
+        label="Save"
         hint={PLACE_HINT}
         back={toArrange}
         onAnswer={async (name) => {
@@ -841,8 +839,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
             const result = await call(name, renamed.name).catch(() => null);
             if (result?.status !== "ok")
               return (
-                result?.message ??
-                "Sem internet. Tente de novo quando ela voltar."
+                result?.message ?? "No internet. Try again when it is back."
               );
             toast({
               message: result.message,
@@ -858,13 +855,13 @@ function Editor({ companyId, userId, today, data, value }: Props) {
   if (wanted === "lugar-novo")
     return (
       <PlaceName
-        label="Criar lugar"
+        label="Create place"
         hint={
           active.length > 0
             ? PLACE_HINT
-            : `${PLACE_HINT} Depois é só contar dentro dele: o que você contar lá fica nesse lugar.`
+            : `${PLACE_HINT} Then count inside it: what you count there stays in that place.`
         }
-        back={{ label: "Voltar", onClick: () => close() }}
+        back={{ label: "Back", onClick: () => close() }}
         onAnswer={async (name) => {
           const result = await createPlace({
             companyId,
@@ -874,7 +871,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
           if (result?.status !== "ok")
             return (
               result?.message ??
-              "Sem internet. Para criar um lugar, espere ela voltar."
+              "No internet. To create a place, wait until it is back."
             );
           if (result.message) toast({ message: result.message });
           close(`lugar-${result.id}`);
@@ -912,14 +909,14 @@ function Editor({ companyId, userId, today, data, value }: Props) {
       const spots = entriesOf(item.id);
       const unplaced = spots.find((one) => one.placeId === null);
       if (unplaced?.answer)
-        return `Já contado sem lugar: ${answerText(unplaced.answer, item)}`;
+        return `Already counted with no place: ${answerText(unplaced.answer, item)}`;
       return (
         spots
           .filter((one) => one.placeId !== null)
           .map((one) =>
             one.answer
-              ? `Já contado em ${nameOf(one.placeId)}: ${answerText(one.answer, item)}`
-              : `Está em ${nameOf(one.placeId)}`,
+              ? `Already counted in ${nameOf(one.placeId)}: ${answerText(one.answer, item)}`
+              : `In ${nameOf(one.placeId)}`,
           )
           .join(" · ") || NO_PLACE
       );
@@ -941,20 +938,20 @@ function Editor({ companyId, userId, today, data, value }: Props) {
                 )
                 .map((item) => ({ item, line: whereIs(item) }))
         }
-        back={{ label: "Lugares", onClick: leavePlace }}
+        back={{ label: "Places", onClick: leavePlace }}
         onCount={(entry) => openEntry(entry)}
         onAdd={(item) => open(stepOf(item.id, place.placeId), "mais")}
-        main={{ label: "Pronto", onClick: leavePlace }}
+        main={{ label: "Done", onClick: leavePlace }}
       >
         {place.archived && (
           <p className="text-simulated">
-            Este lugar saiu da lista. O que foi contado aqui continua nesta
-            contagem: não conte de novo em outro lugar.
+            This place left the list. What was counted here is still in this
+            count: do not count it again in another place.
           </p>
         )}
         {place.placeId === null && (
           <p className="text-muted">
-            Para guardar um insumo num lugar, abra o lugar e conte lá.
+            To keep an ingredient in a place, open the place and count it there.
           </p>
         )}
       </PlaceList>
@@ -963,29 +960,29 @@ function Editor({ companyId, userId, today, data, value }: Props) {
 
   // --- the start ------------------------------------------------------------
 
-  const tag = `Aberta · fim de ${formatDay(count.date, today)}`;
+  const tag = `Open · end of ${formatDay(count.date, today)}`;
   // Leaving the count sends what is still on the phone.
   const out: Back =
     draft.answers.length === 0
       ? toList
       : {
-          label: "Estoque",
+          label: "Stock",
           onClick: () => void send().finally(() => router.push(listPath)),
         };
   const cancelButton = (
     <Button
       variant="dangerLink"
-      loadingLabel="Cancelando…"
+      loadingLabel="Cancelling…"
       onClick={cancelThis}
     >
-      Cancelar contagem
+      Cancel count
     </Button>
   );
 
   if (!hasPlaces)
     return (
       <PlaceList
-        title="Contar estoque"
+        title="Count stock"
         group={groups[0]}
         more={null}
         back={out}
@@ -993,22 +990,22 @@ function Editor({ companyId, userId, today, data, value }: Props) {
         explain={NO_VALUE_YET}
         onCount={(entry) => openEntry(entry)}
         main={{
-          label: "Terminar contagem",
-          loadingLabel: "Terminando…",
+          label: "Finish count",
+          loadingLabel: "Finishing…",
           onClick: () => finish(),
         }}
         end={
           <div className="flex flex-wrap justify-between gap-x-4">
             <Button variant="link" onClick={() => open("lugar-novo")}>
-              Guarda em mais de um lugar? Separar por lugar
+              Kept in more than one place? Split by place
             </Button>
             {progress.counted > 0 && progress.counted < progress.items && (
               <Button
                 variant="link"
-                loadingLabel="Salvando…"
+                loadingLabel="Saving…"
                 onClick={() => finish()}
               >
-                Terminar contagem
+                Finish count
               </Button>
             )}
             {cancelButton}
@@ -1036,7 +1033,7 @@ function Editor({ companyId, userId, today, data, value }: Props) {
               hasPlaces
               nameOf={nameOf}
               value={null}
-              meaning="O que já foi contado de cada insumo, somando os lugares."
+              meaning="What is already counted of each ingredient, adding up the places."
             />
           )}
           <div className="flex justify-end">{cancelButton}</div>

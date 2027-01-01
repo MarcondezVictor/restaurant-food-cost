@@ -22,7 +22,7 @@ export function StartCount(props: {
 }) {
   const { companyId, today, taken } = props;
   const list = `/empresa/${companyId}/estoque`;
-  const back = { label: "Estoque", href: list };
+  const back = { label: "Stock", href: list };
   const router = useRouter();
   const toast = useToast();
   const [id] = useState(newId);
@@ -39,7 +39,7 @@ export function StartCount(props: {
     const result = await startCount({ companyId, id, date }).catch(
       (): StartResult => ({
         status: "error",
-        message: "Sem internet. Tente de novo quando ela voltar.",
+        message: "No internet. Try again when it is back.",
       }),
     );
     if (result.status === "error") {
@@ -60,19 +60,23 @@ export function StartCount(props: {
   ).flatMap(([date, countId]) => (countId ? [{ date, countId }] : []));
 
   return (
-    <Frame title="O estoque é do fim de qual dia?" back={back} screen="dia">
+    <Frame
+      title="The stock is for the end of which day?"
+      back={back}
+      screen="dia"
+    >
       <OptionButtons
         options={[
           {
-            label: `Hoje, ${formatDay(today, today)}`,
-            line: "A casa já fechou. O que chegou hoje já está na prateleira.",
+            label: `Today, ${formatDay(today, today)}`,
+            line: "The house is closed. What came today is on the shelf.",
             picked: false,
             off: taken.today !== null,
             pick: () => void start(today),
           },
           {
-            label: `Ontem, ${formatDay(yesterday, today)}`,
-            line: "Ainda não abriu, ou já passou da meia-noite. O que chegar hoje fica para depois.",
+            label: `Yesterday, ${formatDay(yesterday, today)}`,
+            line: "Not open yet, or it is past midnight. What comes today is for later.",
             picked: false,
             off: taken.yesterday !== null,
             pick: () => void start(yesterday),
@@ -81,23 +85,25 @@ export function StartCount(props: {
       />
       {busy && (
         <p role="status" className="text-muted">
-          Abrindo a contagem…
+          Opening the count…
         </p>
       )}
       {failure && <StatusLine tone="danger">{failure.message}</StatusLine>}
       {failure?.id && (
-        <TextLink href={`${list}/${failure.id}`}>Abrir essa contagem</TextLink>
+        <TextLink href={`${list}/${failure.id}`}>Open that count</TextLink>
       )}
       {!failure &&
         used.map(({ date, countId }) => (
           <div key={date}>
-            <p>Já existe uma contagem do fim de {formatDay(date, today)}.</p>
-            <TextLink href={`${list}/${countId}`}>Abrir essa contagem</TextLink>
+            <p>
+              There is already a count for the end of {formatDay(date, today)}.
+            </p>
+            <TextLink href={`${list}/${countId}`}>Open that count</TextLink>
           </div>
         ))}
       <p className="text-muted">
-        Conte com a casa fechada: o que sai durante a contagem atrapalha o
-        resultado.
+        Count with the house closed: what goes out during the count spoils the
+        result.
       </p>
     </Frame>
   );

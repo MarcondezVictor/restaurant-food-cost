@@ -61,7 +61,7 @@ export function isSameAnswer(a: CountAnswer | null, b: CountAnswer | null) {
 }
 
 // From the fields: an empty one is null. None of a package next to something
-// else says nothing, and only zeros is "Acabou". null: nothing was typed.
+// else says nothing, and only zeros is "None left". null: nothing was typed.
 export function answerFrom(
   typed: Readonly<Record<string, string | null>>,
 ): CountAnswer | null {

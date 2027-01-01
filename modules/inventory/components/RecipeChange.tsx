@@ -32,7 +32,7 @@ export function RecipeChange({ back, ...props }: Props & { back: Back }) {
         key={props.value.id}
         fallback={
           <p role="status" className="text-muted">
-            Calculando…
+            Calculating…
           </p>
         }
       >
@@ -49,25 +49,24 @@ function Question({ value, item, onUse, onKeep }: Props) {
     return <StatusLine tone="danger">{NO_VALUE_NOW}</StatusLine>;
   const one = values.find(({ itemId }) => itemId === item.id);
   const today = changes.items.find(({ itemId }) => itemId === item.id)?.today;
-  if (!one || !today)
-    return <p>Esta contagem já está com a receita de hoje.</p>;
+  if (!one || !today) return <p>This count already has the recipe of today.</p>;
   return (
     <>
       <p>
-        A receita mudou depois que esta contagem fechou.{" "}
+        The recipe changed after this count closed.{" "}
         {one.unitCost === null
-          ? "Com a receita guardada, o custo não sai."
-          : `Com a receita guardada, o custo é ${costPhrase(toFraction(one.unitCost)!, item.baseUnit)}.`}{" "}
+          ? "With the stored recipe, there is no cost."
+          : `With the stored recipe, the cost is ${costPhrase(toFraction(one.unitCost)!, item.baseUnit)}.`}{" "}
         {recipePhrase(one, today, item.baseUnit)}
       </p>
       <p>
-        Só use a receita de hoje se ela já era assim quando o estoque foi
-        contado.
+        Use the recipe of today only if it was already like this when the stock
+        was counted.
       </p>
       <div className="flex flex-col gap-2">
-        <Button onClick={onKeep}>Deixar como está</Button>
-        <Button variant="secondary" loadingLabel="Atualizando…" onClick={onUse}>
-          Usar a receita de hoje
+        <Button onClick={onKeep}>Keep it as it is</Button>
+        <Button variant="secondary" loadingLabel="Updating…" onClick={onUse}>
+          Use the recipe of today
         </Button>
       </div>
     </>
