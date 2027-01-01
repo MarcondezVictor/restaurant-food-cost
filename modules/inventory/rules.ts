@@ -49,18 +49,18 @@ export function checkAmount(
   const decimal = parseTyped(text);
   const typed = decimal === null ? null : toFraction(decimal);
   if (!typed)
-    return fail("Escreva só o número, com ponto se precisar, como 1.5.");
+    return fail("Type only the number, with a dot if needed, like 1.5.");
   const value = multiply(typed, MEASURES[unit ?? "un"].factor);
   if (compare(value, MAX_QUANTITY) > 0)
-    return fail("Essa quantidade é grande demais. Confira os números.");
+    return fail("This quantity is too large. Check the numbers.");
   const quantity = plain(value);
   if (unit === null && quantity.includes("."))
     return fail(
-      "Conte só as embalagens fechadas. O que está aberto vai no outro campo.",
+      "Count only the closed packages. What is open goes in the other field.",
     );
   return compare(toFraction(quantity)!, value) === 0
     ? ok(quantity)
-    : fail("Esse número tem casas demais depois do ponto.");
+    : fail("This number has too many digits after the dot.");
 }
 
 // ---------------------------------------------------------------------------

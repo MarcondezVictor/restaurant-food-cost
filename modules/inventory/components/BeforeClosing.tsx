@@ -30,9 +30,7 @@ export function BeforeClosing({
   return (
     <Frame
       title={
-        isUpdated
-          ? `Contagem de ${day} atualizada`
-          : `A contagem de ${day} mudou`
+        isUpdated ? `Count of ${day} updated` : `The count of ${day} changed`
       }
       back={back}
       screen={`antes ${isUpdated}`}
@@ -40,25 +38,25 @@ export function BeforeClosing({
       {children}
       <p>
         {isUpdated
-          ? "Agora é só terminar. Esta contagem começa dos custos novos."
-          : `${changedPhrase(before.changed, `a contagem de ${day}`)} Esta contagem começa dos custos dela.`}
+          ? "Now just finish. This count starts from the new costs."
+          : `${changedPhrase(before.changed, `the count of ${day}`)} This count starts from its costs.`}
       </p>
       <BottomBar>
         {isUpdated ? (
-          <Button key="finish" loadingLabel="Terminando…" onClick={onFinish}>
-            Terminar contagem
+          <Button key="finish" loadingLabel="Finishing…" onClick={onFinish}>
+            Finish count
           </Button>
         ) : (
           <>
-            <Button key="update" loadingLabel="Atualizando…" onClick={onUpdate}>
-              Atualizar a de {day}
+            <Button key="update" loadingLabel="Updating…" onClick={onUpdate}>
+              Update the one of {day}
             </Button>
             <Button
               variant="secondary"
-              loadingLabel="Terminando…"
+              loadingLabel="Finishing…"
               onClick={onFinish}
             >
-              Terminar sem atualizar
+              Finish without updating
             </Button>
           </>
         )}

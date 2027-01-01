@@ -137,7 +137,7 @@ test("what is typed in a field", () => {
   assert.equal(value("0.0", "kg"), "0");
   assert.equal(value("  ", null), null);
   assert.equal(value("1.5", null), "refused");
-  assert.equal(value("três", null), "refused");
+  assert.equal(value("three", null), "refused");
   assert.equal(value("-1", "g"), "refused");
   assert.equal(value("NaN", "g"), "refused");
   assert.equal(value("0.0000001", "g"), "refused");

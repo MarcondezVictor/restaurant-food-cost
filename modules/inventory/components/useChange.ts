@@ -10,7 +10,7 @@ import {
 import type { InventoryResult, UpdateCostsResult } from "../types.ts";
 
 export const OFFLINE =
-  "Sem internet. Nada mudou. Tente de novo quando ela voltar.";
+  "No internet. Nothing changed. Try again when it is back.";
 
 // Runs a change made in one tap and says how it went, with the undo only after
 // a success.

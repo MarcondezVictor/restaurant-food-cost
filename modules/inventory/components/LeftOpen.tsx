@@ -26,32 +26,32 @@ export function LeftOpen({
   const day = formatDay(date, today);
   return (
     <Frame
-      title={`A contagem de ${day} ficou aberta`}
+      title={`The count of ${day} was left open`}
       back={back}
       note={progress}
       screen="ficou aberta"
     >
       <p>
-        O estoque já mudou desde esse dia. Se você contar agora, mistura os dois
-        dias. O que você quer fazer?
+        The stock has changed since that day. Counting now mixes the two days.
+        What do you want to do?
       </p>
       <OptionButtons
         options={[
           {
-            label: `Continuar, é do fim de ${day}`,
-            line: "Só para colocar o que foi contado naquele dia.",
+            label: `Go on, it is for the end of ${day}`,
+            line: "Only to add what was counted on that day.",
             picked: false,
             pick: onGoOn,
           },
           {
-            label: "Mudar o dia",
-            line: "Vou conferir de novo o que já está contado.",
+            label: "Change the day",
+            line: "I will check again what is already counted.",
             picked: false,
             pick: onChangeDay,
           },
           {
-            label: "Cancelar esta contagem",
-            line: "Para começar outra. Dá para desfazer.",
+            label: "Cancel this count",
+            line: "To start another one. It can be undone.",
             picked: false,
             pick: onCancel,
           },

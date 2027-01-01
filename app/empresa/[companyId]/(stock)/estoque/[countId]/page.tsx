@@ -57,10 +57,10 @@ export default async function CountPage({
         />
       ) : (
         <Screen
-          title="Contagem não encontrada"
-          back={{ label: "Estoque", href: `/empresa/${companyId}/estoque` }}
+          title="Stock count not found"
+          back={{ label: "Stock", href: `/empresa/${companyId}/estoque` }}
         >
-          <p>Esse link não é de uma contagem da sua lista.</p>
+          <p>This link is not for a count in your list.</p>
         </Screen>
       )}
     </Counts>

@@ -63,7 +63,7 @@ export function PlaceList({
   );
   const nothing = (
     <p role="status" className="text-muted">
-      Nenhum insumo com esse nome.
+      No ingredient with this name.
     </p>
   );
 
@@ -71,8 +71,8 @@ export function PlaceList({
     entries.length > 0
       ? `${progressLine(counted, entries.length)}.`
       : more
-        ? "Ainda vazio. Toque no que tem aqui e conte."
-        : "Nenhum insumo cadastrado ainda.";
+        ? "Still empty. Tap what is here and count it."
+        : "No ingredients yet.";
 
   return (
     <Page
@@ -84,7 +84,7 @@ export function PlaceList({
       question
       actions={
         missing ? (
-          <Button onClick={() => onCount(missing)}>Contar</Button>
+          <Button onClick={() => onCount(missing)}>Count</Button>
         ) : (
           <Button loadingLabel={main.loadingLabel} onClick={main.onClick}>
             {main.label}
@@ -95,7 +95,7 @@ export function PlaceList({
       {children}
       {!more && searchField}
       {listed.length > 0 ? (
-        <Rows label="Insumos">
+        <Rows label="Ingredients">
           {listed.map((one) => (
             <Row
               key={one.item.id}
@@ -115,11 +115,11 @@ export function PlaceList({
       {more && more.length > 0 && (
         <>
           <h2 className="pt-2 text-subtitle font-semibold">
-            O que mais tem aqui?
+            What else is here?
           </h2>
           {searchField}
           {found.length > 0 ? (
-            <Rows label="O que mais tem aqui?">
+            <Rows label="What else is here?">
               {found.map(({ item, line }) => (
                 <Row key={item.id} onClick={() => onAdd?.(item)}>
                   <RowTitle title={item.name} line={line} />
@@ -138,7 +138,7 @@ export function PlaceList({
 
 // What was answered, and what is wrong with it.
 export function EntryLine({ entry: { item, answer, line } }: { entry: Entry }) {
-  if (!answer) return "Falta contar";
+  if (!answer) return "Not counted";
   const unknown = unknownIn(answer, item.packages);
   const isOutdated =
     line !== null && outdatedPackages(line.amounts, item.packages).length > 0;
@@ -152,7 +152,7 @@ export function EntryLine({ entry: { item, answer, line } }: { entry: Entry }) {
       )}
       {isOutdated && (
         <span className="block text-simulated">
-          A embalagem mudou depois. Toque para ver.
+          The package changed later. Tap to see.
         </span>
       )}
     </>

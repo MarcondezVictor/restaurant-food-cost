@@ -37,28 +37,28 @@ const total = (more) =>
 test("what is out of the total comes with what the rest adds up to", () => {
   assert.equal(
     total({ noValue: 3 }),
-    "3 insumos ainda estão sem valor. Sem eles, o estoque soma R$ 17,900.00.",
+    "3 ingredients have no value yet. Without them, the stock adds up to R$ 17,900.00.",
   );
   assert.equal(
     total({ noValue: 1 }),
-    "1 insumo ainda está sem valor. Sem ele, o estoque soma R$ 17,900.00.",
+    "1 ingredient has no value yet. Without it, the stock adds up to R$ 17,900.00.",
   );
   assert.equal(
     total({ notCounted: 4, estimated: 2 }),
-    "4 insumos não foram contados. Sem eles, o estoque soma R$ 17,900.00, uma parte estimada.",
+    "4 ingredients were not counted. Without them, the stock adds up to R$ 17,900.00, part of it estimated.",
   );
   // One amount for both: one sentence.
   assert.equal(
     total({ notCounted: 1, noValue: 1 }),
-    "1 insumo não foi contado e 1 ainda está sem valor. Sem eles, o estoque soma R$ 17,900.00.",
+    "1 ingredient was not counted and 1 has no value yet. Without them, the stock adds up to R$ 17,900.00.",
   );
   // Nothing has a value: R$ 0.00 would look like an answer.
   assert.equal(
     total({ noValue: 3, known: "0.00" }),
-    "3 insumos ainda estão sem valor.",
+    "3 ingredients have no value yet.",
   );
-  assert.match(estimatedPhrase(1), /^o valor de 1 insumo não/);
-  assert.match(estimatedPhrase(5), /^o valor de 5 insumos não/);
+  assert.match(estimatedPhrase(1), /^the value of 1 ingredient is not/);
+  assert.match(estimatedPhrase(5), /^the value of 5 ingredients is not/);
 });
 
 test("the groups are always in the same order, the items with none at the end", () => {
@@ -69,7 +69,7 @@ test("the groups are always in the same order, the items with none at the end", 
   }));
   assert.deepEqual(
     inOrder(groups).map((one) => groupName(one.group)),
-    ["Food", "Beverage", "Outros", "Sem grupo"],
+    ["Food", "Beverage", "Other", "No group"],
   );
 });
 
@@ -107,12 +107,12 @@ test("the quantity and the cost, as people say them", () => {
   assert.equal(line("42000", "0.062", "g"), "42 kg × R$ 62.00 per kilo");
   assert.equal(line("30", "0.95", "un"), "30 units × R$ 0.95 per unit");
   assert.equal(line("8500", null, "g"), "8.5 kg");
-  assert.equal(line("0.000000", null, "g"), "Acabou");
+  assert.equal(line("0.000000", null, "g"), "None left");
   assert.equal(line(null, "0.062", "g"), "-");
 });
 
-const milk = { id: "milk", name: "Leite", kind: "purchased" };
-const sauce = { id: "sauce", name: "Molho branco", kind: "prepared" };
+const milk = { id: "milk", name: "Milk", kind: "purchased" };
+const sauce = { id: "sauce", name: "White sauce", kind: "prepared" };
 const say = (reason, { item = milk, of = "milk", status, ...more } = {}) =>
   whyPhrase(
     { itemId: of, status: status ?? "missing" },
@@ -121,27 +121,27 @@ const say = (reason, { item = milk, of = "milk", status, ...more } = {}) =>
 
 test("why there is no value, and the name of who has the answer", () => {
   assert.equal(
-    say("purchase_size", { size: "Falta saber quanto vem em 1 garrafa." }),
-    "Falta saber quanto vem em 1 garrafa. Toque para responder.",
+    say("purchase_size", { size: "Missing: how much comes in 1 bottle." }),
+    "Missing: how much comes in 1 bottle. Tap to answer.",
   );
   assert.equal(
     say("purchase_size", {
       of: "sauce",
-      size: "Falta saber quanto vem em 1 garrafa.",
+      size: "Missing: how much comes in 1 bottle.",
     }),
-    "Falta saber quanto vem em 1 garrafa de “Leite”. Toque para responder.",
+    "Missing: how much comes in 1 bottle of “Milk”. Tap to answer.",
   );
   assert.equal(
     say("no_purchase", { of: "sauce" }),
-    "Falta uma nota de “Leite”. Toque para lançar.",
+    "Missing: an invoice of “Milk”. Tap to add.",
   );
   assert.equal(
     say("in_doubt", { status: "simulated" }),
-    "Estimado: uma compra tem uma dúvida sem resposta. Toque para responder.",
+    "Estimated: a purchase has a question with no answer. Tap to answer.",
   );
   assert.equal(
     say("more_than_bought", { of: "sauce", status: "simulated" }),
-    "Estimado: tem mais de “Leite” do que entrou. Falta lançar uma nota? Toque para lançar.",
+    "Estimated: there is more of “Milk” than came in. Is an invoice missing? Tap to add.",
   );
 });
 
@@ -149,16 +149,16 @@ test("a guess is never offered as a question to answer", () => {
   const guess = (more) => say("guess", { status: "simulated", ...more });
   assert.equal(
     guess({ ofCount: true }),
-    "Estimado: a quantidade contada é um chute. Toque para corrigir a contagem.",
+    "Estimated: the counted quantity is a guess. Tap to correct the count.",
   );
-  assert.equal(guess(), "Estimado: o custo usa um chute. Toque para ver.");
+  assert.equal(guess(), "Estimated: the cost uses a guess. Tap to see.");
   assert.equal(
     guess({ of: "sauce" }),
-    "Estimado: o custo de “Leite” usa um chute. Toque para ver.",
+    "Estimated: the cost of “Milk” uses a guess. Tap to see.",
   );
   assert.equal(
     guess({ item: sauce, of: "sauce" }),
-    "Estimado: a receita usa um chute. Toque para ver.",
+    "Estimated: the recipe uses a guess. Tap to see.",
   );
   for (const ofCount of [true, false])
     assert.doesNotMatch(guess({ ofCount }), /responder/);
@@ -192,11 +192,11 @@ test("each answer is given where it is asked", () => {
 test("how many costs changed after a count closed", () => {
   assert.equal(
     changedPhrase(12),
-    "O custo de 12 insumos mudou depois que esta contagem fechou.",
+    "The cost of 12 ingredients changed after this count closed.",
   );
   assert.equal(
-    changedPhrase(1, "a contagem de 31/10"),
-    "O custo de 1 insumo mudou depois que a contagem de 31/10 fechou.",
+    changedPhrase(1, "the count of 31 Oct"),
+    "The cost of 1 ingredient changed after the count of 31 Oct closed.",
   );
 });
 
@@ -205,11 +205,11 @@ test("the update says what the total becomes, and what is out of it", () => {
   const phrase = (now, next) => plain(updatePhrase(now, next));
   assert.equal(
     phrase(sum("17900.00"), sum("18420.50")),
-    "O estoque vai de R$ 17,900.00 para R$ 18,420.50.",
+    "The stock goes from R$ 17,900.00 to R$ 18,420.50.",
   );
   assert.equal(
     phrase(sum("40.00"), sum("40.00")),
-    "O estoque continua em R$ 40.00.",
+    "The stock stays at R$ 40.00.",
   );
   // With something out of one of them, they are not the same thing.
   for (const [now, next] of [
@@ -219,19 +219,19 @@ test("the update says what the total becomes, and what is out of it", () => {
   ])
     assert.equal(
       phrase(now, next),
-      "O que dá para somar vai de R$ 182.00 para R$ 191.00.",
+      "What can be added up goes from R$ 182.00 to R$ 191.00.",
     );
   assert.equal(
     phrase(sum(null, "182.00"), sum(null, "182.00")),
-    "O que dá para somar continua em R$ 182.00.",
+    "What can be added up stays at R$ 182.00.",
   );
   assert.equal(
     plain(updatedMessage(sum("18420.50"))),
-    "Valor atualizado. O estoque vale R$ 18,420.50.",
+    "Value updated. The stock is worth R$ 18,420.50.",
   );
   assert.equal(
     plain(updatedMessage(sum(null, "191.00"))),
-    "Valor atualizado. O que dá para somar é R$ 191.00.",
+    "Value updated. What can be added up is R$ 191.00.",
   );
 });
 
@@ -240,38 +240,38 @@ test("what changed in one item, also when only the status did", () => {
     plain(changePhrase({ unitCost: then }, { unitCost, status }, "g"));
   assert.equal(
     change("0.062", "0.064"),
-    "Mudou depois que fechou: agora R$ 64.00 per kilo.",
+    "Changed after it closed: now R$ 64.00 per kilo.",
   );
   assert.equal(
     change(null, "0.0036"),
-    "Já dá para saber o custo: R$ 3.60 per kilo.",
+    "The cost is known now: R$ 3.60 per kilo.",
   );
   assert.equal(
     change("0.062", "0.062", "simulated"),
-    "Mudou depois que fechou: o custo agora é estimado.",
+    "Changed after it closed: the cost is now estimated.",
   );
   assert.equal(
     change("0.062", "0.062"),
-    "Mudou depois que fechou: o custo agora é certo.",
+    "Changed after it closed: the cost is now certain.",
   );
   assert.equal(
     change("0.062", null, "missing"),
-    "Mudou depois que fechou: hoje não dá para saber o custo.",
+    "Changed after it closed: today the cost is not known.",
   );
 });
 
 test("the recipe of today, next to the one that is stored", () => {
   const today = (then, unitCost, status = "informed") =>
     plain(recipePhrase({ unitCost: then }, { unitCost, status }, "g"));
-  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12.00 per kilo.");
-  assert.equal(today(null, "0.012"), "Hoje daria R$ 12.00 per kilo.");
+  assert.equal(today("0.01", "0.012"), "Today it would be R$ 12.00 per kilo.");
+  assert.equal(today(null, "0.012"), "Today it would be R$ 12.00 per kilo.");
   assert.equal(
     today("0.012", "0.012", "simulated"),
-    "Hoje daria o mesmo, R$ 12.00 per kilo, mas estimado.",
+    "Today it would be the same, R$ 12.00 per kilo, but estimated.",
   );
   assert.equal(
     today("0.012", "0.012"),
-    "Hoje daria o mesmo, R$ 12.00 per kilo, e sem estimativa.",
+    "Today it would be the same, R$ 12.00 per kilo, and not estimated.",
   );
 });
 
@@ -294,20 +294,20 @@ test("what it was worth when it closed, only when it changed", () => {
   );
   assert.equal(
     said("780", "780", { value: "180.00", known: "180.00" }),
-    "Quando fechou: R$ 780.00.",
+    "When it closed: R$ 780.00.",
   );
   assert.equal(said("180", "180", { value: "180.00", known: "180.00" }), null);
   assert.equal(
     said("780", "780", { value: null, known: "100.00" }),
-    "Quando fechou: R$ 780.00.",
+    "When it closed: R$ 780.00.",
   );
   assert.equal(
     said(null, "100", { value: null, known: "160.00" }),
-    "Quando fechou, o que dava para somar era R$ 100.00.",
+    "When it closed, what could be added up was R$ 100.00.",
   );
   assert.equal(said(null, "100", { value: null, known: "100.00" }), null);
   assert.equal(
     said(null, "100", { value: "160.00", known: "160.00" }),
-    "Quando fechou, o que dava para somar era R$ 100.00.",
+    "When it closed, what could be added up was R$ 100.00.",
   );
 });

@@ -40,9 +40,9 @@ export function UsageItem(props: Props) {
     <Suspense
       key={props.value.id}
       fallback={
-        <Frame title="O que saiu" back={props.back} screen="saiu insumo">
+        <Frame title="What was used" back={props.back} screen="saiu insumo">
           <p role="status" className="text-muted">
-            Calculando…
+            Calculating…
           </p>
         </Frame>
       }
@@ -60,7 +60,7 @@ function Sum({ value, itemId, back, ...props }: Props) {
       : undefined;
   return (
     <Frame
-      title={one?.name ?? "O que saiu"}
+      title={one?.name ?? "What was used"}
       back={back}
       screen={`saiu ${itemId}`}
       question={false}
@@ -96,8 +96,8 @@ function Numbers({
     quantity === null ? null : formatAmount(toFraction(quantity)!, unit);
   const uncounted =
     why?.reason === "count_size"
-      ? "Falta a quantidade. Toque para ver."
-      : "Não foi contado. Toque para contar.";
+      ? "Missing: the quantity. Tap to see."
+      : "Not counted. Tap to count.";
   const compared = comparePhrase(one, periodOf(usage, dayOf));
 
   return (
@@ -106,14 +106,15 @@ function Numbers({
       {compared && <p>{compared}</p>}
       {isMade && (
         <p className="text-muted">
-          O que é feito na casa não é anotado, então este número é só quanto o
-          estoque mudou. O que entrou nele já está nos ingredientes.
+          What is made in-house is not written down, so this number is only how
+          much the stock changed. What went into it is already in the
+          ingredients.
         </p>
       )}
-      <Rows label="A conta">
+      <Rows label="The numbers">
         <Row href={`${base}/estoque/${usage.from.id}?passo=item-${one.itemId}`}>
           <RowAnswer
-            label={`Tinha em ${from}`}
+            label={`Stock on ${from}`}
             answer={amount(one.opening) ?? uncounted}
           />
         </Row>
@@ -128,23 +129,23 @@ function Numbers({
             }
           >
             <RowTitle
-              title={`Entrou: ${amount(one.bought) ?? "não dá para saber"}`}
+              title={`Purchases: ${amount(one.bought) ?? "not known"}`}
               line={
                 one.bought === null
                   ? isOwn && why
                     ? whyPhrase({ itemId: one.itemId, status: "missing" }, why)
-                    : "Falta a medida de uma compra."
-                  : "Falta uma nota? Toque para lançar."
+                    : "Missing: the size of a purchase."
+                  : "Is an invoice missing? Tap to add."
               }
             />
           </Row>
         )}
         <Row {...(onCount ? { onClick: onCount } : { href: itemPath })}>
           <RowAnswer
-            label={`Ficou em ${to}`}
+            label={`Stock on ${to}`}
             answer={
               amount(one.closing) ??
-              (onCount ? uncounted : "Não está nesta contagem.")
+              (onCount ? uncounted : "Not in this count.")
             }
           />
         </Row>
@@ -166,10 +167,10 @@ function Result({
   to: string;
 }) {
   const label = isTooMuch(one)
-    ? "A conta não fecha"
+    ? "The numbers do not add up"
     : one.kind === "prepared"
-      ? "Quanto o estoque mudou"
-      : "Saiu do estoque";
+      ? "How much the stock changed"
+      : "Used";
   const used = usedPhrase(one);
   if (used === null)
     return (
@@ -183,9 +184,9 @@ function Result({
   const { status } = one;
   const cost =
     one.unitCost === null || one.value === null
-      ? "Falta o custo, então não dá para saber quanto vale."
-      : `Vale ${signedMoney(one.value)}, a ${costPhrase(toFraction(one.unitCost)!, one.unit)}.`;
-  const meaning = `De ${from} a ${to}. ${cost}`;
+      ? "Missing: the cost, so its value is not known."
+      : `Worth ${signedMoney(one.value)}, at ${costPhrase(toFraction(one.unitCost)!, one.unit)}.`;
+  const meaning = `From ${from} to ${to}. ${cost}`;
   // The quantity is there, and only the money is not.
   if (status === "missing")
     return (
@@ -193,8 +194,8 @@ function Result({
         label={label}
         status="simulated"
         value={used}
-        meaning={`De ${from} a ${to}.`}
-        reason="falta o custo, então não dá para saber quanto vale."
+        meaning={`From ${from} to ${to}.`}
+        reason="the cost is missing, so its value is not known."
       />
     );
   return status === "simulated" ? (
@@ -203,8 +204,8 @@ function Result({
       value={used}
       reason={
         isTooMuch(one)
-          ? "falta uma nota, ou uma contagem está errada. Confira os três números."
-          : "algum número da conta não é certo. Veja abaixo o motivo."
+          ? "an invoice is missing, or a count is wrong. Check the three numbers."
+          : "one of the numbers is not certain. See the reason below."
       }
     />
   ) : (
@@ -230,19 +231,21 @@ function Reason({
   // It was too much when the cost was stored, and the numbers add up now.
   const isOld = isOwn && why.reason === "more_than_bought";
   const line = isOld
-    ? "O custo é de antes de uma nota ou correção entrar. Toque para ver o aviso e atualizar."
+    ? "The cost is from before an invoice or a correction went in. Tap to see the notice and update."
     : isOwn && why.reason === "guess"
-      ? "Uma das quantidades, ou o custo, usa um chute. Toque para ver."
+      ? "One of the quantities, or the cost, uses a guess. Tap to see."
       : // The title already says that it is an estimate.
         whyPhrase({ itemId: one.itemId, status: "missing" }, why);
   return (
-    <Rows label="O motivo">
+    <Rows label="The reason">
       <Row
         {...(isOld ? { onClick: onUpdate } : { href: why.path ?? itemPath })}
       >
         <RowTitle
           title={
-            one.status === "missing" ? "Falta o custo" : "Por que é estimado"
+            one.status === "missing"
+              ? "Missing: the cost"
+              : "Why it is estimated"
           }
           line={line}
         />

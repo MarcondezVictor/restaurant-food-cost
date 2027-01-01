@@ -53,10 +53,10 @@ const item = (one, name, baseUnit, packages = []) => ({
   countPackageId: packages[0]?.id ?? null,
   packages,
 });
-const milk = item(MILK, "Leite", "ml", [pack(BOTTLE, "Bottle", "1000")]);
-const cheese = item(CHEESE, "Queijo", "g");
-const flour = item(FLOUR, "Farinha", "g", [pack(BAG, "Bag", null)]);
-const egg = item(EGG, "Ovo", "un", [
+const milk = item(MILK, "Milk", "ml", [pack(BOTTLE, "Bottle", "1000")]);
+const cheese = item(CHEESE, "Cheese", "g");
+const flour = item(FLOUR, "Flour", "g", [pack(BAG, "Bag", null)]);
+const egg = item(EGG, "Egg", "un", [
   pack(TRAY, "Tray", "30"),
   pack(BOX, "Box", "12", TRAY),
 ]);
@@ -100,10 +100,10 @@ test("with no places there is one list, with every item", () => {
     [
       null,
       [
-        ["Farinha", null],
-        ["Leite", { loose: "5" }],
-        ["Ovo", null],
-        ["Queijo", null],
+        ["Flour", null],
+        ["Milk", { loose: "5" }],
+        ["Egg", null],
+        ["Cheese", null],
       ],
     ],
   ]);
@@ -113,24 +113,24 @@ test("with no places there is one list, with every item", () => {
 
 test("by place: the order of each one, and at the end what is in none", () => {
   const one = data({
-    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    places: [place(COLD, "Walk-in cooler"), place(BAR, "Bar")],
     placeItems: [kept(COLD, MILK), kept(COLD, CHEESE), kept(BAR, MILK)],
     lines: [line(CHEESE, COLD, { loose: "0" })],
   });
   assert.deepEqual(shown(one), [
     [
-      "Câmara fria",
+      "Walk-in cooler",
       [
-        ["Leite", null],
-        ["Queijo", { loose: "0" }],
+        ["Milk", null],
+        ["Cheese", { loose: "0" }],
       ],
     ],
-    ["Bar", [["Leite", null]]],
+    ["Bar", [["Milk", null]]],
     [
       null,
       [
-        ["Farinha", null],
-        ["Ovo", null],
+        ["Flour", null],
+        ["Egg", null],
       ],
     ],
   ]);
@@ -143,7 +143,7 @@ test("by place: the order of each one, and at the end what is in none", () => {
 test("an item in two places is counted only when both are", () => {
   const one = data({
     items: [milk],
-    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    places: [place(COLD, "Walk-in cooler"), place(BAR, "Bar")],
     placeItems: [kept(COLD, MILK), kept(BAR, MILK)],
     lines: [line(MILK, COLD, { loose: "1" })],
   });
@@ -158,7 +158,7 @@ test("an item in two places is counted only when both are", () => {
 
 test("the table of a count: one row per item, its places added up, by name", () => {
   const one = data({
-    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    places: [place(COLD, "Walk-in cooler"), place(BAR, "Bar")],
     placeItems: [
       kept(COLD, MILK),
       kept(BAR, MILK),
@@ -186,12 +186,12 @@ test("the table of a count: one row per item, its places added up, by name", () 
       counted.status,
     ]),
     [
-      // The size of a bag is not known: missing, never the 300 g alone.
-      ["Farinha", [COLD], null, "missing"],
-      // Both places, in base units: 2 bottles of 1 l and 500 ml.
-      ["Leite", [COLD, BAR], "2500", "real"],
       // What is on the phone counts too.
-      ["Ovo", [null], "30", "real"],
+      ["Egg", [null], "30", "real"],
+      // The size of a bag is not known: missing, never the 300 g alone.
+      ["Flour", [COLD], null, "missing"],
+      // Both places, in base units: 2 bottles of 1 l and 500 ml.
+      ["Milk", [COLD, BAR], "2500", "real"],
     ],
   );
   // Nothing counted: no rows.
@@ -201,12 +201,12 @@ test("the table of a count: one row per item, its places added up, by name", () 
 test("the table of an open count: a place not counted yet makes the item missing", () => {
   const one = data({
     items: [milk],
-    places: [place(COLD, "Câmara fria"), place(BAR, "Bar")],
+    places: [place(COLD, "Walk-in cooler"), place(BAR, "Bar")],
     placeItems: [kept(COLD, MILK), kept(BAR, MILK)],
     lines: [line(MILK, COLD, { [BOTTLE]: "2" })],
   });
   const [row] = countedItems(groupsOf(one, one.lines, NO_DRAFT));
-  // Never the 2 l of Câmara fria as if it were all of it.
+  // Never the 2 l of Walk-in cooler as if it were all of it.
   assert.deepEqual(row.counted, { value: null, status: "missing" });
   // Both places stay in the row, so each one says what is known.
   assert.deepEqual(
@@ -221,19 +221,19 @@ test("the table of an open count: a place not counted yet makes the item missing
 test("an archived place shows up only with what was counted in it", () => {
   const one = data({
     items: [milk, cheese],
-    places: [place(DRY, "Estoque seco"), place(COLD, "Câmara fria", true)],
+    places: [place(DRY, "Dry store"), place(COLD, "Walk-in cooler", true)],
     lines: [line(MILK, COLD, { loose: "1" })],
   });
   assert.deepEqual(shown(one), [
-    ["Estoque seco", []],
-    ["Câmara fria", [["Leite", { loose: "1" }]]],
-    [null, [["Queijo", null]]],
+    ["Dry store", []],
+    ["Walk-in cooler", [["Milk", { loose: "1" }]]],
+    [null, [["Cheese", null]]],
   ]);
   assert.deepEqual(shown({ ...one, lines: [] })[1], [
     null,
     [
-      ["Leite", null],
-      ["Queijo", null],
+      ["Milk", null],
+      ["Cheese", null],
     ],
   ]);
 });
@@ -241,13 +241,13 @@ test("an archived place shows up only with what was counted in it", () => {
 test("a closed count shows its lines and nothing else", () => {
   const one = data({
     count: { id: id("0d01"), date: "2026-12-13", finished: true },
-    places: [place(COLD, "Câmara fria")],
+    places: [place(COLD, "Walk-in cooler")],
     placeItems: [kept(COLD, EGG)],
     lines: [line(MILK, COLD, { loose: "1" }), line(CHEESE, null)],
   });
   assert.deepEqual(shown(one), [
-    ["Câmara fria", [["Leite", { loose: "1" }]]],
-    [null, [["Queijo", null]]],
+    ["Walk-in cooler", [["Milk", { loose: "1" }]]],
+    [null, [["Cheese", null]]],
   ]);
 });
 
@@ -278,7 +278,7 @@ test("an answer remembers what was stored, also when it changes again", () => {
 test("counted with no place and then in one: it moves, saved or not", () => {
   const one = data({
     items: [milk, cheese],
-    places: [place(COLD, "Câmara fria")],
+    places: [place(COLD, "Walk-in cooler")],
     lines: [line(MILK, null, { loose: "5" })],
   });
   const saved = putAnswer(
@@ -288,8 +288,8 @@ test("counted with no place and then in one: it moves, saved or not", () => {
   );
   assert.deepEqual(saved.answers[0].seen, { loose: "5" });
   assert.deepEqual(shown(one, saved), [
-    ["Câmara fria", [["Leite", { loose: "5" }]]],
-    [null, [["Queijo", null]]],
+    ["Walk-in cooler", [["Milk", { loose: "5" }]]],
+    [null, [["Cheese", null]]],
   ]);
 
   const onPhone = putAnswer(NO_DRAFT, [], typed(CHEESE, null, { loose: "9" }));
@@ -302,13 +302,13 @@ test("counted with no place and then in one: it moves, saved or not", () => {
 test("an item counted with no place and now kept in one is still missing there", () => {
   const one = data({
     items: [milk],
-    places: [place(COLD, "Câmara fria")],
+    places: [place(COLD, "Walk-in cooler")],
     placeItems: [kept(COLD, MILK)],
     lines: [line(MILK, null, { loose: "5" })],
   });
   assert.deepEqual(shown(one), [
-    ["Câmara fria", [["Leite", null]]],
-    [null, [["Leite", { loose: "5" }]]],
+    ["Walk-in cooler", [["Milk", null]]],
+    [null, [["Milk", { loose: "5" }]]],
   ]);
   assert.equal(progressOf(groupsOf(one, one.lines, NO_DRAFT)).counted, 0);
 });
@@ -362,9 +362,9 @@ test("what the phone kept is checked before it is used", () => {
     reason: "typed_wrong",
     note: null,
   });
-  assert.deepEqual(fixed({ reason: "other", note: "  caiu  no chão " }), {
+  assert.deepEqual(fixed({ reason: "other", note: "  fell  on the floor " }), {
     reason: "other",
-    note: "caiu no chão",
+    note: "fell on the floor",
   });
   for (const wrong of [
     { ...good, itemId: "1" },
@@ -380,7 +380,7 @@ test("what the phone kept is checked before it is used", () => {
     { ...good, fix: { reason: "other" } },
     { ...good, fix: { reason: "other", note: "   " } },
     { ...good, fix: { reason: "other", note: "a".repeat(121) } },
-    { ...good, fix: { reason: "typed_wrong", note: "não" } },
+    { ...good, fix: { reason: "typed_wrong", note: "no" } },
     { ...good, fix: "typed_wrong" },
     null,
   ])
@@ -398,19 +398,19 @@ test("what was counted, in words", () => {
     answerText({ [TRAY]: "1", [BOX]: "2", loose: "4" }, egg),
     "2 boxes + 1 tray + 4 units",
   );
-  assert.equal(answerText({ loose: "0" }, milk), "Acabou");
+  assert.equal(answerText({ loose: "0" }, milk), "None left");
   const understood = (answer, one, text = "", unit = "g") =>
     understoodAnswer(answer, one, { text, unit });
   assert.equal(
     understood({ [BOTTLE]: "3", loose: "500" }, milk),
-    "Entendi: 3 bottles + 500 ml = 3.5 L.",
+    "Read as 3 bottles + 500 ml = 3.5 L.",
   );
   assert.equal(
     understood({ loose: "1500" }, cheese, "1.5", "kg"),
     "Read as 1.5 kg = 1,500 g.",
   );
-  assert.equal(understood({ [BAG]: "2" }, flour), "Entendi: 2 bags.");
-  assert.equal(understood({ loose: "0" }, milk), "Entendi: acabou.");
+  assert.equal(understood({ [BAG]: "2" }, flour), "Read as 2 bags.");
+  assert.equal(understood({ loose: "0" }, milk), "Read as none left.");
 });
 
 test("the package nobody knows the size of", () => {
@@ -426,9 +426,9 @@ test("the labels and the unit of each field", () => {
   assert.equal(closedLabel("Box of 20"), "Closed boxes of 20");
   assert.equal(closedLabel("Bag"), "Closed bags");
   assert.equal(closedLabel("Crate"), "“Crate”, unopened");
-  assert.equal(looseLabel("kg", false), "Quantos quilos");
-  assert.equal(looseLabel("ml", true), "Aberto ou solto");
-  assert.equal(looseLabel("un", true), "Unidades soltas");
+  assert.equal(looseLabel("kg", false), "How many kilos");
+  assert.equal(looseLabel("ml", true), "Open or loose");
+  assert.equal(looseLabel("un", true), "Loose units");
   assert.deepEqual(unitsOf("g", false), ["kg", "g"]);
   assert.deepEqual(unitsOf("ml", true), ["ml", "L"]);
   assert.deepEqual(typedAs("1500", ["kg", "g"]), { text: "1.5", unit: "kg" });
@@ -438,15 +438,15 @@ test("the labels and the unit of each field", () => {
 });
 
 test("how a count ended, and the name of a place", () => {
-  assert.equal(resultLine({ notCounted: 0 }), "Completa");
-  assert.equal(resultLine({ notCounted: 1 }), "Parcial, faltou 1");
+  assert.equal(resultLine({ notCounted: 0 }), "Complete");
+  assert.equal(resultLine({ notCounted: 1 }), "Partial, 1 not counted");
   assert.equal(
     finishedMessage(2),
-    "Contagem terminada. Ficou parcial: faltaram 2 insumos.",
+    "Count finished. It is partial: 2 ingredients not counted.",
   );
-  assert.deepEqual(checkPlaceName("  Câmara \t fria "), {
+  assert.deepEqual(checkPlaceName("  Walk-in \t cooler "), {
     ok: true,
-    value: "Câmara fria",
+    value: "Walk-in cooler",
   });
   assert.equal(checkPlaceName(" ").ok, false);
   assert.equal(checkPlaceName("a".repeat(61)).ok, false);
@@ -522,7 +522,7 @@ test("what changed after closing, in words", () => {
   assert.equal(said({ [BOX]: "13" }), null);
   assert.equal(
     said({ [BOX]: "13" }, fix("typed_wrong", { [BOX]: "3" })),
-    "Na contagem: 13 boxes. Corrigido em 5 Dec, por você: 3 boxes (10 boxes a menos). Digitei errado.",
+    "In the count: 13 boxes. Corrected on 5 Dec, by you: 3 boxes (10 boxes less). I typed wrong.",
   );
   assert.equal(
     said(
@@ -530,19 +530,19 @@ test("what changed after closing, in words", () => {
       fix("counted_wrong", { [BOX]: "3" }),
       fix("other", { [BOX]: "4" }, { note: "hidden box", by: "other" }),
     ),
-    "Na contagem: 13 boxes. Corrigido 2 vezes, a última em 5 Dec, por outra pessoa: 4 boxes (1 box a mais). “hidden box”",
+    "In the count: 13 boxes. Corrected 2 times, last on 5 Dec, by someone else: 4 boxes (1 box more). “hidden box”",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }, { on: "2025-12-31", by: null })),
-    "Não foi contado. Entrou depois de fechar, em 31 Dec 2025.",
+    "Not counted. Added after closing, on 31 Dec 2025.",
   );
   assert.equal(
     said({ [BOX]: "2" }, fix("package", { [BOX]: "2" })),
-    "Na contagem: 2 boxes. Corrigido em 5 Dec, por você, com a embalagem de hoje.",
+    "In the count: 2 boxes. Corrected on 5 Dec, by you, with the package of today.",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }), fix("typed_wrong", { loose: "8" })),
-    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 5 Dec, por você: 8 units (2 units a mais). Digitei errado.",
+    "In the count: not counted. Corrected 2 times, last on 5 Dec, by you: 8 units (2 units more). I typed wrong.",
   );
 });
 
@@ -550,25 +550,25 @@ test("how much it changed, and the question of why", () => {
   assert.equal(differencePhrase({ [BOX]: "13" }, { [BOX]: "13" }, egg), null);
   assert.equal(
     differencePhrase({ loose: "1500" }, { loose: "1000" }, cheese),
-    "500 g a menos",
+    "500 g less",
   );
   // Two packages: it is said in the base unit.
   assert.equal(
     differencePhrase({ [BOX]: "1" }, { [TRAY]: "1" }, egg),
-    "330 units a menos",
+    "330 units less",
   );
   // A package nobody knows the size of cannot be compared.
   assert.equal(differencePhrase({ [BAG]: "1" }, { loose: "500" }, flour), null);
   assert.equal(
     fixQuestion({ [BOX]: "13" }, { [BOX]: "3" }, egg),
-    "Na contagem: 13 boxes. Agora: 3 boxes (10 boxes a menos).",
+    "In the count: 13 boxes. Now: 3 boxes (10 boxes less).",
   );
   assert.equal(
     fixQuestion({ [BOX]: "13" }, null, egg),
-    "Na contagem: 13 boxes. Agora: sem contar.",
+    "In the count: 13 boxes. Now: not counted.",
   );
   assert.equal(
     fixQuestion({ [BOX]: "3" }, { [BOX]: "4" }, egg, true),
-    "Já corrigido para 3 boxes. Agora: 4 boxes (1 box a mais).",
+    "Already corrected to 3 boxes. Now: 4 boxes (1 box more).",
   );
 });

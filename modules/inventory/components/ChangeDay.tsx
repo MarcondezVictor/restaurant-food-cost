@@ -35,24 +35,24 @@ export function ChangeDay({
 
   return (
     <Frame
-      title="O estoque é do fim de qual dia?"
+      title="The stock is for the end of which day?"
       back={back}
-      note={`Agora: ${formatDay(date, today)}`}
+      note={`Now: ${formatDay(date, today)}`}
       screen={other === null ? "dia" : "outro dia"}
     >
       {other === null ? (
         <OptionButtons
           options={[
             ...[
-              { day: today, name: "Hoje" },
-              { day: yesterday, name: "Ontem" },
+              { day: today, name: "Today" },
+              { day: yesterday, name: "Yesterday" },
             ].map(({ day, name }) => ({
               label: `${name}, ${formatDay(day, today)}`,
               picked: day === date,
               pick: () => void answer(day),
             })),
             {
-              label: "Outro dia",
+              label: "Another day",
               picked: date !== today && date !== yesterday,
               pick: () => setOther(date),
             },
@@ -60,20 +60,20 @@ export function ChangeDay({
         />
       ) : (
         <AnswerForm
-          label="Salvar"
+          label="Save"
           loading={busy}
           onAnswer={() => {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(other))
-              return setError("Escolha um dia.");
+              return setError("Choose a day.");
             if (other > today)
               return setError(
-                "Esse dia ainda não chegou. Escolha hoje ou um dia antes.",
+                "This day has not come yet. Choose today or a day before.",
               );
             return answer(other);
           }}
         >
           <Field
-            label="Dia da contagem"
+            label="Day of the count"
             name="date"
             type="date"
             max={today}
@@ -89,7 +89,7 @@ export function ChangeDay({
       )}
       {busy && other === null && (
         <p role="status" className="text-muted">
-          Salvando…
+          Saving…
         </p>
       )}
     </Frame>

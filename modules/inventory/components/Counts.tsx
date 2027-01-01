@@ -37,13 +37,13 @@ export function Counts({
 
   return (
     <ListDetail
-      title="Estoque"
+      title="Stock"
       action={
         <ButtonLink href={open ? `${path}/${open.id}` : `${path}/contar`}>
-          {open ? "Continuar contagem" : "Contar estoque"}
+          {open ? "Go on counting" : "Count stock"}
         </ButtonLink>
       }
-      hint="Escolha uma contagem na lista para ver aqui."
+      hint="Choose a count on the list to see it here."
       list={
         <>
           {open && (
@@ -65,12 +65,12 @@ export function Counts({
             more={more}
             empty={
               open
-                ? "Nenhuma contagem terminada ainda."
-                : "Nenhuma contagem ainda. Duas contagens e as compras entre elas mostram o custo da comida."
+                ? "No finished counts yet."
+                : "No counts yet. Two counts and the purchases between them show the food cost."
             }
           />
           {outflows}
-          <TextLink href={`${path}/canceladas`}>Ver canceladas</TextLink>
+          <TextLink href={`${path}/canceladas`}>See cancelled</TextLink>
         </>
       }
     >
