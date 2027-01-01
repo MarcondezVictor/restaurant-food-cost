@@ -18,7 +18,7 @@ The owner and the admin can bring people into their restaurant by e-mail, and no
 | `admin`   | Signs in, invites admin, manager and chef, revokes those |
 | `manager` | Signs in, sees company and role (no other screen yet)    |
 | `chef`    | Signs in, sees company and role (no other screen yet)    |
-| no member | Signs in, sees "Você ainda não tem acesso", nothing else |
+| no member | Signs in, sees "No access yet", nothing else             |
 
 ## 3. Main path
 
