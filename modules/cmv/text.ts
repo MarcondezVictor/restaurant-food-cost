@@ -36,46 +36,46 @@ export const isNone = (value: string) => sign(value) === 0;
 
 export const KIND_TEXT: Record<OutflowKind, { label: string; line: string }> = {
   staff_meal: {
-    label: "Comida da equipe",
-    line: "O que a equipe comeu e bebeu: cozinha, salão, gerentes e músicos.",
+    label: "Staff meals",
+    line: "What the team ate and drank: kitchen, floor, managers and musicians.",
   },
   courtesy: {
-    label: "Cortesia",
-    line: "O que o cliente comeu ou bebeu de graça.",
+    label: "Comp",
+    line: "What a guest ate or drank for free.",
   },
   to_bar: {
-    label: "Da cozinha para o bar",
-    line: "Comida que foi para a bebida, como limão no suco.",
+    label: "Kitchen to bar",
+    line: "Food that went into drinks, like lime in a juice.",
   },
   to_kitchen: {
-    label: "Do bar para a cozinha",
-    line: "Bebida que foi para a comida, como vinho no molho.",
+    label: "Bar to kitchen",
+    line: "Drinks that went into food, like wine in a sauce.",
   },
 };
 
-export const OUTFLOWS = "Comida da equipe, cortesia e trocas";
-export const NOT_WASTE = "O que estragou não entra aqui.";
-export const AT_COST = "Quanto custou para a casa, não o preço do cardápio.";
+export const OUTFLOWS = "Staff meals, comps and transfers";
+export const NOT_WASTE = "What went bad does not go here.";
+export const AT_COST = "What it cost the house, not the menu price.";
 
 const WHERE: Partial<Record<OutflowKind, string>> = {
-  to_bar: "foi para o bar",
-  to_kitchen: "foi para a cozinha",
+  to_bar: "went to the bar",
+  to_kitchen: "went to the kitchen",
 };
 
 export const amountQuestion = (kind: OutflowKind, name: string) =>
-  `Quanto de ${lowerFirst(name)} ${WHERE[kind] ?? "saiu do estoque"}?`;
+  `How much ${lowerFirst(name)} ${WHERE[kind] ?? "left the stock"}?`;
 
 export const costQuestion = (kind: OutflowKind, group: CostGroup | null) =>
   isTransfer(kind)
-    ? `Quanto custou o que ${WHERE[kind]}?`
-    : `Quanto custou a ${group === "beverage" ? "bebida" : "comida"}?`;
+    ? `How much did the ${kind === "to_bar" ? "food" : "beverage"} that ${WHERE[kind]} cost?`
+    : `How much did the ${group === "beverage" ? "beverage" : "food"} cost?`;
 
-// "12 unidades de Ovo", "Bebida", "Só o valor".
+// "12 units of egg", "Beverage", "Value only".
 export function outflowLine({ item, from, kind }: Outflow): string {
   if (item)
-    return `${formatAmount(toFraction(item.quantity)!, item.unit)} de ${lowerFirst(item.name)}`;
-  if (isTransfer(kind)) return "Só o valor";
-  return from === "beverage" ? "Bebida" : "Comida";
+    return `${formatAmount(toFraction(item.quantity)!, item.unit)} of ${lowerFirst(item.name)}`;
+  if (isTransfer(kind)) return "Value only";
+  return from === "beverage" ? "Beverage" : "Food";
 }
 
 // After saving. `name`: of the ingredient.
@@ -83,44 +83,45 @@ export function enteredMessage(one: NewOutflow, name: string | null): string {
   const what =
     "value" in one
       ? formatMoney(one.value)
-      : `${formatAmount(toFraction(one.quantity)!, one.unit)} de ${lowerFirst(name!)}`;
-  return `Lançado: ${lowerFirst(KIND_TEXT[one.kind].label)}, ${what}.`;
+      : `${formatAmount(toFraction(one.quantity)!, one.unit)} of ${lowerFirst(name!)}`;
+  return `Added: ${lowerFirst(KIND_TEXT[one.kind].label)}, ${what}.`;
 }
 
 export const outflowsCount = (count: number) =>
-  count === 1 ? "1 lançamento" : `${count} lançamentos`;
+  count === 1 ? "1 entry" : `${count} entries`;
 
 // With the period answered, a hole there would not be noticed.
 export const takenOutMessage = (isConfirmed: boolean) =>
   isConfirmed
-    ? "Lançamento tirado. Esse período continua como “já lançou tudo”."
-    : "Lançamento tirado.";
+    ? "Entry removed. This period still says “That is all”."
+    : "Entry removed.";
 
 // ---------------------------------------------------------------------------
 // The number
 // ---------------------------------------------------------------------------
 
 export const VIEWS: Record<View, { label: string; what: string }> = {
-  total: { label: "Total", what: "a comida e a bebida" },
-  food: { label: "Comida", what: "a comida" },
-  beverage: { label: "Bebida", what: "a bebida" },
+  total: { label: "Total", what: "the food and beverage" },
+  food: { label: "Food", what: "the food" },
+  beverage: { label: "Beverage", what: "the beverage" },
 };
 
 export const soldMeaning = (view: View, from: string, to: string) =>
-  `Quanto custou ${VIEWS[view].what} que saiu para venda, de ${from} a ${to}. O que estragou ou se perdeu ainda está aqui dentro.`;
+  `The cost of ${VIEWS[view].what} that went to sales, from ${from} to ${to}. What went bad or was lost is still in it.`;
 
-// "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 807,34."
+// "Missing: the value of 2 ingredients. Without them, what was used from stock
+// adds up to R$ 807.34."
 export function missingPhrase({
   consumed,
   known,
   noValue,
 }: Pick<GroupCost, "consumed" | "known" | "noValue">): string {
   if (consumed !== null || noValue === 0)
-    return "Falta o custo de um insumo que você lançou.";
-  const said = `Falta o valor de ${itemsCount(noValue)}.`;
+    return "Missing: the cost of an ingredient you added.";
+  const said = `Missing: the value of ${itemsCount(noValue)}.`;
   return isNone(known)
     ? said
-    : `${said} Sem ${noValue === 1 ? "ele" : "eles"}, o que saiu do estoque soma ${signedMoney(known)}.`;
+    : `${said} Without ${noValue === 1 ? "it" : "them"}, what was used from stock adds up to ${signedMoney(known)}.`;
 }
 
 // What crossed is of both groups.
@@ -141,24 +142,23 @@ export const isTooMuch = (
   );
 };
 
-// After "Estimado: ". What a person can do now comes first. On the food cost
+// After "Estimated: ". What a person can do now comes first. On the food cost
 // screen each one is asked below the number; elsewhere (`isBelow` false) the
 // sentence ends without pointing there.
 export function soldReason(cost: Reasons, view: View, isBelow = true): string {
   const below = (where: string) => (isBelow ? ` ${where}` : "");
   if (isTooMuch(cost, view))
-    return "saiu mais sem venda do que o estoque perdeu. Confira os lançamentos.";
+    return "more left without a sale than the stock lost. Check the entries.";
   if (view !== "total" && cost.crossings.some((one) => one.isCertain))
-    return `falta lançar uma troca entre a cozinha e o bar.${below("Veja abaixo.")}`;
-  if (!cost.isConfirmed)
-    return `falta dizer se tudo foi lançado.${below("Responda abaixo.")}`;
+    return `a transfer between kitchen and bar is not added.${below("See below.")}`;
+  if (!cost.isConfirmed) return `is everything added?${below("Answer below.")}`;
   const open = cost.items.filter(({ gap }) => gap.kind === "no_group").length;
   if (open > 0)
-    return `falta dizer se ${itemsCount(open)} ${open === 1 ? "é" : "são"} comida ou bebida.${below("Veja abaixo.")}`;
+    return `say if ${itemsCount(open)} ${open === 1 ? "is" : "are"} food or beverage.${below("See below.")}`;
   const one = view === "total" ? cost.total : cost.groups[view];
   return one && one.estimated > 0
-    ? `o valor de ${itemsCount(one.estimated)} não é certo.${below("Veja abaixo o motivo.")}`
-    : "o custo de um insumo lançado não é certo.";
+    ? `the value of ${itemsCount(one.estimated)} is not certain.${below("See the reason below.")}`
+    : "the cost of an added ingredient is not certain.";
 }
 
 // ---------------------------------------------------------------------------
@@ -168,13 +168,13 @@ export function soldReason(cost: Reasons, view: View, isBelow = true): string {
 // With no period, what is missing and what to do.
 export const noPeriodPhrase = (hasClosed: boolean) =>
   hasClosed
-    ? "Feche a próxima contagem para ver o custo. Ele aparece entre duas contagens fechadas."
-    : "Conte o estoque para começar. O custo aparece entre duas contagens fechadas.";
+    ? "Finish the next count to see the cost. It shows between two finished counts."
+    : "Count the stock to start. The cost shows between two finished counts.";
 
 export const GROUP_LABEL: Record<CostGroup | "none", string> = {
-  food: "Comida",
-  beverage: "Bebida",
-  none: "Sem grupo",
+  food: "Food",
+  beverage: "Beverage",
+  none: "No group",
 };
 
 // The lines of the card, by the group of what was sold. null: the total is
@@ -197,13 +197,13 @@ export function groupLines(
 }
 
 export const topMeaning = (from: string, to: string) =>
-  `Quanto saiu do estoque de ${from} a ${to}, em dinheiro: os insumos que mais pesaram. A comida da equipe e as cortesias ainda estão aqui dentro.`;
+  `What was used from stock from ${from} to ${to}, in money: the ingredients that weighed most. Staff meals and comps are still in it.`;
 
 // Under the table: what has no value could be the biggest one.
 export const noValueLine = (count: number) =>
   count === 1
-    ? "1 insumo sem valor ficou de fora. Toque para ver."
-    : `${count} insumos sem valor ficaram de fora. Toque para ver.`;
+    ? "1 ingredient with no value was left out. Tap to see."
+    : `${count} ingredients with no value were left out. Tap to see.`;
 
 // What moved between the two groups, in one of them. null: nothing.
 export function transferLine(
@@ -213,16 +213,14 @@ export function transferLine(
   if (view === "total" || (transfer !== null && isNone(transfer))) return null;
   if (transfer === null)
     return {
-      label: "Trocas entre cozinha e bar",
+      label: "Transfers between kitchen and bar",
       isIn: true,
       value: null,
     };
   const isIn = sign(transfer) > 0;
-  const other = view === "food" ? "bar" : "cozinha";
+  const other = view === "food" ? "bar" : "kitchen";
   return {
-    label: isIn
-      ? `Veio ${other === "bar" ? "do bar" : "da cozinha"}`
-      : `Foi para ${other === "bar" ? "o bar" : "a cozinha"}`,
+    label: isIn ? `From the ${other}` : `To the ${other}`,
     isIn,
     value: isIn ? transfer : transfer.replace("-", ""),
   };
@@ -230,11 +228,11 @@ export function transferLine(
 
 export const notItemsPhrase = (value: string): string | null =>
   sign(value) > 0
-    ? `${formatMoney(value)} em compras que não são insumos ficaram de fora.`
+    ? `${formatMoney(value)} of purchases that are not ingredients was left out.`
     : null;
 
 export const NOT_THE_LIST =
-  "Pode não bater com a soma de “O que saiu do estoque”: aqui conta também o dinheiro do que a casa fez e ainda está guardado, e uma nota que entrou depois da contagem.";
+  "It may not match the sum of “What was used from stock”: this also counts the money of what the house made and still keeps, and an invoice added after the count.";
 
 // ---------------------------------------------------------------------------
 // What is missing or uncertain
@@ -243,24 +241,31 @@ export const NOT_THE_LIST =
 export const dayOfSide = (period: Period, side: Side) =>
   side === "opening" ? period.opening : period.closing;
 
-// "Tinha" on the first day, "ficou" on the last one.
+// "Was there any" on the first day, "was any left" on the last one. `step`
+// is the id in the address.
 export const NO_LINE: Record<
   Side,
-  { step: string; ask: string; yes: string; no: string; why: string }
+  {
+    step: string;
+    ask: (name: string, day: string) => string;
+    yes: string;
+    no: string;
+    why: string;
+  }
 > = {
   opening: {
     step: "tinha",
-    ask: "Tinha",
-    yes: "Tinha",
-    no: "Não tinha",
-    why: "foi cadastrado depois dela, ou estava fora da lista",
+    ask: (name, day) => `Was there any ${name} on ${day}?`,
+    yes: "There was some",
+    no: "There was none",
+    why: "it was added after it, or it was not on the list",
   },
   closing: {
     step: "ficou",
-    ask: "Ficou",
-    yes: "Ficou",
-    no: "Não ficou",
-    why: "saiu da lista antes dela",
+    ask: (name, day) => `Was any ${name} left on ${day}?`,
+    yes: "Some was left",
+    no: "None was left",
+    why: "it left the list before it",
   },
 };
 
@@ -272,23 +277,23 @@ export function gapPhrase(
   switch (gap.kind) {
     case "no_line": {
       const day = formatDay(dayOfSide(period, gap.side), today);
-      return `Não estava na contagem de ${day}. Toque para dizer se ${gap.side === "opening" ? "tinha" : "ficou"}.`;
+      return `Not in the count of ${day}. Tap to say if ${gap.side === "opening" ? "there was any" : "any was left"}.`;
     }
     case "count": {
       const day = formatDay(dayOfSide(period, gap.side), today);
       return gap.isSize
-        ? `Falta o tamanho da embalagem contada em ${day}. Toque para responder.`
-        : `Não foi contado em ${day}. Toque para contar.`;
+        ? `Missing: the size of the package counted on ${day}. Tap to answer.`
+        : `Not counted on ${day}. Tap to count.`;
     }
     case "no_group":
-      return "Falta dizer se é comida ou bebida. Toque para responder.";
+      return "Missing: food or beverage. Tap to answer.";
     case "why":
       return gap.why
         ? whyPhrase(
             { itemId, status: isMissing ? "missing" : "simulated" },
             gap.why,
           )
-        : "Falta o custo. Toque para ver.";
+        : "Missing: the cost. Tap to see.";
   }
 }
 
@@ -296,25 +301,25 @@ export function gapPhrase(
 // A transfer that was not entered
 // ---------------------------------------------------------------------------
 
-const IS: Record<CostGroup, string> = { food: "comida", beverage: "bebida" };
+const IS: Record<CostGroup, string> = { food: "food", beverage: "beverage" };
 
-// "Suco de limão é bebida e leva Limão, que é comida."
+// "Lime juice is beverage and uses Lime, which is food."
 export function crossingPhrase({ name, into, kind }: Crossing): string {
   const from = sourceOf(kind)!;
   const to = from === "food" ? "beverage" : "food";
   const many = into.length > 1;
-  return `${listOf(into)} ${many ? "são" : "é"} ${IS[to]} e ${many ? "levam" : "leva"} ${name}, que é ${IS[from]}.`;
+  return `${listOf(into)} ${many ? "are" : "is"} ${IS[to]} and ${many ? "use" : "uses"} ${name}, which is ${IS[from]}.`;
 }
 
 // Nobody knows if some was made in the period.
 export const maybePhrase = (one: Crossing) =>
-  `${crossingPhrase(one)} Se foi feito neste período, lance o que ${WHERE[one.kind]}.`;
+  `${crossingPhrase(one)} If some was made in this period, add what ${WHERE[one.kind]}.`;
 
 // ---------------------------------------------------------------------------
 // The sales, and the food cost as a percentage of them (issue 113)
 // ---------------------------------------------------------------------------
 
-export const CMV = "CMV";
+export const CMV = "Food cost";
 
 // "28.4%": one decimal, stored in full.
 export const formatPercent = (percent: string, decimals = 1) =>
@@ -323,55 +328,63 @@ export const formatPercent = (percent: string, decimals = 1) =>
 // The days to add up in the POS: from the day after the opening count to the
 // day of the closing count.
 export const salesDays = (period: Period, today: string) =>
-  `${formatDay(dayAfter(period.opening), today)} a ${formatDay(period.closing, today)}`;
+  `${formatDay(dayAfter(period.opening), today)} to ${formatDay(period.closing, today)}`;
 
 export const salesQuestion = (period: Period, today: string) =>
-  `Quanto a casa vendeu de ${salesDays(period, today)}?`;
-export const SALES_OUT = "Sem a taxa de serviço e sem couvert.";
-export const SPLIT_QUESTION = "Quer separar comida e bebida?";
-export const FOOD_QUESTION = "Quanto foi de comida?";
+  `How much did the house sell from ${salesDays(period, today)}?`;
+export const SALES_OUT = "Without the service charge and the cover charge.";
+export const SPLIT_QUESTION = "Split food and beverage?";
+export const FOOD_QUESTION = "How much was food?";
 
 export const restLine = (beverage: string) =>
-  `Bebida: ${formatMoney(beverage)}, o resto.`;
+  `Beverage: ${formatMoney(beverage)}, the rest.`;
 
 export const aboveSalesPhrase = (percent: string) =>
-  `O custo deu mais que as vendas (${formatPercent(percent, 0)}). Confira se digitou o total certo.`;
+  `The cost is more than the sales (${formatPercent(percent, 0)}). Check the total you typed.`;
 
 const SALES_OF: Record<View, string> = {
-  total: "Vendas",
-  food: "Vendas de comida",
-  beverage: "Vendas de bebida",
+  total: "Sales",
+  food: "Food sales",
+  beverage: "Beverage sales",
 };
 
 // Under the percentage: what it was divided by.
 export const salesMeaning = (view: View, sales: string) =>
   `${SALES_OF[view]}: ${formatMoney(sales)}.`;
 
-// Where there is no percentage, what is missing.
-export function percentGapPhrase(gap: PercentGap, view: View): string {
+// Where there is no percentage, what is missing. `canSplit` false: the period
+// has one group and items with no group, and the sales screen does not ask to
+// split until those items have one.
+export function percentGapPhrase(
+  gap: PercentGap,
+  view: View,
+  canSplit = true,
+): string {
   switch (gap) {
     case "no_sales":
-      return "Falta digitar as vendas.";
+      return "Missing: the sales.";
     case "not_split":
-      return "Separe as vendas para ver.";
+      return canSplit
+        ? "Split the sales to see it."
+        : "Say first which ingredients are food or beverage. Then the sales can be split.";
     case "no_sales_here":
-      return `Não teve venda de ${view === "beverage" ? "bebida" : "comida"} no período.`;
+      return `No ${view === "beverage" ? "beverage" : "food"} sales in the period.`;
     case "no_sold":
-      return "Falta o custo do período.";
+      return "Missing: the cost of the period.";
   }
 }
 
 // The row of the period that opens the sales.
 export function salesLine(sales: Sales | null): string {
-  if (sales === null) return "Falta digitar. Toque para digitar.";
+  if (sales === null) return "Not typed yet. Tap to type.";
   if (sales.food === null)
-    return `${formatMoney(sales.total)}, sem separar comida e bebida.`;
-  return `${formatMoney(sales.total)}: comida ${formatMoney(sales.food)} e bebida ${formatMoney(beverageOf(sales.total, sales.food))}.`;
+    return `${formatMoney(sales.total)}, food and beverage not split.`;
+  return `${formatMoney(sales.total)}: food ${formatMoney(sales.food)} and beverage ${formatMoney(beverageOf(sales.total, sales.food))}.`;
 }
 
 // The period changed while the sales were typed: they are asked again.
 export const daysChangedMessage = (period: Period, today: string) =>
-  `Os dias mudaram enquanto você digitava: agora são de ${salesDays(period, today)}. Confira as vendas desses dias.`;
+  `The days changed while you were typing: now from ${salesDays(period, today)}. Check the sales of these days.`;
 
-export const SALES_SAVED = "Vendas salvas.";
-export const SALES_UNDONE = "Vendas desfeitas.";
+export const SALES_SAVED = "Sales saved.";
+export const SALES_UNDONE = "Sales undone.";

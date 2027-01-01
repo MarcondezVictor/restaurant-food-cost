@@ -81,28 +81,27 @@ export function checkDay(day: unknown, today: string): Checked<string> {
   if (checked.ok) return checked;
   return fail(
     typeof day === "string" && checkInvoiceDate(day, day).ok
-      ? "Esse dia ainda não chegou. Escolha hoje ou um dia antes."
-      : "Escolha um dia.",
+      ? "This day has not come yet. Choose today or a day before."
+      : "Choose a day.",
   );
 }
 
 export function checkCost(text: string): Checked<string> {
-  if (text.trim() === "") return fail("Escreva quanto custou.");
+  if (text.trim() === "") return fail("Type how much it cost.");
   const money = readMoney(text);
   return money.ok && compare(toFraction(money.value)!, ZERO) === 0
-    ? fail("O valor precisa ser maior que zero.")
+    ? fail("The value must be more than zero.")
     : money;
 }
 
 // In the unit of the item, with the 6 decimals that are stored.
 export function checkAmount(text: string, unit: MeasureUnit): Checked<string> {
-  if (text.trim() === "") return fail("Escreva quanto saiu.");
+  if (text.trim() === "") return fail("Type how much left the stock.");
   const amount = checkQuantity(text, unit);
   return amount.ok ? { ok: true, value: toDecimal(amount.value, 6) } : amount;
 }
 
-const UNREADABLE =
-  "Não deu para ler o lançamento. Atualize a tela e tente de novo.";
+const UNREADABLE = "Could not read the entry. Refresh the page and try again.";
 
 // What the phone sends: { id, kind, date } with { group, value } or with
 // { itemId, unit, quantity }, and the numbers as they were typed.

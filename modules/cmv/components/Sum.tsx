@@ -28,20 +28,20 @@ export function Sum({
   const stock: Line[] = [
     {
       sign: "",
-      label: `Tinha em ${from}`,
-      line: "O que foi contado nesse dia.",
+      label: `Stock on ${from}`,
+      line: "What was counted that day.",
       value: cost.opening,
     },
     {
       sign: "+",
-      label: "Entrou",
-      line: "As compras, com frete e impostos.",
+      label: "Purchases",
+      line: "With freight and taxes.",
       value: cost.bought,
     },
     {
       sign: "−",
-      label: `Ficou em ${to}`,
-      line: "O que foi contado nesse dia.",
+      label: `Stock on ${to}`,
+      line: "What was counted that day.",
       value: cost.closing,
     },
   ];
@@ -49,13 +49,13 @@ export function Sum({
     {
       sign: "−",
       label: KIND_TEXT.staff_meal.label,
-      line: "O que a equipe comeu e bebeu.",
+      line: "What the team ate and drank.",
       value: cost.staff,
     },
     {
       sign: "−",
       label: KIND_TEXT.courtesy.label,
-      line: "O que saiu de graça para o cliente.",
+      line: "What a guest had for free.",
       value: cost.courtesy,
     },
     ...(crossed
@@ -63,7 +63,7 @@ export function Sum({
           {
             sign: crossed.isIn ? ("+" as const) : ("−" as const),
             label: crossed.label,
-            line: "Troca entre a cozinha e o bar.",
+            line: "A transfer between kitchen and bar.",
             value: crossed.value,
           },
         ]
@@ -71,7 +71,7 @@ export function Sum({
   ];
   return (
     <ul
-      aria-label="A conta"
+      aria-label="The numbers"
       className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
     >
       {stock.map((one) => (
@@ -79,8 +79,8 @@ export function Sum({
       ))}
       <SumLine
         sign="="
-        label="Saiu do estoque"
-        line="Vendido ou não."
+        label="Used"
+        line="Sold or not."
         value={cost.consumed}
         isResult
         end={isUnsure && <StatusBadge status={cost.consumedStatus} />}
@@ -108,7 +108,7 @@ function SumLine({
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {value === null ? (
-          <span className="text-muted">Sem valor</span>
+          <span className="text-muted">No value</span>
         ) : (
           <span className={isResult ? "font-semibold" : undefined}>
             {sign && !isNone(value) && `${sign} `}

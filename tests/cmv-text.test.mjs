@@ -65,9 +65,9 @@ const entry = (more) => ({
 });
 const lemon = {
   itemId: "1",
-  name: "Limão",
+  name: "Lime",
   kind: "to_bar",
-  into: ["Suco de limão"],
+  into: ["Lime juice"],
   isCertain: true,
 };
 
@@ -75,42 +75,45 @@ test("what is out of the sum, with what the rest adds up to", () => {
   const say = (more) => plain(missingPhrase(sum({ consumed: null, ...more })));
   assert.equal(
     say({ noValue: 4, known: "807.34" }),
-    "Falta o valor de 4 ingredients. Sem eles, o que saiu do estoque soma R$ 807.34.",
+    "Missing: the value of 4 ingredients. Without them, what was used from stock adds up to R$ 807.34.",
   );
   assert.equal(
     say({ noValue: 1, known: "-12.00" }),
-    "Falta o valor de 1 ingredient. Sem ele, o que saiu do estoque soma −R$ 12.00.",
+    "Missing: the value of 1 ingredient. Without it, what was used from stock adds up to −R$ 12.00.",
   );
   assert.equal(
     say({ noValue: 1, known: "0.00" }),
-    "Falta o valor de 1 ingredient.",
+    "Missing: the value of 1 ingredient.",
   );
   // The stock adds up, and what was entered has no cost.
   assert.equal(
     missingPhrase(sum({ sold: null })),
-    "Falta o custo de um insumo que você lançou.",
+    "Missing: the cost of an ingredient you added.",
   );
 });
 
 test("why it is an estimate: first what a person can do now", () => {
   const no = { isConfirmed: false };
-  assert.match(soldReason(cost(no), "total"), /se tudo foi lançado/);
+  assert.match(soldReason(cost(no), "total"), /is everything added/);
   // The total does not change with what crossed.
   const crossed = cost({ ...no, crossings: [lemon] });
-  assert.match(soldReason(crossed, "food"), /falta lançar uma troca/);
-  assert.match(soldReason(crossed, "total"), /se tudo foi lançado/);
+  assert.match(
+    soldReason(crossed, "food"),
+    /a transfer between kitchen and bar/,
+  );
+  assert.match(soldReason(crossed, "total"), /is everything added/);
   // Nobody knows if it was made: it does not hold the answer.
   assert.match(
     soldReason(cost({ crossings: [{ ...lemon, isCertain: false }] }), "food"),
-    /não é certo/,
+    /is not certain/,
   );
   assert.match(
     soldReason(cost({ ...no, total: sum({ sold: "-10.00" }) }), "total"),
-    /Confira os lançamentos/,
+    /Check the entries/,
   );
   // Too much food says nothing about the beverage.
   const much = cost({ outflows: [entry({ isTooMuch: true })] });
-  assert.match(soldReason(much, "food"), /Confira os lançamentos/);
+  assert.match(soldReason(much, "food"), /Check the entries/);
   assert.doesNotMatch(soldReason(much, "beverage"), /Confira/);
   assert.equal(
     soldReason(
@@ -120,27 +123,24 @@ test("why it is an estimate: first what a person can do now", () => {
       }),
       "total",
     ),
-    "falta dizer se 1 ingredient é comida ou bebida. Veja abaixo.",
+    "say if 1 ingredient is food or beverage. See below.",
   );
   assert.equal(
     soldReason(cost({ total: sum({ estimated: 2 }) }), "total"),
-    "o valor de 2 ingredients não é certo. Veja abaixo o motivo.",
+    "the value of 2 ingredients is not certain. See the reason below.",
   );
 });
 
 test("on the home, the reason does not point below: the answer is on another screen", () => {
   const no = { isConfirmed: false };
-  assert.equal(
-    soldReason(cost(no), "total", false),
-    "falta dizer se tudo foi lançado.",
-  );
+  assert.equal(soldReason(cost(no), "total", false), "is everything added?");
   assert.equal(
     soldReason(cost({ crossings: [lemon] }), "food", false),
-    "falta lançar uma troca entre a cozinha e o bar.",
+    "a transfer between kitchen and bar is not added.",
   );
   assert.equal(
     soldReason(cost({ total: sum({ estimated: 2 }) }), "total", false),
-    "o valor de 2 ingredients não é certo.",
+    "the value of 2 ingredients is not certain.",
   );
   // Only what has no group is asked: the rest of FoodCost is not needed.
   assert.equal(
@@ -149,7 +149,7 @@ test("on the home, the reason does not point below: the answer is on another scr
       "total",
       false,
     ),
-    "falta dizer se 1 ingredient é comida ou bebida.",
+    "say if 1 ingredient is food or beverage.",
   );
 });
 
@@ -161,7 +161,7 @@ test("the card of the home: by group only when there is more than one", () => {
     groupLines(cost({ groups: { food: sum() }, noGroup: sum() })).map(
       (one) => one.label,
     ),
-    ["Comida", "Sem grupo"],
+    ["Food", "No group"],
   );
   assert.deepEqual(
     groupLines(cost()).map((one) => one.key),
@@ -184,15 +184,15 @@ test("the card of the home: by group only when there is more than one", () => {
 });
 
 test("the home with no period says what to do, and what has no value is not hidden", () => {
-  assert.match(noPeriodPhrase(false), /^Conte o estoque para começar./);
-  assert.match(noPeriodPhrase(true), /^Feche a próxima contagem/);
+  assert.match(noPeriodPhrase(false), /^Count the stock to start\./);
+  assert.match(noPeriodPhrase(true), /^Finish the next count/);
   assert.equal(
     noValueLine(1),
-    "1 insumo sem valor ficou de fora. Toque para ver.",
+    "1 ingredient with no value was left out. Tap to see.",
   );
   assert.equal(
     noValueLine(3),
-    "3 insumos sem valor ficaram de fora. Toque para ver.",
+    "3 ingredients with no value were left out. Tap to see.",
   );
 });
 
@@ -200,17 +200,17 @@ test("what crossed, seen from each side, and never in the total", () => {
   assert.equal(transferLine("total", "80.00"), null);
   assert.equal(transferLine("food", "0.00"), null);
   assert.deepEqual(transferLine("food", "-80.00"), {
-    label: "Foi para o bar",
+    label: "To the bar",
     isIn: false,
     value: "80.00",
   });
   assert.deepEqual(transferLine("beverage", "80.00"), {
-    label: "Veio da cozinha",
+    label: "From the kitchen",
     isIn: true,
     value: "80.00",
   });
-  assert.equal(transferLine("food", "5.00").label, "Veio do bar");
-  assert.equal(transferLine("beverage", "-5.00").label, "Foi para a cozinha");
+  assert.equal(transferLine("food", "5.00").label, "From the bar");
+  assert.equal(transferLine("beverage", "-5.00").label, "To the kitchen");
   // The ingredient has no cost.
   assert.equal(transferLine("food", null).value, null);
   assert.ok(isOf("beverage", { kind: "to_bar", from: "food" }));
@@ -220,45 +220,48 @@ test("what crossed, seen from each side, and never in the total", () => {
 test("the ingredient that went to the other side", () => {
   assert.equal(
     crossingPhrase(lemon),
-    "Suco de limão é bebida e leva Limão, que é comida.",
+    "Lime juice is beverage and uses Lime, which is food.",
   );
   assert.equal(
-    crossingPhrase({ ...lemon, into: ["Suco de limão", "Xarope"] }),
-    "Suco de limão and Xarope são bebida e levam Limão, que é comida.",
+    crossingPhrase({ ...lemon, into: ["Lime juice", "Syrup"] }),
+    "Lime juice and Syrup are beverage and use Lime, which is food.",
   );
   assert.equal(
     maybePhrase({
       ...lemon,
-      name: "Vinho",
+      name: "Wine",
       kind: "to_kitchen",
-      into: ["Molho"],
+      into: ["Sauce"],
     }),
-    "Molho é comida e leva Vinho, que é bebida. Se foi feito neste período, lance o que foi para a cozinha.",
+    "Sauce is food and uses Wine, which is beverage. If some was made in this period, add what went to the kitchen.",
   );
   assert.equal(
-    amountQuestion("to_bar", "Limão"),
-    "Quanto de limão foi para o bar?",
+    amountQuestion("to_bar", "Lime"),
+    "How much lime went to the bar?",
   );
   assert.equal(
-    amountQuestion("staff_meal", "Ovo"),
-    "Quanto de ovo saiu do estoque?",
+    amountQuestion("staff_meal", "Egg"),
+    "How much egg left the stock?",
   );
   assert.equal(
     costQuestion("to_kitchen", null),
-    "Quanto custou o que foi para a cozinha?",
+    "How much did the beverage that went to the kitchen cost?",
   );
-  assert.equal(costQuestion("courtesy", "beverage"), "Quanto custou a bebida?");
+  assert.equal(
+    costQuestion("courtesy", "beverage"),
+    "How much did the beverage cost?",
+  );
 });
 
 test("an entry, in the list and after it is saved", () => {
-  assert.equal(outflowLine(entry()), "Comida");
-  assert.equal(outflowLine(entry({ from: "beverage" })), "Bebida");
-  assert.equal(outflowLine(entry({ kind: "to_bar" })), "Só o valor");
+  assert.equal(outflowLine(entry()), "Food");
+  assert.equal(outflowLine(entry({ from: "beverage" })), "Beverage");
+  assert.equal(outflowLine(entry({ kind: "to_bar" })), "Value only");
   assert.equal(
     outflowLine(
-      entry({ item: { name: "Ovo", unit: "un", quantity: "12.000000" } }),
+      entry({ item: { name: "Egg", unit: "un", quantity: "12.000000" } }),
     ),
-    "12 units de ovo",
+    "12 units of egg",
   );
   const base = { id: "1", date: TODAY };
   assert.equal(
@@ -268,17 +271,17 @@ test("an entry, in the list and after it is saved", () => {
         null,
       ),
     ),
-    "Lançado: comida da equipe, R$ 180.00.",
+    "Added: staff meals, R$ 180.00.",
   );
   assert.equal(
     enteredMessage(
       { ...base, kind: "to_bar", itemId: "1", unit: "g", quantity: "1500" },
-      "Limão",
+      "Lime",
     ),
-    "Lançado: da cozinha para o bar, 1.5 kg de limão.",
+    "Added: kitchen to bar, 1.5 kg of lime.",
   );
-  assert.equal(takenOutMessage(false), "Lançamento tirado.");
-  assert.match(takenOutMessage(true), /já lançou tudo/);
+  assert.equal(takenOutMessage(false), "Entry removed.");
+  assert.match(takenOutMessage(true), /That is all/);
 });
 
 test("what is missing in an item says the day and the tap", () => {
@@ -287,24 +290,24 @@ test("what is missing in an item says the day and the tap", () => {
     gapPhrase({ itemId: "1", isMissing, gap }, period, TODAY);
   assert.equal(
     say({ kind: "no_line", side: "opening" }),
-    "Não estava na contagem de 13 Dec. Toque para dizer se tinha.",
+    "Not in the count of 13 Dec. Tap to say if there was any.",
   );
   assert.equal(
     say({ kind: "no_line", side: "closing" }),
-    "Não estava na contagem de 20 Dec. Toque para dizer se ficou.",
+    "Not in the count of 20 Dec. Tap to say if any was left.",
   );
   assert.equal(
     say({ kind: "count", side: "opening", isSize: false }),
-    "Não foi contado em 13 Dec. Toque para contar.",
+    "Not counted on 13 Dec. Tap to count.",
   );
   assert.match(
     say({ kind: "count", side: "closing", isSize: true }),
-    /tamanho da embalagem contada em 20 Dec/,
+    /the size of the package counted on 20 Dec/,
   );
   const why = {
     reason: "no_purchase",
     ofCount: false,
-    item: { id: "1", name: "Pão", kind: "purchased" },
+    item: { id: "1", name: "Bread", kind: "purchased" },
     size: null,
     path: "/",
   };
@@ -316,6 +319,6 @@ test("what is not an ingredient is said only when there is some", () => {
   assert.equal(notItemsPhrase("0"), null);
   assert.equal(
     plain(notItemsPhrase("80.00")),
-    "R$ 80.00 em compras que não são insumos ficaram de fora.",
+    "R$ 80.00 of purchases that are not ingredients was left out.",
   );
 });

@@ -4,11 +4,11 @@ import { OUTFLOWS } from "../text.ts";
 
 export function OutflowsRow({ companyId }: { companyId: string }) {
   return (
-    <Rows label="Sem ser vendido">
+    <Rows label="Not sold">
       <Row href={`/empresa/${companyId}/custo/lancamentos`}>
         <RowTitle
           title={OUTFLOWS}
-          line="O que saiu do estoque e não foi vendido."
+          line="What left the stock and was not sold."
         />
       </Row>
     </Rows>

@@ -24,7 +24,7 @@ export function OutflowList({
   const { takeOut } = useEntries(companyId);
   return (
     <ul
-      aria-label="Lançamentos"
+      aria-label="Entries"
       className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
     >
       {outflows.map((one) => (
@@ -41,12 +41,12 @@ export function OutflowList({
             </span>
             {one.isTooMuch && (
               <span className="text-caption text-simulated">
-                É mais do que saiu do estoque. Confira.
+                It is more than what was used from stock. Check it.
               </span>
             )}
             {isClosed && one.value === null && (
               <span className="text-caption text-simulated">
-                Falta o custo deste insumo.
+                Missing: the cost of this ingredient.
               </span>
             )}
           </div>
@@ -60,10 +60,10 @@ export function OutflowList({
               )}
             <Button
               variant="dangerLink"
-              loadingLabel="Tirando…"
+              loadingLabel="Removing…"
               onClick={() => takeOut(one.id)}
             >
-              Tirar
+              Remove
             </Button>
           </div>
         </li>

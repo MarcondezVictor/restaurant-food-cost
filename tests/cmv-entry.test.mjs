@@ -19,7 +19,7 @@ const ID = "aaaaaaaa-0000-4000-8000-000000000001";
 const ITEM = "aaaaaaaa-0000-4000-8000-000000000002";
 const lemon = {
   id: ITEM,
-  name: "Limão",
+  name: "Lime",
   unit: "g",
   isMade: false,
   group: "food",
@@ -80,8 +80,8 @@ test("a transfer leaves the group the ingredient has", () => {
 test("the numbers, with what to do when they are wrong", () => {
   assert.deepEqual(checkCost("180"), { ok: true, value: "180.00" });
   assert.deepEqual(checkCost("1,038.50"), { ok: true, value: "1038.50" });
-  assert.equal(checkCost(" ").message, "Escreva quanto custou.");
-  assert.equal(checkCost("0").message, "O valor precisa ser maior que zero.");
+  assert.equal(checkCost(" ").message, "Type how much it cost.");
+  assert.equal(checkCost("0").message, "The value must be more than zero.");
   assert.equal(checkCost("abc").ok, false);
   assert.equal(checkCost("1.234").ok, false);
   // A decimal comma is refused, never read as another number.
@@ -92,7 +92,7 @@ test("the numbers, with what to do when they are wrong", () => {
     value: "1500.000000",
   });
   assert.deepEqual(checkAmount("12", "un"), { ok: true, value: "12.000000" });
-  assert.equal(checkAmount("", "kg").message, "Escreva quanto saiu.");
+  assert.equal(checkAmount("", "kg").message, "Type how much left the stock.");
   assert.equal(checkAmount("0", "kg").ok, false);
   assert.equal(checkAmount("1001", "kg").ok, false);
 });
@@ -100,9 +100,9 @@ test("the numbers, with what to do when they are wrong", () => {
 test("the day: today, or any day before", () => {
   assert.ok(checkDay(TODAY, TODAY).ok);
   assert.ok(checkDay("2026-12-01", TODAY).ok);
-  assert.match(checkDay("2026-12-22", TODAY).message, /ainda não chegou/);
+  assert.match(checkDay("2026-12-22", TODAY).message, /has not come yet/);
   for (const bad of ["", "21/12/2026", "2026-02-31", "1999-12-31", null, 5])
-    assert.equal(checkDay(bad, TODAY).message, "Escolha um dia.", String(bad));
+    assert.equal(checkDay(bad, TODAY).message, "Choose a day.", String(bad));
 });
 
 const value = {

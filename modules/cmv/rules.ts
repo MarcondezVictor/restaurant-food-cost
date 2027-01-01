@@ -28,19 +28,21 @@ function readSales(text: string, empty: string): Checked<string> {
   const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   if (!value)
-    return fail("Escreva só o valor, com ponto nos centavos, como 110,000.00.");
+    return fail(
+      "Type only the value, with a dot before the cents, like 110,000.00.",
+    );
   if ((decimal!.split(".")[1]?.replace(/0+$/, "").length ?? 0) > 2)
-    return fail("O valor tem no máximo 2 casas depois do ponto.");
+    return fail("The value has at most 2 digits after the dot.");
   if (compare(value, MAX_SALES) > 0)
-    return fail("Esse valor é grande demais. Confira os números.");
+    return fail("This value is too large. Check the numbers.");
   return ok(toDecimal(value, 2));
 }
 
 // The total of the period: above zero.
 export function checkSales(text: string): Checked<string> {
-  const sales = readSales(text, "Escreva quanto a casa vendeu.");
+  const sales = readSales(text, "Type how much the house sold.");
   return sales.ok && compare(toFraction(sales.value)!, ZERO) === 0
-    ? fail("As vendas precisam ser maiores que zero.")
+    ? fail("The sales must be more than zero.")
     : sales;
 }
 
@@ -48,10 +50,10 @@ export function checkSales(text: string): Checked<string> {
 export function checkFood(text: string, total: string): Checked<string> {
   const food = readSales(
     text,
-    "Escreva quanto foi de comida. Se não teve, escreva 0.",
+    "Type how much was food. If there was none, type 0.",
   );
   return food.ok && compare(toFraction(food.value)!, toFraction(total)!) > 0
-    ? fail("A comida deu mais que o total. Confira os dois.")
+    ? fail("The food is more than the total. Check both.")
     : food;
 }
 
@@ -68,8 +70,7 @@ export function isDay(day: unknown): day is string {
   );
 }
 
-const UNREADABLE =
-  "Não deu para ler as vendas. Atualize a tela e tente de novo.";
+const UNREADABLE = "Could not read the sales. Refresh the page and try again.";
 
 // What the server reads: { total, food, opening, closing }. The numbers as
 // typed or as decimals, food null when only the total was typed, and the two

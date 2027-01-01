@@ -59,7 +59,7 @@ const CARD =
   "flex flex-col gap-3 rounded-card border border-simulated bg-surface p-4";
 const ENTRIES_STEP = "lancamentos";
 const NO_LINE_STEP = /^(tinha|ficou)-([0-9a-f-]{36})$/;
-// Before "Ver todos".
+// Before "See all".
 const FIRST = 8;
 
 type Props = {
@@ -77,7 +77,7 @@ const close = () =>
 export function CostScreen(props: Props) {
   const { companyId, countId, today, cost } = props;
   const wanted = useSearchParams().get("passo") ?? "";
-  const back: Back = { label: "Voltar", onClick: close };
+  const back: Back = { label: "Back", onClick: close };
   const [, step, itemId] = NO_LINE_STEP.exec(wanted) ?? [];
   const asked = cost.items.find((one) => one.itemId === itemId);
   if (asked)
@@ -92,13 +92,13 @@ export function CostScreen(props: Props) {
   if (wanted === ENTRIES_STEP)
     return (
       <Frame
-        title="O que foi lançado"
+        title="What was added"
         back={back}
         screen="lancamentos"
         question={false}
       >
         {cost.outflows.length === 0 ? (
-          <p className="text-muted">Nada foi lançado neste período.</p>
+          <p className="text-muted">Nothing was added in this period.</p>
         ) : (
           <OutflowList
             companyId={companyId}
@@ -111,7 +111,7 @@ export function CostScreen(props: Props) {
           variant="secondary"
           href={`/empresa/${companyId}/custo/lancar?de=${countId}`}
         >
-          Lançar
+          Add
         </ButtonLink>
       </Frame>
     );
@@ -144,13 +144,13 @@ function Result({ companyId, countId, today, cost }: Props) {
   );
   const missing = items.filter((other) => other.isMissing);
   const uncertain = items.filter((other) => !other.isMissing);
-  const card = { label: "Virou venda" };
+  const card = { label: "Cost of sales" };
   const notItems = notItemsPhrase(cost.notItems);
 
   return (
     <Frame
-      title="Custo da comida"
-      back={{ label: "Contagem", href: `${base}/estoque/${countId}` }}
+      title="Food cost"
+      back={{ label: "Count", href: `${base}/estoque/${countId}` }}
       screen="custo"
       question={false}
     >
@@ -163,13 +163,13 @@ function Result({ companyId, countId, today, cost }: Props) {
         />
       </Suspense>
       <p>
-        De {from} a {to} ·{" "}
+        From {from} to {to} ·{" "}
         {daysCount(daysBetween(period.opening, period.closing))}
       </p>
       {hasViews && (
         <div className="flex">
           <Segmented
-            label="De quê"
+            label="Of what"
             name="view"
             options={views.map((value) => ({
               value,
@@ -205,13 +205,13 @@ function Result({ companyId, countId, today, cost }: Props) {
         />
       )}
       <PercentCard {...{ cost, view, one }} />
-      <Rows label="Vendas do período">
+      <Rows label="Sales of the period">
         <Row href={`${base}/custo/${countId}/vendas`}>
-          <RowTitle title="Vendas do período" line={salesLine(cost.sales)} />
+          <RowTitle title="Sales of the period" line={salesLine(cost.sales)} />
         </Row>
       </Rows>
       <Gaps
-        title="Falta para fechar a conta"
+        title="Missing for the numbers to add up"
         items={missing}
         {...{ base, countId, cost, today }}
       />
@@ -227,19 +227,19 @@ function Result({ companyId, countId, today, cost }: Props) {
               variant="secondary"
               href={`${base}/custo/lancar?de=${countId}&tipo=${other.kind}&como=item&insumo=${other.itemId}`}
             >
-              Lançar {lowerFirst(other.name)}
+              Add {lowerFirst(other.name)}
             </ButtonLink>
           </section>
         ))}
       <PeriodQuestion {...{ companyId, countId, cost }} />
       {outflows.length > 0 && (
-        <Rows label="Lançamentos">
+        <Rows label="Entries">
           <Row onClick={() => open(ENTRIES_STEP)}>
             <RowTitle
               title={
                 isTooMuch(cost, view)
-                  ? "Confira os lançamentos"
-                  : "Ver o que foi lançado"
+                  ? "Check the entries"
+                  : "See what was added"
               }
               line={outflowsCount(cost.outflows.length)}
             />
@@ -247,7 +247,7 @@ function Result({ companyId, countId, today, cost }: Props) {
         </Rows>
       )}
       <Gaps
-        title="O que não é certo"
+        title="What is not certain"
         items={uncertain}
         {...{ base, countId, cost, today }}
       />
@@ -277,7 +277,11 @@ function PercentCard({
         label={CMV}
         status="missing"
         value={null}
-        meaning={percentGapPhrase(gap ?? "no_sold", view)}
+        meaning={percentGapPhrase(
+          gap ?? "no_sold",
+          view,
+          !!cost.groups.food && !!cost.groups.beverage,
+        )}
       />
     );
   const card = {
@@ -321,19 +325,19 @@ function PeriodQuestion({
       <section className="flex flex-col rounded-card border border-border bg-surface px-4 py-3">
         <p>
           {hasEntries
-            ? "Já lançou tudo deste período."
-            : "Não teve comida da equipe, cortesia nem troca neste período."}
+            ? "Everything for this period is added."
+            : "There were no staff meals, comps or transfers in this period."}
         </p>
         <div className="flex flex-wrap gap-x-4">
           <ButtonLink variant="link" href={enter}>
-            {hasEntries ? "Lançar outra" : "Lançar"}
+            {hasEntries ? "Add another" : "Add"}
           </ButtonLink>
           <Button
             variant="link"
-            loadingLabel="Voltando…"
+            loadingLabel="Going back…"
             onClick={() => askAgain(countId)}
           >
-            Mudar a resposta
+            Change the answer
           </Button>
         </div>
       </section>
@@ -343,14 +347,14 @@ function PeriodQuestion({
     <section className={CARD}>
       <p>
         {hasEntries ? (
-          <strong>Lançou tudo deste período?</strong>
+          <strong>Is everything for this period added?</strong>
         ) : (
           <>
             <strong>
-              Nenhuma comida da equipe, cortesia ou troca entre cozinha e bar
-              foi lançada.
+              No staff meals, comps or transfers between kitchen and bar were
+              added.
             </strong>{" "}
-            Se teve, o custo está mais alto do que foi de verdade.
+            If there were any, the cost is higher than it really was.
           </>
         )}
       </p>
@@ -360,10 +364,10 @@ function PeriodQuestion({
         </p>
       ))}
       <ButtonLink variant="secondary" href={enter}>
-        {hasEntries ? "Lançar outra" : "Lançar"}
+        {hasEntries ? "Add another" : "Add"}
       </ButtonLink>
       <Button variant="secondary" onClick={() => confirm(countId)}>
-        {hasEntries ? "É só isso" : "Não teve nada"}
+        {hasEntries ? "That is all" : "There was nothing"}
       </Button>
     </section>
   );
@@ -428,7 +432,7 @@ function Gaps({
       {shown.length < items.length && (
         <div>
           <Button variant="link" onClick={() => setOpen(true)}>
-            Ver todos ({items.length})
+            See all ({items.length})
           </Button>
         </div>
       )}
@@ -453,7 +457,7 @@ const countPath = ({
   `${base}/estoque/${side === "opening" ? cost.period.openingId : countId}?passo=item-${itemId}&de=custo-${countId}`;
 
 // ---------------------------------------------------------------------------
-// "Tinha alho nesse dia?"
+// "Was there any garlic on that day?"
 // ---------------------------------------------------------------------------
 
 function NoLine({
@@ -498,19 +502,19 @@ function NoLine({
 
   return (
     <Frame
-      title={`${text.ask} ${lowerFirst(item.name)} em ${day}?`}
+      title={text.ask(lowerFirst(item.name), day)}
       back={back}
       screen={`${text.step} ${item.itemId}`}
     >
       <p>
-        {item.name} não estava na contagem do fim de {day}: {text.why}.
+        {item.name} was not in the count of {day}: {text.why}.
       </p>
       <OptionButtons
         options={[
           { label: text.no, picked: false, pick: () => void none() },
           {
             label: text.yes,
-            line: "Você conta quanto na próxima tela.",
+            line: "You count how much on the next screen.",
             picked: false,
             pick: () =>
               router.push(
@@ -521,7 +525,7 @@ function NoLine({
       />
       {busy && (
         <p role="status" className="text-muted">
-          Salvando…
+          Saving…
         </p>
       )}
     </Frame>

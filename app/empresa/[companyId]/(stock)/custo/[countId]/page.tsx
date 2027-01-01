@@ -22,18 +22,18 @@ export default async function FoodCostPage({
   const stock = `/empresa/${companyId}/estoque`;
   if (!cost)
     return (
-      <Screen title="Custo da comida" back={{ label: "Estoque", href: stock }}>
+      <Screen title="Food cost" back={{ label: "Stock", href: stock }}>
         <p>
           {!count
-            ? "Esse link não é de uma contagem da sua lista."
+            ? "This link is not for a count in your list."
             : count.cancelled
-              ? "Esta contagem está cancelada, então não fecha nenhum período."
+              ? "This count is cancelled, so it closes no period."
               : !count.finished
-                ? "Esta contagem ainda está aberta. O custo da comida aparece quando ela terminar."
-                : "Esta é a primeira contagem. O custo da comida aparece a partir da próxima, quando der para comparar as duas."}
+                ? "This count is still open. The food cost shows when it is finished."
+                : "This is the first count. The food cost shows from the next one, when the two can be compared."}
         </p>
         {count && (
-          <TextLink href={`${stock}/${count.id}`}>Ver a contagem</TextLink>
+          <TextLink href={`${stock}/${count.id}`}>See the count</TextLink>
         )}
       </Screen>
     );
