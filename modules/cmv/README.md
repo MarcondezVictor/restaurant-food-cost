@@ -1,6 +1,6 @@
 # Food cost
 
-Owner: repository owner. Route: `/empresa/[companyId]/custo`. Registry id: `cmv.period`. No tab of its own: it opens from Estoque and from a closed count.
+Owner: repository owner. Route: `/empresa/[companyId]/custo`. Registry id: `cmv.period`. No tab of its own: it opens from Stock and from a closed count.
 
 ## 1. Goal
 
