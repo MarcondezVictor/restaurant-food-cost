@@ -2,11 +2,11 @@ export const MEMBER_ROLES = ["owner", "admin", "manager", "chef"] as const;
 
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
-// What the user reads. Kitchen language, lower case to fit "você é dono".
+// What the user reads. Lower case, to fit "you are an owner".
 export const ROLE_LABELS: Record<MemberRole, string> = {
-  owner: "dono",
-  admin: "administrador",
-  manager: "gerente",
+  owner: "owner",
+  admin: "admin",
+  manager: "manager",
   chef: "chef",
 };
 

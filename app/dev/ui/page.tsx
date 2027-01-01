@@ -17,7 +17,7 @@ function guard() {
 export function generateMetadata(): Metadata {
   guard();
   return {
-    title: "Peças da tela",
+    title: "Screen parts",
     robots: { index: false, follow: false },
   };
 }

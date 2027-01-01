@@ -14,11 +14,11 @@ function wait(ms: number) {
 }
 
 // Changes the root font size, so every size in rem follows (the future
-// "texto grande" setting). Resets when leaving the page.
+// "large text" setting). Resets when leaving the page.
 const ROOT_SIZES = [
   { value: "100%", label: "Normal" },
-  { value: "125%", label: "Grande" },
-  { value: "150%", label: "Maior" },
+  { value: "125%", label: "Large" },
+  { value: "150%", label: "Larger" },
 ];
 
 // `initial` comes from ?texto=125 or ?texto=150, to open the page already
@@ -39,12 +39,8 @@ export function RootFontSize({ initial }: { initial?: string }) {
 
   return (
     <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-      <p className="text-body font-semibold">Tamanho do texto</p>
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Tamanho do texto"
-      >
+      <p className="text-body font-semibold">Text size</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Text size">
         {ROOT_SIZES.map((option) => (
           <button
             key={option.value}
@@ -58,7 +54,7 @@ export function RootFontSize({ initial }: { initial?: string }) {
         ))}
       </div>
       <p className="text-caption text-muted">
-        Muda a fonte da raiz para {size}; todos os textos e alturas acompanham.
+        Sets the root font to {size}; every text and height follows.
       </p>
     </div>
   );
@@ -67,7 +63,7 @@ export function RootFontSize({ initial }: { initial?: string }) {
 function Counter({ requests }: { requests: number }) {
   return (
     <p className="text-caption text-muted" aria-live="polite">
-      Pedidos enviados: {requests}
+      Requests sent: {requests}
     </p>
   );
 }
@@ -78,19 +74,19 @@ export function ButtonStates() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-caption text-muted">principal</p>
-      <Button>Salvar contagem</Button>
-      <p className="text-caption text-muted">secundário</p>
-      <Button variant="secondary">Ver notas</Button>
-      <p className="text-caption text-muted">perigo</p>
-      <Button variant="danger">Cancelar convite</Button>
-      <p className="text-caption text-muted">desabilitado</p>
-      <Button disabled>Salvar contagem</Button>
-      <p className="text-caption text-muted">carregando</p>
-      <Button loading>Salvar contagem</Button>
+      <p className="text-caption text-muted">primary</p>
+      <Button>Save count</Button>
+      <p className="text-caption text-muted">secondary</p>
+      <Button variant="secondary">See invoices</Button>
+      <p className="text-caption text-muted">danger</p>
+      <Button variant="danger">Cancel invite</Button>
+      <p className="text-caption text-muted">disabled</p>
+      <Button disabled>Save count</Button>
+      <p className="text-caption text-muted">loading</p>
+      <Button loading>Save count</Button>
 
       <p className="text-caption text-muted">
-        toque duas vezes rápido: um pedido por toque (espera 2 s)
+        tap twice fast: one request per tap (waits 2 s)
       </p>
       <Button
         variant="secondary"
@@ -99,12 +95,12 @@ export function ButtonStates() {
           await wait(2000);
         }}
       >
-        Toque duas vezes
+        Tap twice
       </Button>
       <Counter requests={clicks} />
 
       <p className="text-caption text-muted">
-        o mesmo, enviando um formulário (espera 2 s)
+        the same, sending a form (waits 2 s)
       </p>
       <form
         action={async () => {
@@ -113,8 +109,8 @@ export function ButtonStates() {
         }}
         className="flex flex-col gap-2"
       >
-        <Button type="submit" variant="secondary" loadingLabel="Enviando…">
-          Enviar formulário
+        <Button type="submit" variant="secondary" loadingLabel="Sending…">
+          Send form
         </Button>
       </form>
       <Counter requests={submits} />
@@ -128,25 +124,25 @@ export function ToastDemo() {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body">Ovos contados: {count}</p>
+      <p className="text-body">Eggs counted: {count}</p>
       <Button
         variant="secondary"
         onClick={() => {
           const before = count;
           setCount(0);
           toast({
-            message: "Contagem dos ovos zerada.",
+            message: "Eggs set to zero.",
             undo: () => setCount(before),
           });
         }}
       >
-        Zerar ovos (com desfazer)
+        Set eggs to zero (with undo)
       </Button>
       <Button
         variant="secondary"
-        onClick={() => toast({ message: "Convite enviado para a cozinha." })}
+        onClick={() => toast({ message: "Invite sent to the kitchen." })}
       >
-        Aviso de sucesso (some em 8 s)
+        Success message (goes away in 8 s)
       </Button>
       <Button
         variant="secondary"
@@ -154,14 +150,14 @@ export function ToastDemo() {
           toast({
             tone: "danger",
             message:
-              "A internet caiu. Confira o sinal e toque em salvar de novo.",
+              "The internet dropped. Check the signal and tap save again.",
           })
         }
       >
-        Aviso de erro (fica até fechar)
+        Error message (stays until closed)
       </Button>
       <p className="text-caption text-muted">
-        Toque em dois seguidos: só o último aparece.
+        Tap two in a row: only the last one shows.
       </p>
     </div>
   );
@@ -174,13 +170,13 @@ export function NumberDemo() {
   return (
     <div className="flex flex-col gap-4">
       <Field
-        label="Quantidade"
+        label="Quantity"
         name="amount"
         inputMode="decimal"
         defaultValue="5"
         beside={
           <Segmented
-            label="Medida"
+            label="Unit"
             name="amount-unit"
             options={[
               { value: "kg", label: "kg" },
@@ -191,7 +187,7 @@ export function NumberDemo() {
           />
         }
       />
-      <Checkbox label="É um chute" checked={guess} onChange={setGuess} />
+      <Checkbox label="It is a guess" checked={guess} onChange={setGuess} />
     </div>
   );
 }
@@ -203,21 +199,21 @@ export function DialogDemo() {
   return (
     <>
       <Button variant="danger" onClick={() => setOpen(true)}>
-        Cancelar convite
+        Cancel invite
       </Button>
       <Dialog
         open={open}
-        title="Cancelar este convite?"
-        message="O link deixa de funcionar. Dá para convidar de novo depois."
-        confirmLabel="Cancelar convite"
-        cancelLabel="Voltar"
+        title="Cancel this invite?"
+        message="The link stops working. You can invite again later."
+        confirmLabel="Cancel invite"
+        cancelLabel="Back"
         onCancel={() => setOpen(false)}
         onConfirm={async () => {
           await wait(800);
           setOpen(false);
           toast({
-            message: "Convite cancelado.",
-            undo: () => toast({ message: "Convite de volta." }),
+            message: "Invite cancelled.",
+            undo: () => toast({ message: "Invite is back." }),
           });
         }}
       />

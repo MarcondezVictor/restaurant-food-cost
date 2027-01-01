@@ -16,8 +16,8 @@ insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('7e570000-0000-0000-0044-000000000006', 'pgtap-nobody@restaurante-x.test', now(), 'authenticated', 'authenticated');
 
 insert into public.companies (id, name) values
-  ('7e570000-0000-0000-00aa-000000000001', 'Restaurante X'),
-  ('7e570000-0000-0000-00bb-000000000001', 'Restaurante Y');
+  ('7e570000-0000-0000-00aa-000000000001', 'Restaurant X'),
+  ('7e570000-0000-0000-00bb-000000000001', 'Restaurant Y');
 
 insert into public.memberships (company_id, user_id, role) values
   ('7e570000-0000-0000-00aa-000000000001', '7e570000-0000-0000-0011-000000000001', 'owner'),
@@ -48,7 +48,7 @@ select is(access.accept_invites(), 0, 'accepting again accepts nothing');
 select results_eq(
   $$select c.name, m.role::text from public.memberships m join public.companies c on c.id = m.company_id
     where m.user_id = '7e570000-0000-0000-0044-000000000001' order by c.name$$,
-  $$values ('Restaurante X', 'chef'), ('Restaurante Y', 'admin')$$,
+  $$values ('Restaurant X', 'chef'), ('Restaurant Y', 'admin')$$,
   'cook is chef in A and admin in B, with the invited roles'
 );
 reset role;

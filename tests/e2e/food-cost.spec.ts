@@ -4,7 +4,7 @@
 // is entered during the week, the role that has no screen, and the home that
 // shows it (#107), on the computer and on the phone, and the sales of the
 // period with the CMV (#113). Self-contained:
-// its own company (Restaurante K) and e2e-k- accounts. Selectors by role, label
+// its own company (Restaurant K) and e2e-k- accounts. Selectors by role, label
 // and visible text; no fixed waits.
 import {
   expect,
@@ -35,8 +35,7 @@ const OPENING = row("5001");
 const CLOSING = row("5002");
 const COST = `${HOME}/custo/${CLOSING}`;
 const ENTRIES = `${HOME}/custo/lancamentos`;
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 
 let page: Page;
 let chef: { context: BrowserContext; page: Page };
@@ -132,22 +131,22 @@ test("K-00. The home on the computer (#107): the money of the last period, what 
   // The same session, only wider: the Auth of the suite is at its limit.
   await page.setViewportSize(COMPUTER);
   await page.goto(HOME);
-  await asks("Início");
-  const cost = region("Custo da comida");
-  const toDo = region("Fazer agora");
+  await asks("Home");
+  const cost = region("Food cost");
+  const toDo = region("To do now");
   await expect(cost).toContainText(`De ${from} a ${to} · 7 dias`);
   // Two ingredients have no value: no number is drawn, and the sentence says
   // what the rest adds up to. No percentage and no week before (R25).
-  await expect(cost.getByText("Sem valor ainda")).toBeVisible();
+  await expect(cost.getByText("No value yet")).toBeVisible();
   await expect(cost).toContainText(
     "Falta o valor de 2 insumos. Sem eles, o que saiu do estoque soma R$ 245,00.",
   );
   await expect(cost).not.toContainText("%");
   // By group, each with its status.
   await expect(rowOf("Por grupo", "Comida")).toContainText("Sem valor");
-  await expect(rowOf("Por grupo", "Comida")).toContainText("Falta");
+  await expect(rowOf("Por grupo", "Comida")).toContainText("Missing");
   await expect(rowOf("Por grupo", "Bebida")).toContainText("R$ 125,00");
-  await expect(rowOf("Por grupo", "Bebida")).toContainText("Estimado");
+  await expect(rowOf("Por grupo", "Bebida")).toContainText("Estimated");
   // Queijo has no group, and none of it left the stock: no line for it.
   await expect(rowOf("Por grupo", "Sem grupo")).toHaveCount(0);
 
@@ -236,7 +235,7 @@ test("K-01. What is missing: one tap from the count, and one tap or a count for 
   await has(
     "Falta o valor de 1 insumo. Sem ele, o que saiu do estoque soma R$ 265,00.",
   );
-  await button("Desfazer").click();
+  await button("Undo").click();
   await expect(list("Falta para fechar a conta")).toHaveCount(2);
   await button(/^Alho/).click();
   actions.push(await capture(page, () => button("Não tinha").click()));
@@ -260,7 +259,7 @@ test("K-01. What is missing: one tap from the count, and one tap or a count for 
   await sum(`Ficou em ${to}`, "− R$ 189,00");
   await sum("Saiu do estoque", "= R$ 269,00");
   await sold("R$ 269,00");
-  await has("Estimado: falta dizer se tudo foi lançado. Responda abaixo.");
+  await has("Estimated: falta dizer se tudo foi lançado. Responda abaixo.");
 });
 
 test("K-02. The lemon that became juice: asked by the app, and entered with 2 taps and 1 field", async () => {
@@ -271,7 +270,7 @@ test("K-02. The lemon that became juice: asked by the app, and entered with 2 ta
   await view("Comida");
   await sold("R$ 144,00");
   await has(
-    "Estimado: falta lançar uma troca entre a cozinha e o bar. Veja abaixo.",
+    "Estimated: falta lançar uma troca entre a cozinha e o bar. Veja abaixo.",
   );
   await view("Bebida");
   await sold("R$ 125,00");
@@ -369,7 +368,7 @@ test("K-04. Taking out, more than what left, and the answer of the period with i
   );
   await expectMessage(page, "Lançamento tirado.");
   await expect(list("Lançamentos")).toHaveCount(2);
-  actions.push(await capture(page, () => button("Desfazer").click()));
+  actions.push(await capture(page, () => button("Undo").click()));
   await expectMessage(page, "O lançamento voltou.");
   await expect(list("Lançamentos")).toHaveCount(3);
 
@@ -381,7 +380,7 @@ test("K-04. Taking out, more than what left, and the answer of the period with i
   await field("Quantidade").fill("30");
   await button("Lançar").click();
   await has(
-    "Estimado: saiu mais sem venda do que o estoque perdeu. Confira os lançamentos.",
+    "Estimated: saiu mais sem venda do que o estoque perdeu. Confira os lançamentos.",
   );
   await button(/^Confira os lançamentos/).click();
   await expect(lineOf("Lançamentos", "30 unidades de cerveja")).toContainText(
@@ -397,9 +396,9 @@ test("K-04. Taking out, more than what left, and the answer of the period with i
   actions.push(await capture(page, () => button("É só isso").click()));
   await expectMessage(page, "Período respondido.");
   await has("Já lançou tudo deste período.");
-  await expect(page.getByText(/^Estimado:/)).toHaveCount(0);
+  await expect(page.getByText(/^Estimated:/)).toHaveCount(0);
   await sold("R$ 219,00");
-  await button("Desfazer").click();
+  await button("Undo").click();
   await expectMessage(page, "A pergunta voltou.");
   await button("É só isso").click();
   await has("Já lançou tudo deste período.");
@@ -413,7 +412,7 @@ test("K-04. Taking out, more than what left, and the answer of the period with i
     page,
     "Lançamento tirado. Esse período continua como “já lançou tudo”.",
   );
-  await button("Desfazer").click();
+  await button("Undo").click();
   await expect(list("Lançamentos")).toHaveCount(3);
   await button("Voltar").click();
   actions.push(await capture(page, () => button("Mudar a resposta").click()));
@@ -461,7 +460,7 @@ test("K-05. During the week, from Estoque: today is filled in, another day, and 
   // No count closed the week, so it has no money yet, and nothing says it is
   // wrong.
   await expect(list("Lançamentos")).toContainText("2 unidades de cerveja");
-  await expect(list("Lançamentos")).not.toContainText("Falta");
+  await expect(list("Lançamentos")).not.toContainText(/Falta|Missing/);
 
   // The answer got lost and the phone sends it again: it counts once.
   const before = stored();
@@ -516,10 +515,10 @@ test("K-06. A count with no period, and the chef, who has no screen and writes n
 
 test("K-07. The home after the answers: every ingredient has a value, and the question of the period is one tap from it", async () => {
   await page.goto(HOME);
-  const cost = region("Custo da comida");
+  const cost = region("Food cost");
   await sold("R$ 219,00");
   await expect(cost).toContainText(
-    "Estimado: falta dizer se tudo foi lançado.",
+    "Estimated: falta dizer se tudo foi lançado.",
   );
   await expect(cost).not.toContainText("abaixo");
   await expect(rowOf("Por grupo", "Comida")).toContainText("R$ 99,00");
@@ -528,7 +527,7 @@ test("K-07. The home after the answers: every ingredient has a value, and the qu
   await expect(rowsOf("Insumos que mais pesaram").nth(3)).toContainText("Alho");
   await expect(page.getByText(/sem valor fic/)).toHaveCount(0);
   // The lemon was entered: only the question is left.
-  const toDo = region("Fazer agora");
+  const toDo = region("To do now");
   await expect(
     toDo.getByRole("link", { name: /^Lançar uma troca/ }),
   ).toHaveCount(0);
@@ -541,7 +540,7 @@ test("K-07. The home after the answers: every ingredient has a value, and the qu
   expect(taps).toBe(2);
   await page.goto(HOME);
   await sold("R$ 219,00");
-  await expect(page.getByText(/^Estimado:/)).toHaveCount(0);
+  await expect(page.getByText(/^Estimated:/)).toHaveCount(0);
   await expect(toDo.getByRole("link", { name: /^Lançou tudo de/ })).toHaveCount(
     0,
   );
@@ -559,8 +558,8 @@ test("K-08. The sales of the period: typed from the home, split, undone, only th
   const days = salesDays({ openingId: OPENING, opening, closing }, today);
   await page.setViewportSize(COMPUTER);
   await page.goto(HOME);
-  const cost = region("Custo da comida");
-  const toDo = region("Fazer agora");
+  const cost = region("Food cost");
+  const toDo = region("To do now");
   const typeSales = toDo.getByRole("link", {
     name: new RegExp(`^Digitar as vendas de ${days}`),
   });
@@ -607,7 +606,7 @@ test("K-08. The sales of the period: typed from the home, split, undone, only th
   );
 
   // Undone: nothing typed again.
-  await button("Desfazer").click();
+  await button("Undo").click();
   await expectMessage(page, "Vendas desfeitas.");
   await has("Falta digitar as vendas.");
 

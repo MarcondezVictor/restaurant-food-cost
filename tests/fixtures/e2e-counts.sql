@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/counts.spec.ts after both people signed in once (that
 -- creates the accounts through the e-mail code).
 --
---   Restaurante C (e2e00000-...-0010): owner e2e-c-dono, and e2e-c-equipe, who
+--   Restaurant C (e2e00000-...-0010): owner e2e-c-dono, and e2e-c-equipe, who
 --   is admin here, and manager and chef later in the spec. Ten items, no place
 --   and no count.
 --
@@ -16,7 +16,7 @@ begin
     raise exception 'Sign in once as e2e-c-dono and e2e-c-equipe before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante C')
+  insert into public.companies (id, name) values (company, 'Restaurant C')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   select company, id,

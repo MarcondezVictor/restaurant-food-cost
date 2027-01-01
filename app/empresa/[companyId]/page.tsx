@@ -45,9 +45,7 @@ export default async function CompanyHome({
   const today = dayOf(new Date());
   const end = (
     <>
-      {memberships.length > 1 && (
-        <TextLink href="/">Trocar de empresa</TextLink>
-      )}
+      {memberships.length > 1 && <TextLink href="/">Switch company</TextLink>}
       {/* On the computer the side menu has it, when there is one. */}
       <SignOutButton
         phoneOnly={tabsFor(membership.role, companyId).length > 0}
@@ -57,9 +55,9 @@ export default async function CompanyHome({
 
   if (!hasModules)
     return (
-      <Screen title="Início">
+      <Screen title="Home">
         <p className="text-subtitle">{youAre(membership.role)}</p>
-        <p>Por enquanto o app é só do dono e do administrador.</p>
+        <p>For now the app is only for owners and admins.</p>
         {end}
       </Screen>
     );
@@ -67,17 +65,17 @@ export default async function CompanyHome({
   const props = cost && { companyId, home: cost, today };
   return (
     <Page
-      title="Início"
+      title="Home"
       meaning={
         props
-          ? "O custo da comida entre as duas últimas contagens fechadas, o que está esperando por você e os insumos que mais pesaram."
-          : "O que está esperando por você."
+          ? "Food cost between the last two closed stock counts, what is waiting for you, and the ingredients that weighed most."
+          : "What is waiting for you."
       }
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         {props && (
           <section
-            aria-label="Custo da comida"
+            aria-label="Food cost"
             className="flex min-w-0 flex-col gap-4"
           >
             <CostCard {...props} />
@@ -88,7 +86,7 @@ export default async function CompanyHome({
           className="flex min-w-0 flex-col gap-4"
         >
           <h2 id="to-do" className="text-subtitle font-semibold">
-            Fazer agora
+            To do now
           </h2>
           {props && <CostToDo {...props} />}
           {openCount && (

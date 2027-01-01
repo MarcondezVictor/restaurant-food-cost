@@ -1,7 +1,7 @@
 // House preparations (#90), end to end: a mixture and a portioned piece with
 // the taps counted, what is missing and where it is answered, the undo of the
 // piece, loops, two people on the same recipe, no internet, and the role that
-// may not write. Self-contained: its own company (Restaurante P) and e2e-r-
+// may not write. Self-contained: its own company (Restaurant P) and e2e-r-
 // accounts. Selectors by role, label and visible text; no fixed waits.
 import {
   expect,
@@ -43,8 +43,7 @@ const PEOPLE = {
 } as const;
 type Person = keyof typeof PEOPLE;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const UNDONE = "Desfeito. A receita de antes voltou.";
 
 const phones = {} as Record<Person, { context: BrowserContext; page: Page }>;
@@ -82,7 +81,7 @@ const asks = (page: Page, question: string) =>
 
 // A question has nothing to do with the toast of the answer before it.
 const undoButton = (page: Page) =>
-  page.getByRole("button", { name: "Desfazer", exact: true });
+  page.getByRole("button", { name: "Undo", exact: true });
 
 async function type(page: Page, label: string, text: string, unit?: string) {
   await page.getByLabel(label, { exact: true }).fill(text);
@@ -141,9 +140,9 @@ test("P-01. A mixture of three ingredients, from the home: the taps, the cost an
   numbers = 0;
   // 4 preparations with no recipe, and the onion.
   await expect(page.getByText("Completar 5 insumos")).toBeVisible();
-  await tap(tabBar(page).getByRole("link", { name: "Insumos" }));
+  await tap(tabBar(page).getByRole("link", { name: "Ingredients" }));
   await expect(
-    page.getByRole("link", { name: "Falta a receita, Molho branco" }),
+    page.getByRole("link", { name: "Missing a receita, Molho branco" }),
   ).toHaveAttribute("href", `${LIST}/${SAUCE}/receita`);
   await tap(page.getByRole("link", { name: /^Molho branco/ }));
   await has(page, "Sem custo ainda. Diga como é feito, e o app calcula.");
@@ -176,7 +175,7 @@ test("P-01. A mixture of three ingredients, from the home: the taps, the cost an
   expect(numbers).toBe(4);
 
   await has(page, "R$ 9,00 por quilo");
-  await has(page, "Informado");
+  await has(page, "Entered");
   await has(page, "A receita inteira custa R$ 64,80 e rende 7,2 kg.");
   const lines = page
     .getByRole("list", { name: "O que vai na receita" })
@@ -253,7 +252,7 @@ test("P-03. A portioned piece, from the home: 7 taps or less, 2 numbers, and the
   await page.goto(`/empresa/${P}`);
   taps = 0;
   numbers = 0;
-  await tap(tabBar(page).getByRole("link", { name: "Insumos" }));
+  await tap(tabBar(page).getByRole("link", { name: "Ingredients" }));
   await tap(page.getByRole("link", { name: /^Porção de carne/ }));
   await tap(page.getByRole("link", { name: "Montar a receita" }));
   await pick(page, /^Corto ou porciono uma peça/);
@@ -415,10 +414,10 @@ test("P-07. Closed halfway: what was answered is there, the cost is missing, and
   await page.goto(LIST);
   // Done before: no mark. Only the first gap of each one is in the list.
   await expect(
-    page.getByRole("link", { name: /^Falta .*, Molho branco$/ }),
+    page.getByRole("link", { name: /^Missing .*, Molho branco$/ }),
   ).toHaveCount(0);
   await page
-    .getByRole("link", { name: "Falta quanto rende, Molho de queijo" })
+    .getByRole("link", { name: "Missing quanto rende, Molho de queijo" })
     .click();
   await asks(page, "Quanto rende?");
   await open(page, CHEESE_SAUCE, "Molho de queijo");
@@ -670,7 +669,7 @@ test("P-14. The chef has no screen, and what the owner sent is refused from thei
       field("companyId", "e2e00000-0000-0000-0000-000000000001"),
     ],
   ]);
-  expect(other.text).toContain("Esse link não é de uma empresa sua");
+  expect(other.text).toContain("This link is not for a company of yours");
   expect([...lineRows(SAUCE), ...recipeRow(SAUCE)]).toEqual(before);
 });
 

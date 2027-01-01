@@ -2,7 +2,7 @@
 -- only. Run as postgres by tests/e2e/undo-invite.spec.ts after each person
 -- below signed in once (that creates their account through the e-mail code).
 --
---   Restaurante W (e2e00000-...-0004)
+--   Restaurant W (e2e00000-...-0004)
 --     e2e-w-dono     owner
 --     e2e-w-admin    admin
 --     e2e-w-gerente  manager
@@ -28,7 +28,7 @@ begin
   end if;
 
   insert into public.companies (id, name)
-  values ('e2e00000-0000-0000-0000-000000000004', 'Restaurante W')
+  values ('e2e00000-0000-0000-0000-000000000004', 'Restaurant W')
   on conflict (id) do nothing;
 
   insert into public.memberships (company_id, user_id, role)

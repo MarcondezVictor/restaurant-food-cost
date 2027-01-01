@@ -4,7 +4,7 @@ Date: 2026-11-28 · Status: accepted
 
 ## Context
 
-The demo and every local setup need Restaurante X with two accounts that can sign in (ADR 0004: synthetic data only). Supabase's built-in seed runs SQL during `db reset`, but an account made by inserting into `auth.users` with SQL is fragile: it depends on internal columns of Supabase Auth that change between versions. The seed must also be safe to run again at any time without touching E2E or pgTAP data.
+The demo and every local setup need Restaurant X with two accounts that can sign in (ADR 0004: synthetic data only). Supabase's built-in seed runs SQL during `db reset`, but an account made by inserting into `auth.users` with SQL is fragile: it depends on internal columns of Supabase Auth that change between versions. The seed must also be safe to run again at any time without touching E2E or pgTAP data.
 
 ## Decision
 

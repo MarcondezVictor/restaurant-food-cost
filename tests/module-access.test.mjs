@@ -115,14 +115,14 @@ test("module links live under the company", () => {
   );
 });
 
-test("friendly messages are in Portuguese and carry no error code", () => {
+test("friendly messages are plain and carry no error code", () => {
   assert.equal(
     ACCESS_MESSAGES["not-member"],
-    "Esse link não é de uma empresa sua. Volte para o início.",
+    "This link is not for a company of yours.",
   );
   assert.equal(
     ACCESS_MESSAGES["wrong-role"],
-    "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.",
+    "Only the owner and admins can open this. Ask the owner.",
   );
   for (const message of Object.values(ACCESS_MESSAGES)) {
     assert.doesNotMatch(message, /\d{3}|erro|error/i);
@@ -131,17 +131,21 @@ test("friendly messages are in Portuguese and carry no error code", () => {
 
 const COMPANY = "aaaaaaaa-0000-0000-0000-000000000001";
 
-test("the tab bar: Início plus the modules of the role, only with 2 tabs or more", () => {
+test("the tab bar: Home plus the modules of the role, only with 2 tabs or more", () => {
   const ownerTabs = [
-    { label: "Início", icon: "home", href: `/empresa/${COMPANY}` },
+    { label: "Home", icon: "home", href: `/empresa/${COMPANY}` },
     {
-      label: "Compras",
+      label: "Purchases",
       icon: "purchases",
       href: `/empresa/${COMPANY}/compras`,
     },
-    { label: "Estoque", icon: "stock", href: `/empresa/${COMPANY}/estoque` },
-    { label: "Insumos", icon: "items", href: `/empresa/${COMPANY}/insumos` },
-    { label: "Equipe", icon: "team", href: `/empresa/${COMPANY}/convites` },
+    { label: "Stock", icon: "stock", href: `/empresa/${COMPANY}/estoque` },
+    {
+      label: "Ingredients",
+      icon: "items",
+      href: `/empresa/${COMPANY}/insumos`,
+    },
+    { label: "Team", icon: "team", href: `/empresa/${COMPANY}/convites` },
   ];
   assert.deepEqual(tabsFor("owner", COMPANY), ownerTabs);
   assert.deepEqual(tabsFor("admin", COMPANY), ownerTabs);
@@ -161,19 +165,16 @@ test("every tab has a short label and a known icon", () => {
 
 test("the current tab is the most specific one", () => {
   const tabs = tabsFor("owner", COMPANY);
-  assert.equal(currentTab(tabs, `/empresa/${COMPANY}`)?.label, "Início");
-  assert.equal(
-    currentTab(tabs, `/empresa/${COMPANY}/convites`)?.label,
-    "Equipe",
-  );
+  assert.equal(currentTab(tabs, `/empresa/${COMPANY}`)?.label, "Home");
+  assert.equal(currentTab(tabs, `/empresa/${COMPANY}/convites`)?.label, "Team");
   assert.equal(
     currentTab(tabs, `/empresa/${COMPANY}/convites/x`)?.label,
-    "Equipe",
+    "Team",
   );
   // The suppliers have no tab of their own.
   assert.equal(
     currentTab(tabs, `/empresa/${COMPANY}/compras/fornecedores`)?.label,
-    "Compras",
+    "Purchases",
   );
   assert.equal(currentTab(tabs, "/entrar"), null);
   assert.equal(currentTab(tabs, `/empresa/${COMPANY}x`), null);
@@ -184,26 +185,26 @@ test("the side menu: the modules of the role by group, with the tab first", () =
   const ownerMenu = [
     {
       id: "purchases",
-      label: "Compras",
+      label: "Purchases",
       links: [
-        { label: "Notas", href: at("compras") },
-        { label: "Fornecedores", href: at("compras/fornecedores") },
+        { label: "Invoices", href: at("compras") },
+        { label: "Suppliers", href: at("compras/fornecedores") },
       ],
     },
     {
       id: "stock",
-      label: "Estoque",
-      links: [{ label: "Contagens", href: at("estoque") }],
+      label: "Stock",
+      links: [{ label: "Stock counts", href: at("estoque") }],
     },
     {
       id: "menu",
-      label: "Cardápio",
-      links: [{ label: "Insumos", href: at("insumos") }],
+      label: "Menu",
+      links: [{ label: "Ingredients", href: at("insumos") }],
     },
     {
       id: "team",
-      label: "Equipe",
-      links: [{ label: "Convites", href: at("convites") }],
+      label: "Team",
+      links: [{ label: "Invites", href: at("convites") }],
     },
   ];
   assert.deepEqual(menuFor("owner", COMPANY), ownerMenu);
@@ -217,7 +218,7 @@ test("the side menu and the tab bar lead to the same screens", () => {
   for (const role of MEMBER_ROLES) {
     const tabs = tabsFor(role, COMPANY);
     const menu = menuFor(role, COMPANY);
-    // Each tab after Início opens one group, in the same order.
+    // Each tab after Home opens one group, in the same order.
     assert.deepEqual(
       tabs.slice(1).map((tab) => tab.href),
       menu.map((group) => group.links[0].href),
@@ -250,10 +251,10 @@ test("the current menu link is the most specific one", () => {
   const links = menuFor("owner", COMPANY).flatMap((group) => group.links);
   assert.equal(
     currentTab(links, `/empresa/${COMPANY}/compras/fornecedores/x`)?.label,
-    "Fornecedores",
+    "Suppliers",
   );
   assert.equal(
     currentTab(links, `/empresa/${COMPANY}/compras/nota/x`)?.label,
-    "Notas",
+    "Invoices",
   );
 });

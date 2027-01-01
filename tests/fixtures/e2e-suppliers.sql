@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/suppliers.spec.ts after both people signed in once
 -- (that creates the accounts through the e-mail code).
 --
---   Restaurante F (e2e00000-...-0008): owner e2e-f-dono, and e2e-f-equipe, who
+--   Restaurant F (e2e00000-...-0008): owner e2e-f-dono, and e2e-f-equipe, who
 --   is manager here and chef later in the spec. Four items that are bought,
 --   one made in the house, and no supplier.
 --
@@ -16,7 +16,7 @@ begin
     raise exception 'Sign in once as e2e-f-dono and e2e-f-equipe before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante F')
+  insert into public.companies (id, name) values (company, 'Restaurant F')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   select company, id,

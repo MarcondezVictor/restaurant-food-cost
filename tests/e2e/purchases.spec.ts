@@ -2,7 +2,7 @@
 // of a 5-line invoice, what does not add up, the questions, the draft on the
 // phone, a lost answer, correcting and cancelling, the last price on the
 // ingredient, and the roles that may not write. Self-contained: its own
-// company (Restaurante N) and e2e-n- accounts. Selectors by role, label and
+// company (Restaurant N) and e2e-n- accounts. Selectors by role, label and
 // visible text; no fixed waits.
 import { randomUUID } from "node:crypto";
 import {
@@ -35,8 +35,7 @@ const GRANJA = `${PURCHASES}/lancar/${row("922")}/nova`;
 const item = (end: string) => `${HOME}/insumos/${row(end)}`;
 const [EGGS, FLOUR, MUSHROOM, BANANA] = ["901", "902", "904", "906"].map(item);
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 
 let page: Page;
 let team: { context: BrowserContext; page: Page };
@@ -80,7 +79,7 @@ const button = (name: string | RegExp) =>
 const link = (name: string | RegExp) =>
   page.getByRole("link", { name, exact: true });
 const field = (label: string) => page.getByLabel(label, { exact: true });
-const undo = () => button("Desfazer").click();
+const undo = () => button("Undo").click();
 const invoices = () =>
   page.getByRole("list", { name: "Notas", exact: true }).getByRole("listitem");
 const lines = () => page.getByRole("table", { name: "Linhas da nota" });
@@ -255,7 +254,7 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   // Not an ingredient: it has its part, and no cost per kilo or unit.
   const soap = lines().getByRole("row", { name: /^Detergente/ });
   await expect(soap).toContainText("Com frete: R$ 55,71");
-  await expect(soap).toContainText("Falta");
+  await expect(soap).toContainText("Missing");
   await expectMessage(
     page,
     "O frete foi dividido entre as linhas, pelo valor de cada uma.",
@@ -282,7 +281,7 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   );
   await expect(page.getByText(/^Com frete/)).toHaveCount(0);
   await expect(lines().getByRole("row", { name: /^Ovo, caixa/ })).toContainText(
-    "Estimado",
+    "Estimated",
   );
   await page.goto(EGGS);
   await expectMessage(page, "R$ 0,80 por unidade");
@@ -680,7 +679,7 @@ test("N-12. Manager and chef have no screen, and their requests write nothing", 
       await expect(team.page.getByText("Atacado Exemplo")).toHaveCount(0);
     }
     await team.page.goto(HOME);
-    await asksOn(team.page, "Início");
+    await asksOn(team.page, "Home");
     await expect(team.page.getByText("Lançar nota")).toHaveCount(0);
     for (const action of actions)
       expect(
@@ -695,7 +694,7 @@ test("N-12. Manager and chef have no screen, and their requests write nothing", 
   expect(all()).toEqual(before);
 
   await page.goto(HOME);
-  await tabBar(page).getByRole("link", { name: "Compras" }).click();
+  await tabBar(page).getByRole("link", { name: "Purchases" }).click();
   await asks("Compras");
 });
 

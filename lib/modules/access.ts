@@ -19,10 +19,10 @@ export type TabIcon = "home" | "purchases" | "stock" | "items" | "team";
 export type MenuGroupId = "purchases" | "stock" | "menu" | "team";
 
 export const MENU_GROUPS: Record<MenuGroupId, { label: string }> = {
-  purchases: { label: "Compras" },
-  stock: { label: "Estoque" },
-  menu: { label: "Cardápio" },
-  team: { label: "Equipe" },
+  purchases: { label: "Purchases" },
+  stock: { label: "Stock" },
+  menu: { label: "Menu" },
+  team: { label: "Team" },
 };
 
 export type ModuleEntry = {
@@ -44,31 +44,31 @@ export type ModuleEntry = {
 export const MODULES: readonly ModuleEntry[] = [
   {
     id: "purchases.list",
-    name: "Compras",
+    name: "Purchases",
     path: "compras",
     roles: ["owner", "admin"],
-    tab: { label: "Compras", icon: "purchases" },
-    menu: { group: "purchases", label: "Notas" },
+    tab: { label: "Purchases", icon: "purchases" },
+    menu: { group: "purchases", label: "Invoices" },
   },
   {
     id: "suppliers.list",
-    name: "Fornecedores",
+    name: "Suppliers",
     path: "compras/fornecedores",
     roles: ["owner", "admin"],
     tab: null,
-    menu: { group: "purchases", label: "Fornecedores" },
+    menu: { group: "purchases", label: "Suppliers" },
   },
   {
     id: "inventory.counts",
-    name: "Estoque",
+    name: "Stock",
     path: "estoque",
     roles: ["owner", "admin"],
-    tab: { label: "Estoque", icon: "stock" },
-    menu: { group: "stock", label: "Contagens" },
+    tab: { label: "Stock", icon: "stock" },
+    menu: { group: "stock", label: "Stock counts" },
   },
   {
     id: "cmv.period",
-    name: "Custo da comida",
+    name: "Food cost",
     path: "custo",
     roles: ["owner", "admin"],
     tab: null,
@@ -77,19 +77,19 @@ export const MODULES: readonly ModuleEntry[] = [
   },
   {
     id: "items.list",
-    name: "Insumos",
+    name: "Ingredients",
     path: "insumos",
     roles: ["owner", "admin"],
-    tab: { label: "Insumos", icon: "items" },
-    menu: { group: "menu", label: "Insumos" },
+    tab: { label: "Ingredients", icon: "items" },
+    menu: { group: "menu", label: "Ingredients" },
   },
   {
     id: "core.invites",
-    name: "Convidar pessoa",
+    name: "Invite someone",
     path: "convites",
     roles: ["owner", "admin"],
-    tab: { label: "Equipe", icon: "team" },
-    menu: { group: "team", label: "Convites" },
+    tab: { label: "Team", icon: "team" },
+    menu: { group: "team", label: "Invites" },
   },
 ];
 
@@ -99,9 +99,8 @@ export const ACCESS_MESSAGES: Record<
   Exclude<AccessDecision, "allow">,
   string
 > = {
-  "not-member": "Esse link não é de uma empresa sua. Volte para o início.",
-  "wrong-role":
-    "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.",
+  "not-member": "This link is not for a company of yours.",
+  "wrong-role": "Only the owner and admins can open this. Ask the owner.",
 };
 
 export function findModule(moduleId: string): ModuleEntry | undefined {
@@ -131,12 +130,12 @@ export function moduleHref(entry: ModuleEntry, companyId: string): string {
 
 export type Tab = { label: string; icon: TabIcon; href: string };
 
-// The bottom bar for a role: "Início" plus the modules it may open. A bar
+// The bottom bar for a role: "Home" plus the modules it may open. A bar
 // with one tab only says where you already are, so it is not shown: the
 // result is empty below 2 tabs (today, manager and chef see no bar).
 export function tabsFor(role: MemberRole, companyId: string): Tab[] {
   const tabs: Tab[] = [
-    { label: "Início", icon: "home", href: `/empresa/${companyId}` },
+    { label: "Home", icon: "home", href: `/empresa/${companyId}` },
     ...modulesFor(role).flatMap((entry) =>
       entry.tab ? [{ ...entry.tab, href: moduleHref(entry, companyId) }] : [],
     ),
@@ -173,7 +172,7 @@ export function menuFor(role: MemberRole, companyId: string): MenuGroup[] {
 }
 
 // The current tab (or menu link): the longest path that starts the current
-// path, so /empresa/x/convites marks "Equipe", not "Início".
+// path, so /empresa/x/convites marks "Team", not "Home".
 export function currentTab<T extends { href: string }>(
   tabs: readonly T[],
   pathname: string,

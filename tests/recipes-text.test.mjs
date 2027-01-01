@@ -1,5 +1,5 @@
 // What the screens say about a recipe (modules/recipes/text.ts). Every number
-// is invented (Restaurante X).
+// is invented (Restaurant X).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { toFraction } from "../modules/items/fraction.ts";

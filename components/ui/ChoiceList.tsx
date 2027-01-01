@@ -14,7 +14,7 @@ type ChoiceListProps = {
   defaultValue?: string;
   value?: string;
   onChange?: (value: string) => void;
-  // What to do to fix it, in Portuguese.
+  // What to do to fix it.
   error?: string;
   required?: boolean;
   disabled?: boolean;

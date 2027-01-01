@@ -11,7 +11,7 @@ export function Dialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = "Cancelar",
+  cancelLabel = "Cancel",
   onConfirm,
   onCancel,
 }: {
@@ -23,7 +23,7 @@ export function Dialog({
   // A verb: "Cancelar convite".
   confirmLabel: string;
   cancelLabel?: string;
-  // May return a promise: the button shows "Salvando…" until it settles.
+  // May return a promise: the button shows "Saving…" until it settles.
   onConfirm: () => unknown;
   onCancel: () => void;
 }) {

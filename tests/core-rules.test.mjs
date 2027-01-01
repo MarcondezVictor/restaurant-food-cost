@@ -44,7 +44,7 @@ test("checkCode accepts 6 digits, spaces ignored", () => {
   assert.equal(checkCode("12345").ok, false);
   assert.equal(checkCode("1234567").ok, false);
   assert.equal(checkCode("12a456").ok, false);
-  assert.match(checkCode("1").message, /6 números/);
+  assert.match(checkCode("1").message, /6 digits/);
 });
 
 test("roles an inviter can grant mirror the database policy", () => {
@@ -62,7 +62,7 @@ test("roles an inviter can grant mirror the database policy", () => {
 test("an e-mail that is already a member gets a message with the current role", () => {
   assert.equal(
     alreadyMemberMessage("manager"),
-    "Esse e-mail já faz parte da equipe como gerente. O convite não muda o papel.",
+    "This email is already on the team as manager. An invite does not change the role.",
   );
   // The database error from the trigger carries the role in `details`.
   assert.equal(
@@ -71,7 +71,7 @@ test("an e-mail that is already a member gets a message with the current role", 
       message: "this e-mail is already a member of this company",
       details: "owner",
     }),
-    "Esse e-mail já faz parte da equipe como dono. O convite não muda o papel.",
+    "This email is already on the team as owner. An invite does not change the role.",
   );
 });
 
@@ -84,18 +84,26 @@ test("invite database errors become messages that say what to do", () => {
     }),
     PENDING_INVITE_MESSAGE,
   );
-  assert.match(inviteErrorMessage({ code: "42501" }), /Só o dono convida/);
-  assert.match(inviteErrorMessage({ code: "XX000" }), /tente de novo/);
+  assert.match(
+    inviteErrorMessage({ code: "42501" }),
+    /Only an owner invites an owner/,
+  );
+  assert.match(inviteErrorMessage({ code: "XX000" }), /try again/);
 });
 
 test("labels and small checks", () => {
-  assert.equal(youAre("owner"), "você é dono");
-  assert.equal(youAre("admin"), "você é administrador");
+  assert.equal(youAre("owner"), "you are an owner");
+  assert.equal(youAre("admin"), "you are an admin");
+  assert.equal(youAre("manager"), "you are a manager");
+  assert.equal(youAre("chef"), "you are a chef");
   assert.equal(isMemberRole("chef"), true);
   assert.equal(isMemberRole("cook"), false);
   assert.equal(isUuid("aaaaaaaa-0000-0000-0000-000000000001"), true);
   assert.equal(isUuid("../etc"), false);
-  assert.equal(formatDateTime("2026-11-28T17:05:00Z"), "28/11 às 14:05");
+  assert.equal(formatDateTime("2026-11-28T17:05:00Z"), "28 Nov, 14:05");
+  // Three letters for every month, the day with no zero, the hour in 24 h.
+  assert.equal(formatDateTime("2026-09-05T03:05:00Z"), "5 Sep, 00:05");
+  assert.equal(formatDateTime("2026-06-01T23:30:00Z"), "1 Jun, 20:30");
 });
 
 // --- cancelling an invite and its undo (#28) --------------------------------
@@ -189,34 +197,34 @@ test("undo database errors become messages that say what to do", () => {
     RESTORE_PENDING_MESSAGE,
   );
   assert.equal(restoreErrorMessage({ code: "42501" }), RESTORE_OWNER_MESSAGE);
-  assert.match(restoreErrorMessage({ code: "XX000" }), /tente de novo/);
+  assert.match(restoreErrorMessage({ code: "XX000" }), /try again/);
 });
 
-test("cancel and undo messages are in Portuguese and carry no error code", () => {
+test("cancel and undo messages are plain and carry no error code", () => {
   assert.equal(
     cancelledMessage("chef@restaurante-x.test"),
-    "Convite para chef@restaurante-x.test cancelado.",
+    "Invite for chef@restaurante-x.test cancelled.",
   );
-  assert.equal(RESTORED_MESSAGE, "Convite de volta.");
+  assert.equal(RESTORED_MESSAGE, "Invite is back.");
   assert.equal(
     RESTORE_PENDING_MESSAGE,
-    "Esse e-mail já tem um convite pendente. Não precisa desfazer.",
+    "This email already has an open invite. No need to undo.",
   );
-  assert.equal(RESTORE_MEMBER_MESSAGE, "Essa pessoa já entrou na empresa.");
+  assert.equal(RESTORE_MEMBER_MESSAGE, "This person has already joined.");
   assert.equal(
     RESTORE_OWNER_MESSAGE,
-    "Só o dono pode trazer de volta um convite de dono.",
+    "Only an owner can bring back an owner invite.",
   );
   assert.equal(
     CANCEL_OFFLINE_MESSAGE,
-    "Não deu para cancelar agora. Confira a internet e tente de novo.",
+    "Could not cancel. Check the internet and try again.",
   );
   assert.equal(
     RESTORE_OFFLINE_MESSAGE,
-    "Não deu para desfazer agora. Confira a internet e veja se o convite voltou para a lista.",
+    "Could not undo. Check the internet and see if the invite is back in the list.",
   );
-  assert.match(PENDING_INVITE_MESSAGE, /Cancele o antigo/);
-  assert.match(CANNOT_CANCEL_MESSAGE, /não pode mais ser cancelado/);
+  assert.match(PENDING_INVITE_MESSAGE, /Cancel it in the list below/);
+  assert.match(CANNOT_CANCEL_MESSAGE, /can no longer be cancelled/);
   for (const message of [
     INVITE_NOT_FOUND,
     CANNOT_CANCEL_MESSAGE,

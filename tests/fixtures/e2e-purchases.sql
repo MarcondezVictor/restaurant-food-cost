@@ -2,7 +2,7 @@
 -- as postgres by tests/e2e/purchases.spec.ts after both people signed in once
 -- (that creates the accounts through the e-mail code).
 --
---   Restaurante N (e2e00000-...-0009): owner e2e-n-dono, and e2e-n-equipe, who
+--   Restaurant N (e2e00000-...-0009): owner e2e-n-dono, and e2e-n-equipe, who
 --   is manager here and chef later in the spec. Six items. Atacado Exemplo
 --   sells five of them and has one invoice, of a week ago. Granja Exemplo
 --   sells eggs, with four invoices of one box, and bananas by the kilo, which
@@ -21,7 +21,7 @@ begin
     raise exception 'Sign in once as e2e-n-dono and e2e-n-equipe before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante N')
+  insert into public.companies (id, name) values (company, 'Restaurant N')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   select company, id,

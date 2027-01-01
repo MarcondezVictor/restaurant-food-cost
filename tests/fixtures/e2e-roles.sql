@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/r3-access.spec.ts after each person below signed in
 -- once (that creates their account through the e-mail code).
 --
---   Restaurante Z (e2e00000-...-0003)
+--   Restaurant Z (e2e00000-...-0003)
 --     e2e-z-dono     owner
 --     e2e-z-admin    admin
 --     e2e-z-gerente  manager
@@ -28,7 +28,7 @@ begin
   end if;
 
   insert into public.companies (id, name)
-  values ('e2e00000-0000-0000-0000-000000000003', 'Restaurante Z')
+  values ('e2e00000-0000-0000-0000-000000000003', 'Restaurant Z')
   on conflict (id) do nothing;
 
   insert into public.memberships (company_id, user_id, role)

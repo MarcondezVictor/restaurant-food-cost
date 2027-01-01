@@ -11,7 +11,7 @@ The people who will use the app are a restaurant owner and, later, a manager and
 Sign-in is a 6-digit code sent by e-mail through Supabase Auth, with no password and no link:
 
 - `/entrar` asks for the e-mail and calls `signInWithOtp` with `shouldCreateUser: true`; `/entrar/codigo` asks for the code and calls `verifyOtp` with `type: "email"`.
-- `supabase/config.toml`: `otp_length = 6`, `otp_expiry = 600` (10 minutes), anonymous sign-in off. Both e-mail templates Supabase may send (`magic_link` for an existing account, `confirmation` for a new one) show only the code, in Portuguese (`supabase/templates/codigo-de-acesso.html`).
+- `supabase/config.toml`: `otp_length = 6`, `otp_expiry = 600` (10 minutes), anonymous sign-in off. Both e-mail templates Supabase may send (`magic_link` for an existing account, `confirmation` for a new one) show only the code (`supabase/templates/access-code.html`).
 - Anyone can create an account, but an account sees nothing until an invite turns into a membership. `access.accept_invites()` (ADR 0005) does that after the code is checked, and the home tries again if it failed.
 - The server reads the user with `getClaims()`, which verifies the JWT, never with `getSession()`. `proxy.ts` only refreshes the session cookies; it decides nothing.
 - Locally and in CI, e-mails land in Mailpit; the E2E reads the code from its API (ADR 0010).
