@@ -38,8 +38,8 @@ export function CostNotices({
     <>
       {(!changes || !before) && (
         <StatusLine tone="danger">
-          Não deu para conferir agora se algum custo mudou. Atualize a tela para
-          tentar de novo.
+          Could not check now whether a cost changed. Refresh the page to try
+          again.
         </StatusLine>
       )}
       {/* First: updating it changes what this one is compared with. */}
@@ -65,11 +65,11 @@ function BeforeCard({
   return (
     <section className={CARD}>
       <p>
-        <strong>{changedPhrase(before.changed, `a contagem de ${day}`)}</strong>{" "}
-        Esta começa dos custos dela. Atualize a de {day} primeiro.
+        <strong>{changedPhrase(before.changed, `the count of ${day}`)}</strong>{" "}
+        This one starts from its costs. Update the one of {day} first.
       </p>
       <ButtonLink href={`${path}/${before.id}`} variant="secondary">
-        Ver a contagem de {day}
+        See the count of {day}
       </ButtonLink>
     </section>
   );
@@ -90,12 +90,8 @@ function UpdateCard({
         <strong>{changedPhrase(changes.changed)}</strong>{" "}
         {updatePhrase(now, changes.total)}
       </p>
-      <Button
-        variant="secondary"
-        loadingLabel="Atualizando…"
-        onClick={onUpdate}
-      >
-        Atualizar o valor
+      <Button variant="secondary" loadingLabel="Updating…" onClick={onUpdate}>
+        Update the value
       </Button>
     </section>
   );

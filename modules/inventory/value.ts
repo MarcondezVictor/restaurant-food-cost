@@ -9,7 +9,7 @@ import type { BaseUnit, ItemGroup } from "../items/types.ts";
 import { ZERO } from "../purchases/rules.ts";
 import { costPhrase, formatMoney } from "../purchases/text.ts";
 import { recipeGap } from "../recipes/text.ts";
-import { itemsCount } from "./text.ts";
+import { itemsCount, NONE_LEFT } from "./text.ts";
 import type {
   CostChanges,
   GroupValue,
@@ -36,21 +36,21 @@ export function partialPhrase({
 }: Pick<StockTotal, "notCounted" | "noValue" | "known" | "estimated">): string {
   const counted =
     notCounted > 0 &&
-    `${itemsCount(notCounted)} ${notCounted === 1 ? "não foi contado" : "não foram contados"}`;
+    `${itemsCount(notCounted)} ${notCounted === 1 ? "was not counted" : "were not counted"}`;
   const worth =
     noValue > 0 &&
-    `${counted ? noValue : itemsCount(noValue)} ainda ${noValue === 1 ? "está" : "estão"} sem valor`;
-  const out = [counted, worth].filter(Boolean).join(" e ");
+    `${counted ? noValue : itemsCount(noValue)} ${noValue === 1 ? "has" : "have"} no value yet`;
+  const out = [counted, worth].filter(Boolean).join(" and ");
   if (isZero(known)) return `${out}.`;
-  const without = notCounted + noValue === 1 ? "Sem ele" : "Sem eles";
-  return `${out}. ${without}, o estoque soma ${formatMoney(known)}${estimated > 0 ? ", uma parte estimada" : ""}.`;
+  const without = notCounted + noValue === 1 ? "Without it" : "Without them";
+  return `${out}. ${without}, the stock adds up to ${formatMoney(known)}${estimated > 0 ? ", part of it estimated" : ""}.`;
 }
 
-// After "Estimado: ".
+// After "Estimated: ".
 export const estimatedPhrase = (estimated: number) =>
   estimated === 1
-    ? "o valor de 1 insumo não é certo. Veja por insumo o motivo."
-    : `o valor de ${estimated} insumos não é certo. Veja por insumo o motivo.`;
+    ? "the value of 1 ingredient is not certain. See the reason by ingredient."
+    : `the value of ${estimated} ingredients is not certain. See the reason by ingredient.`;
 
 const ORDER: readonly (ItemGroup | null)[] = [
   "food",
@@ -64,18 +64,18 @@ export const inOrder = (groups: readonly GroupValue[]) =>
 
 export const groupName = (group: ItemGroup | null): string =>
   group === null
-    ? "Sem grupo"
+    ? "No group"
     : group === "other"
-      ? "Outros"
+      ? "Other"
       : GROUPS[group].label;
 
 // ---------------------------------------------------------------------------
 // What changed after it closed
 // ---------------------------------------------------------------------------
 
-// `count`: "esta contagem", "a contagem de 31/10".
-export const changedPhrase = (changed: number, count = "esta contagem") =>
-  `O custo de ${itemsCount(changed)} mudou depois que ${count} fechou.`;
+// `count`: "this count", "the count of 31 Oct".
+export const changedPhrase = (changed: number, count = "this count") =>
+  `The cost of ${itemsCount(changed)} changed after ${count} closed.`;
 
 const sameMoney = (one: string, other: string) =>
   formatMoney(one) === formatMoney(other);
@@ -91,10 +91,10 @@ export function closingPhrase({
   if (closing.value !== null)
     return value !== null && sameMoney(value, closing.value)
       ? null
-      : `Quando fechou: ${formatMoney(closing.value)}.`;
+      : `When it closed: ${formatMoney(closing.value)}.`;
   return value === null && sameMoney(known, closing.known)
     ? null
-    : `Quando fechou, o que dava para somar era ${formatMoney(closing.known)}.`;
+    : `When it closed, what could be added up was ${formatMoney(closing.known)}.`;
 }
 
 // What the update does to the total. With something out of it before or after,
@@ -105,11 +105,11 @@ export function updatePhrase(
 ): string {
   if (now.value !== null && next.value !== null)
     return sameMoney(now.value, next.value)
-      ? `O estoque continua em ${formatMoney(now.value)}.`
-      : `O estoque vai de ${formatMoney(now.value)} para ${formatMoney(next.value)}.`;
+      ? `The stock stays at ${formatMoney(now.value)}.`
+      : `The stock goes from ${formatMoney(now.value)} to ${formatMoney(next.value)}.`;
   if (sameMoney(now.known, next.known))
-    return `O que dá para somar continua em ${formatMoney(now.known)}.`;
-  return `O que dá para somar vai de ${formatMoney(now.known)} para ${formatMoney(next.known)}.`;
+    return `What can be added up stays at ${formatMoney(now.known)}.`;
+  return `What can be added up goes from ${formatMoney(now.known)} to ${formatMoney(next.known)}.`;
 }
 
 // What is stored after the update.
@@ -118,8 +118,8 @@ export function updatedMessage({
   known,
 }: Pick<StockTotal, "value" | "known">): string {
   return value === null
-    ? `Valor atualizado. O que dá para somar é ${formatMoney(known)}.`
-    : `Valor atualizado. O estoque vale ${formatMoney(value)}.`;
+    ? `Value updated. What can be added up is ${formatMoney(known)}.`
+    : `Value updated. The stock is worth ${formatMoney(value)}.`;
 }
 
 const costOf = (cost: string, unit: BaseUnit) =>
@@ -132,12 +132,12 @@ export function changePhrase(
   unit: BaseUnit,
 ): string {
   if (next.unitCost === null)
-    return "Mudou depois que fechou: hoje não dá para saber o custo.";
+    return "Changed after it closed: today the cost is not known.";
   const cost = costOf(next.unitCost, unit);
-  if (unitCost === null) return `Já dá para saber o custo: ${cost}.`;
+  if (unitCost === null) return `The cost is known now: ${cost}.`;
   return cost === costOf(unitCost, unit)
-    ? `Mudou depois que fechou: o custo agora é ${next.status === "simulated" ? "estimado" : "certo"}.`
-    : `Mudou depois que fechou: agora ${cost}.`;
+    ? `Changed after it closed: the cost is now ${next.status === "simulated" ? "estimated" : "certain"}.`
+    : `Changed after it closed: now ${cost}.`;
 }
 
 // A preparation whose recipe is another one now.
@@ -148,8 +148,8 @@ export function recipePhrase(
 ): string {
   const cost = costOf(today.unitCost, unit);
   return unitCost !== null && cost === costOf(unitCost, unit)
-    ? `Hoje daria o mesmo, ${cost}, ${today.status === "simulated" ? "mas estimado" : "e sem estimativa"}.`
-    : `Hoje daria ${cost}.`;
+    ? `Today it would be the same, ${cost}, ${today.status === "simulated" ? "but estimated" : "and not estimated"}.`
+    : `Today it would be ${cost}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -180,14 +180,14 @@ export function byWeight<T extends ItemValue>(values: readonly T[]): T[] {
   );
 }
 
-// "42 kg × R$ 62,00 por quilo", "Acabou". null: not counted, or in a package
+// "42 kg × R$ 62.00 per kilo", "None left". null: not counted, or in a package
 // of unknown size.
 export function valueLine(
   { quantity, unitCost }: Pick<ItemValue, "quantity" | "unitCost">,
   unit: BaseUnit,
 ): string | null {
   if (quantity === null) return null;
-  if (isZero(quantity)) return "Acabou";
+  if (isZero(quantity)) return NONE_LEFT;
   const amount = formatAmount(toFraction(quantity)!, unit);
   return unitCost === null
     ? amount
@@ -195,7 +195,7 @@ export function valueLine(
 }
 
 // Why it has no value or is an estimate, and what a tap does about it. A
-// guessed size never says "responder": the quantity was stored with it, so a
+// guessed size never says "answer": the quantity was stored with it, so a
 // new answer does not change it. Counting again does.
 export function whyPhrase(
   { itemId, status }: Pick<ItemValue, "itemId" | "status">,
@@ -203,71 +203,71 @@ export function whyPhrase(
 ): string {
   const { reason, ofCount, item, size } = why;
   const isOther = item.id !== itemId;
-  const of = isOther ? ` de “${item.name}”` : "";
-  const answer = "Toque para responder.";
+  const of = isOther ? ` of “${item.name}”` : "";
+  const answer = "Tap to answer.";
   const say = (): [sentence: string, tap: string] => {
     switch (reason) {
       case "not_counted":
-        return ["Não foi contado.", "Toque para contar."];
+        return ["Not counted.", "Tap to count."];
       case "count_size":
-        return ["Falta o tamanho da embalagem contada.", answer];
+        return ["Missing: the size of the package counted.", answer];
       case "purchase_size":
         return [
           size
             ? `${size.replace(/\.$/, "")}${of}.`
-            : `Falta a medida de uma compra${of}.`,
+            : `Missing: the size of a purchase${of}.`,
           answer,
         ];
       case "in_doubt":
-        return [`Uma compra${of} tem uma dúvida sem resposta.`, answer];
+        return [`A purchase${of} has a question with no answer.`, answer];
       case "no_purchase":
-        return [`Falta uma nota${of}.`, "Toque para lançar."];
+        return [`Missing: an invoice${of}.`, "Tap to add."];
       case "no_recipe":
-        return [`Falta a receita${of}.`, answer];
+        return [`Missing: the recipe${of}.`, answer];
       case "no_yield":
-        return [`Falta dizer quanto rende a receita${of}.`, answer];
+        return [`Missing: how much the recipe${of} makes.`, answer];
       case "yield_size":
         return [
-          `Falta o tamanho da embalagem em que a receita${of} rende.`,
-          "Toque para ver.",
+          `Missing: the size of the package the recipe${of} is measured in.`,
+          "Tap to see.",
         ];
       case "recipe_quantity":
         return [
-          `Falta dizer quanto vai de um ingrediente na receita${of}.`,
-          "Toque para ver.",
+          `Missing: how much of an ingredient goes in the recipe${of}.`,
+          "Tap to see.",
         ];
       case "loss":
-        return [`Falta saber quanto${of} vai para o lixo.`, answer];
+        return [`Missing: how much${of} is thrown away.`, answer];
       case "more_than_bought":
         return [
-          `Tem mais${of} do que entrou. Falta lançar uma nota?`,
-          "Toque para lançar.",
+          `There is more${of} than came in. Is an invoice missing?`,
+          "Tap to add.",
         ];
       case "later_price":
         return [
-          `Falta uma nota antiga${of}. Usei o preço da primeira compra depois.`,
-          "Toque para lançar.",
+          `Missing: an older invoice${of}. The price of the first purchase after it was used.`,
+          "Tap to add.",
         ];
       case "guess":
         return ofCount
-          ? [
-              "A quantidade contada é um chute.",
-              "Toque para corrigir a contagem.",
-            ]
+          ? ["The counted quantity is a guess.", "Tap to correct the count."]
           : [
               item.kind === "prepared"
-                ? `A receita${of} usa um chute.`
-                : `O custo${of} usa um chute.`,
-              "Toque para ver.",
+                ? `The recipe${of} uses a guess.`
+                : `The cost${of} uses a guess.`,
+              "Tap to see.",
             ];
     }
   };
   const [sentence, tap] = say();
-  return `${status === "simulated" ? `Estimado: ${lowerFirst(sentence)}` : sentence} ${tap}`;
+  const estimated = sentence.startsWith("Missing:")
+    ? `Estimated. ${sentence}`
+    : `Estimated: ${lowerFirst(sentence)}`;
+  return `${status === "simulated" ? estimated : sentence} ${tap}`;
 }
 
 // Where the answer is given. `step`: the question of the item about a purchase
-// with no size. `invoice`: the one in doubt, inside Compras.
+// with no size. `invoice`: the one in doubt, inside Purchases.
 export function pathOf(
   base: string,
   reason: ValueReason,

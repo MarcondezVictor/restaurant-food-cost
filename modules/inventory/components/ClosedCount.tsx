@@ -76,30 +76,30 @@ export function ClosedCount({
     <Page
       tag={
         count.cancelled
-          ? "Cancelada"
+          ? "Cancelled"
           : count.finishedOn
-            ? `Fechada em ${formatDay(count.finishedOn, today)}`
-            : "Fechada"
+            ? `Closed on ${formatDay(count.finishedOn, today)}`
+            : "Closed"
       }
-      title={`Contagem de ${formatDay(count.date, today)}`}
+      title={`Count of ${formatDay(count.date, today)}`}
       meaning={
         count.cancelled
-          ? "Esta contagem está cancelada. Ela não vale para o custo da comida."
-          : `${resultLine({ notCounted: missingItems })}. Vale como o estoque do fim desse dia.`
+          ? "This count is cancelled. It does not count for the food cost."
+          : `${resultLine({ notCounted: missingItems })}. It is the stock at the end of that day.`
       }
-      back={{ label: "Estoque", href: listPath }}
+      back={{ label: "Stock", href: listPath }}
       screen="contagem"
       actions={
         count.cancelled && (
-          <Button loadingLabel="Trazendo…" onClick={onRestore}>
-            Trazer de volta
+          <Button loadingLabel="Bringing back…" onClick={onRestore}>
+            Bring back
           </Button>
         )
       }
     >
       {children}
       {missing.length > 0 && (
-        <Rows label="Faltou contar">
+        <Rows label="Not counted">
           {missing.map((one) => (
             <Row
               key={`${one.item.id} ${one.placeId}`}
@@ -109,7 +109,7 @@ export function ClosedCount({
                 title={one.item.name}
                 line={
                   <>
-                    {`Não foi contado${hasPlaces ? ` · ${nameOf(one.placeId)}` : ""}`}
+                    {`Not counted${hasPlaces ? ` · ${nameOf(one.placeId)}` : ""}`}
                     {historyOf([one])}
                   </>
                 }
@@ -127,8 +127,8 @@ export function ClosedCount({
           value={count.cancelled ? null : value}
           meaning={
             value && !count.cancelled
-              ? "O valor de cada insumo é o que foi contado vezes o custo médio das compras até esse dia; embaixo do valor, o custo médio por kg, l ou un. Toque num insumo para corrigir o que foi contado."
-              : "O que foi contado de cada insumo, somando os lugares."
+              ? "The value of each ingredient is what was counted times the average cost of the purchases up to that day; under the value, the average cost per kg, l or unit. Tap an ingredient to correct what was counted."
+              : "What was counted of each ingredient, adding up the places."
           }
           noteOf={({ item, entries }) => {
             const answered = entries.filter((one) => one.answer);
@@ -145,12 +145,12 @@ export function ClosedCount({
                 {historyOf(entries)}
                 {unknown && (
                   <span className="block text-caption font-normal text-simulated">
-                    {unknownSize(unknown.name)} Toque para responder.
+                    {unknownSize(unknown.name)} Tap to answer.
                   </span>
                 )}
                 {isOutdated && (
                   <span className="block text-caption font-normal text-simulated">
-                    A embalagem mudou depois. Toque para ver.
+                    The package changed later. Tap to see.
                   </span>
                 )}
               </>
@@ -164,14 +164,14 @@ export function ClosedCount({
       {!count.cancelled && (
         <div className="flex flex-wrap justify-between gap-x-4">
           <Button variant="link" onClick={onChangeDay}>
-            Mudar o dia
+            Change the day
           </Button>
           <Button
             variant="dangerLink"
-            loadingLabel="Cancelando…"
+            loadingLabel="Cancelling…"
             onClick={onCancel}
           >
-            Cancelar contagem
+            Cancel count
           </Button>
         </div>
       )}

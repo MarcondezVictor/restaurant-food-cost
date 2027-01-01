@@ -43,11 +43,11 @@ test("the sales are read as they are typed", () => {
 test("sales that cannot be saved say what to do", () => {
   assert.deepEqual(checkSales(" "), {
     ok: false,
-    message: "Escreva quanto a casa vendeu.",
+    message: "Type how much the house sold.",
   });
   assert.deepEqual(checkSales("0"), {
     ok: false,
-    message: "As vendas precisam ser maiores que zero.",
+    message: "The sales must be more than zero.",
   });
   assert.equal(checkSales("100,000,000.01").ok, false);
   assert.equal(checkSales("1.234").ok, false);
@@ -71,7 +71,7 @@ test("food goes from zero to the total, and beverage is the rest", () => {
   });
   assert.deepEqual(checkFood("110,000.01", "110000.00"), {
     ok: false,
-    message: "A comida deu mais que o total. Confira os dois.",
+    message: "The food is more than the total. Check both.",
   });
   assert.equal(checkFood("", "100.00").ok, false);
   assert.equal(beverageOf("110000.00", "88000.00"), "22000.00");
@@ -104,7 +104,7 @@ test("the percentage before saving, and the cost above the sales", () => {
   assert.equal(isAboveSales(null, "1.00"), false);
   assert.equal(
     aboveSalesPhrase(percentOf("28000.00", "25000.00")),
-    "O custo deu mais que as vendas (112%). Confira se digitou o total certo.",
+    "The cost is more than the sales (112%). Check the total you typed.",
   );
 });
 
@@ -118,10 +118,10 @@ test("the percentage has one decimal, with a dot", () => {
 test("the days to add up start the day after the opening count", () => {
   assert.equal(dayAfter("2026-12-31"), "2027-01-01");
   assert.equal(dayAfter("2028-02-28"), "2028-02-29");
-  assert.equal(salesDays(PERIOD, TODAY), "2 Dec a 29 Dec");
+  assert.equal(salesDays(PERIOD, TODAY), "2 Dec to 29 Dec");
   assert.equal(
     salesQuestion(PERIOD, TODAY),
-    "Quanto a casa vendeu de 2 Dec a 29 Dec?",
+    "How much did the house sell from 2 Dec to 29 Dec?",
   );
 });
 
@@ -153,42 +153,48 @@ test("why there is no percentage (14c, 14d, 14l)", () => {
     ),
     "no_sold",
   );
-  assert.equal(
-    percentGapPhrase("no_sales", "total"),
-    "Falta digitar as vendas.",
-  );
+  assert.equal(percentGapPhrase("no_sales", "total"), "Missing: the sales.");
   assert.equal(
     percentGapPhrase("not_split", "food"),
-    "Separe as vendas para ver.",
+    "Split the sales to see it.",
+  );
+  // One group and items with no group: the sales screen does not ask to split,
+  // so the way there is to answer the group first (review of PR #118).
+  assert.equal(
+    percentGapPhrase("not_split", "food", false),
+    "Say first which ingredients are food or beverage. Then the sales can be split.",
   );
   assert.equal(
     percentGapPhrase("no_sales_here", "beverage"),
-    "Não teve venda de bebida no período.",
+    "No beverage sales in the period.",
   );
   assert.equal(
     percentGapPhrase("no_sold", "total"),
-    "Falta o custo do período.",
+    "Missing: the cost of the period.",
   );
 });
 
 test("the sales in a sentence", () => {
   assert.equal(
     plain(salesMeaning("total", "110000.00")),
-    "Vendas: R$ 110,000.00.",
+    "Sales: R$ 110,000.00.",
   );
   assert.equal(
     plain(salesMeaning("beverage", "22000.00")),
-    "Vendas de bebida: R$ 22,000.00.",
+    "Beverage sales: R$ 22,000.00.",
   );
-  assert.equal(plain(restLine("22000.00")), "Bebida: R$ 22,000.00, o resto.");
-  assert.equal(salesLine(null), "Falta digitar. Toque para digitar.");
+  assert.equal(
+    plain(restLine("22000.00")),
+    "Beverage: R$ 22,000.00, the rest.",
+  );
+  assert.equal(salesLine(null), "Not typed yet. Tap to type.");
   assert.equal(
     plain(salesLine({ id: "x", total: "110000.00", food: null })),
-    "R$ 110,000.00, sem separar comida e bebida.",
+    "R$ 110,000.00, food and beverage not split.",
   );
   assert.equal(
     plain(salesLine({ id: "x", total: "110000.00", food: "88000.00" })),
-    "R$ 110,000.00: comida R$ 88,000.00 e bebida R$ 22,000.00.",
+    "R$ 110,000.00: food R$ 88,000.00 and beverage R$ 22,000.00.",
   );
 });
 
@@ -208,7 +214,7 @@ test("the days the screen asked about must be real days", () => {
   for (const sent of [
     { closing: days.closing },
     { opening: days.opening },
-    { ...days, closing: "ontem" },
+    { ...days, closing: "yesterday" },
   ])
     assert.equal(readSalesInput({ total: "100", ...sent }).ok, false);
 });
@@ -219,6 +225,6 @@ test("the period changed while the sales were typed", () => {
       { openingId: "x", opening: "2026-12-16", closing: "2026-12-20" },
       TODAY,
     ),
-    "Os dias mudaram enquanto você digitava: agora são de 17 Dec a 20 Dec. Confira as vendas desses dias.",
+    "The days changed while you were typing: now from 17 Dec to 20 Dec. Check the sales of these days.",
   );
 });

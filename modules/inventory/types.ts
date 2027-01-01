@@ -9,7 +9,7 @@ import type {
 
 // What was typed for one item in one place, as save_count_lines() takes it:
 // package id → closed packages, and LOOSE → what is open or loose, in the base
-// unit of the item. Plain decimals. {loose: "0"} is "Acabou"; with nothing in
+// unit of the item. Plain decimals. {loose: "0"} is "None left"; with nothing in
 // it, the item was not counted.
 export type CountAnswer = Readonly<Record<string, string>>;
 

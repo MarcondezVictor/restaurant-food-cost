@@ -35,10 +35,14 @@ export function PlaceName({
   }
 
   return (
-    <Frame title="Qual é o nome do lugar?" back={back} screen="nome do lugar">
+    <Frame
+      title="What is the name of the place?"
+      back={back}
+      screen="nome do lugar"
+    >
       <AnswerForm label={label} loading={busy} onAnswer={answer}>
         <Field
-          label="Nome do lugar"
+          label="Place name"
           hideLabel
           hint={hint}
           name="name"

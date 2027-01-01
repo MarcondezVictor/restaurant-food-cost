@@ -1,7 +1,7 @@
 import { ToastProvider } from "@/components/ui/Toast";
 
 // One ToastProvider for the stock and the food cost: a change made in one ends
-// on the other, and the toast with "Desfazer" goes along.
+// on the other, and the toast with "Undo" goes along.
 export default function StockLayout({
   children,
 }: {

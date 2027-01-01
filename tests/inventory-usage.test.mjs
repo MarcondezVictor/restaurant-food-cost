@@ -34,7 +34,7 @@ const item = (more) => ({
   ...more,
 });
 const last = (more) => ({ ...item().before, ...more });
-const WEEK = { days: 7, daysBefore: 7, before: "01/11" };
+const WEEK = { days: 7, daysBefore: 7, before: "1 Nov" };
 const compared = (more, period = WEEK) =>
   plain(comparePhrase(item(more), period));
 
@@ -53,34 +53,34 @@ test("Conferir looks at the number, and not at the reason", () => {
 
 test("the list: what does not add up, then from the most expensive, then what is missing", () => {
   const all = [
-    item({ name: "Água", used: "1", value: "9.50" }),
-    item({ name: "Sal", used: null, value: null }),
-    item({ name: "Refrigerante", used: "-6", value: "-12.00" }),
-    item({ name: "Queijo", used: "-1", value: null }),
-    item({ name: "Alho", used: "10", value: null }),
-    item({ name: "Molho", kind: "prepared", used: "-2000", value: "-24.00" }),
+    item({ name: "Water", used: "1", value: "9.50" }),
+    item({ name: "Salt", used: null, value: null }),
+    item({ name: "Soda", used: "-6", value: "-12.00" }),
+    item({ name: "Cheese", used: "-1", value: null }),
+    item({ name: "Garlic", used: "10", value: null }),
+    item({ name: "Sauce", kind: "prepared", used: "-2000", value: "-24.00" }),
     item({ name: "Picanha", value: "100.00" }),
     item({ name: "Banana", used: "0", value: "0.00" }),
   ];
   const names = (list) => list.map((one) => one.name);
   const { check, known, missing } = splitUsage(all);
-  assert.deepEqual(names(check), ["Refrigerante", "Queijo"]);
-  assert.deepEqual(names(known), ["Picanha", "Água", "Banana", "Molho"]);
-  assert.deepEqual(names(missing), ["Alho", "Sal"]);
+  assert.deepEqual(names(check), ["Soda", "Cheese"]);
+  assert.deepEqual(names(known), ["Picanha", "Water", "Banana", "Sauce"]);
+  assert.deepEqual(names(missing), ["Garlic", "Salt"]);
 });
 
 test("how much left, in kitchen language", () => {
   assert.equal(usedPhrase(item()), "42 kg");
-  assert.equal(usedPhrase(item({ used: "0" })), "Não saiu nada");
+  assert.equal(usedPhrase(item({ used: "0" })), "Nothing was used");
   assert.equal(usedPhrase(item({ used: null })), null);
   assert.equal(
     usedPhrase(item({ used: "-6", unit: "un" })),
-    "6 units a mais do que podia ter",
+    "6 units more than it could have",
   );
   const sauce = (used) => usedPhrase(item({ kind: "prepared", used }));
-  assert.equal(sauce("-2000"), "2 kg a mais no estoque");
-  assert.equal(sauce("2000"), "2 kg a menos no estoque");
-  assert.equal(sauce("0"), "O estoque não mudou");
+  assert.equal(sauce("-2000"), "2 kg more in stock");
+  assert.equal(sauce("2000"), "2 kg less in stock");
+  assert.equal(sauce("0"), "The stock did not change");
   assert.equal(plain(signedMoney("-24.00")), "−R$ 24.00");
   assert.equal(plain(signedMoney("2898.00")), "R$ 2,898.00");
 });
@@ -88,51 +88,51 @@ test("how much left, in kitchen language", () => {
 test("with no number, it says which one is missing", () => {
   const says = (more) =>
     missingPhrase(item({ used: null, value: null, ...more }), {
-      from: "08/11",
-      to: "15/11",
+      from: "8 Nov",
+      to: "15 Nov",
     });
-  assert.equal(says({ opening: null }), "Não foi contado em 08/11.");
-  assert.equal(says({ closing: null }), "Não foi contado em 15/11.");
+  assert.equal(says({ opening: null }), "Not counted on 8 Nov.");
+  assert.equal(says({ closing: null }), "Not counted on 15 Nov.");
   assert.equal(
     says({ opening: null, closing: null }),
-    "Falta a quantidade de 08/11 e a de 15/11.",
+    "Missing: the quantity on 8 Nov and on 15 Nov.",
   );
   assert.equal(
     says({ closing: null, why: { reason: "count_size" } }),
-    "Falta o tamanho da embalagem contada em 15/11.",
+    "Missing: the size of the package counted on 15 Nov.",
   );
-  assert.equal(says({ bought: null }), "Falta a medida de uma compra.");
-  assert.equal(says({ used: "42000" }), "Falta o custo.");
+  assert.equal(says({ bought: null }), "Missing: the size of a purchase.");
+  assert.equal(says({ used: "42000" }), "Missing: the cost.");
 });
 
 test("12a. The same number of days: the change is in the total", () => {
   assert.equal(
     compared(),
-    "Na semana antes: 35 kg (R$ 2,135.00). Saíram 7 kg e R$ 763.00 a mais.",
+    "The week before: 35 kg (R$ 2,135.00). 7 kg and R$ 763.00 more.",
   );
   assert.equal(
     compared({}, { ...WEEK, days: 10, daysBefore: 10 }),
-    "No período antes: 35 kg (R$ 2,135.00). Saíram 7 kg e R$ 763.00 a mais.",
+    "The period before: 35 kg (R$ 2,135.00). 7 kg and R$ 763.00 more.",
   );
   assert.equal(
     compared({ used: "34000", value: "2346.00" }),
-    "Na semana antes: 35 kg (R$ 2,135.00). Saiu 1 kg a menos, mas custou R$ 211.00 a mais.",
+    "The week before: 35 kg (R$ 2,135.00). 1 kg less, but it cost R$ 211.00 more.",
   );
   assert.equal(
     compared({ used: "35000", value: "2135.00" }),
-    "Na semana antes: 35 kg (R$ 2,135.00). Saiu o mesmo.",
+    "The week before: 35 kg (R$ 2,135.00). The same amount.",
   );
   assert.equal(
     compared({ used: "35000", value: "2100.00" }),
-    "Na semana antes: 35 kg (R$ 2,135.00). Saiu o mesmo, e custou R$ 35.00 a menos.",
+    "The week before: 35 kg (R$ 2,135.00). The same amount, and it cost R$ 35.00 less.",
   );
   assert.equal(
     compared({ before: last({ value: null }) }),
-    "Na semana antes: 35 kg. Saíram 7 kg a mais.",
+    "The week before: 35 kg. 7 kg more.",
   );
   assert.equal(
     compared({ before: last({ used: "0", value: "0.00" }) }),
-    "Na semana antes: não saiu nada (R$ 0.00). Saíram 42 kg e R$ 2,898.00 a mais.",
+    "The week before: nothing was used (R$ 0.00). 42 kg and R$ 2,898.00 more.",
   );
 });
 
@@ -141,23 +141,23 @@ test("12i. Another number of days: the change is per day", () => {
   // 50 kg against 35 kg is not 15 kg more.
   assert.equal(
     compared({ used: "50000" }, LONG),
-    "No período antes: 35 kg em 7 dias (R$ 2,135.00). Por dia: 5 kg agora, 5 kg antes.",
+    "The period before: 35 kg in 7 days (R$ 2,135.00). Per day: 5 kg now, 5 kg before.",
   );
   assert.match(
     compared({ used: "31000" }, { ...WEEK, days: 7, daysBefore: 21 }),
-    /Por dia: 4\.43 kg agora, 1\.67 kg antes\.$/,
+    /Per day: 4\.43 kg now, 1\.67 kg before\.$/,
   );
   assert.match(
     compared({ used: "3500", before: last({ used: "2" }) }, LONG),
-    /Por dia: 350 g agora, menos de 1 g antes\.$/,
+    /Per day: 350 g now, under 1 g before\.$/,
   );
   const units = (used, was) =>
     compared({ unit: "un", used, before: last({ used: was }) }, LONG);
-  assert.match(units("15", "7"), /Por dia: 1\.5 units agora, 1 unit antes\.$/);
+  assert.match(units("15", "7"), /Per day: 1\.5 units now, 1 unit before\.$/);
   // In the list, only that.
   assert.equal(
     plain(comparePhrase(item({ used: "50000" }), LONG, true)),
-    "Por dia: 5 kg agora, 5 kg antes.",
+    "Per day: 5 kg now, 5 kg before.",
   );
   assert.equal(daysBetween("2026-11-08", "2026-11-18"), 10);
   // Over the change of the clocks, and of the year.
@@ -172,38 +172,35 @@ test("with nothing to compare with, it says why", () => {
     compared({
       before: { used: null, value: null, status: "missing", reason },
     });
-  assert.equal(
-    without("not_counted"),
-    "Sem comparação: não foi contado em 01/11.",
-  );
+  assert.equal(without("not_counted"), "No comparison: not counted on 1 Nov.");
   assert.equal(
     without("count_size"),
-    "Sem comparação: falta o tamanho da embalagem contada em 01/11.",
+    "No comparison: missing the size of the package counted on 1 Nov.",
   );
   assert.equal(
     without("purchase_size"),
-    "Sem comparação: falta o tamanho de uma compra do período antes.",
+    "No comparison: missing the size of a purchase in the period before.",
   );
   assert.equal(
     compared({ before: last({ used: "-1000" }) }),
-    "Sem comparação: no período antes, a conta não fechou.",
+    "No comparison: in the period before, the numbers did not add up.",
   );
   assert.equal(compared({ used: "-6000" }), null);
   // How much a sauce changed is not how much was used.
   assert.equal(
     compared({ kind: "prepared", before: last({ used: "1000" }) }),
-    "Na semana antes: 1 kg a menos no estoque.",
+    "The week before: 1 kg less in stock.",
   );
 });
 
-test("the file opens in Excel in Portuguese, with every item", () => {
+test("the file opens in Excel, with every item", () => {
   const usage = {
     from: { id: "2", date: "2026-11-08" },
     to: "2026-11-15",
     before: "2026-11-01",
     items: [
       item({
-        name: "Refrigerante",
+        name: "Soda",
         unit: "un",
         opening: "24",
         bought: "0",
@@ -217,7 +214,7 @@ test("the file opens in Excel in Portuguese, with every item", () => {
       }),
       item(),
       item({
-        name: '=1+1;"Leite"',
+        name: '=1+1,"Milk"',
         bought: null,
         used: null,
         unitCost: null,
@@ -227,27 +224,24 @@ test("the file opens in Excel in Portuguese, with every item", () => {
       }),
     ],
   };
-  assert.equal(
-    usageFileName(usage),
-    "saiu-do-estoque-2026-11-08-a-2026-11-15.csv",
-  );
+  assert.equal(usageFileName(usage), "stock-used-2026-11-08-to-2026-11-15.csv");
   const file = usageFile(usage);
   assert.equal(file.codePointAt(0), 0xfeff);
   assert.deepEqual(file.slice(1).split("\r\n"), [
-    "Insumo;Grupo;Unidade;Tinha em 8 Nov 2026;Entrou;Ficou em 15 Nov 2026;Saiu;Custo médio (R$);Valor que saiu (R$);Situação;Saiu de 1 Nov 2026 a 8 Nov 2026;Valor que saiu de 1 Nov 2026 a 8 Nov 2026 (R$);Situação de 1 Nov 2026 a 8 Nov 2026",
-    "Refrigerante;Beverage;un;24;0;30;-6;2,5;-15;Estimated;;;Missing",
-    "Picanha;Food;kg;5;40;3;42;69;2898;Real;35;2135;Real",
+    "Ingredient,Group,Unit,Stock on 8 Nov 2026,Purchases,Stock on 15 Nov 2026,Used,Average cost (R$),Value used (R$),Status,Used from 1 Nov 2026 to 8 Nov 2026,Value used from 1 Nov 2026 to 8 Nov 2026 (R$),Status from 1 Nov 2026 to 8 Nov 2026",
+    "Soda,Beverage,un,24,0,30,-6,2.5,-15,Estimated,,,Missing",
+    "Picanha,Food,kg,5,40,3,42,69,2898,Real,35,2135,Real",
     // Not a formula, and what is not known is empty, never 0.
-    `"'=1+1;""Leite""";Sem grupo;kg;5;;3;;;;Missing;35;2135;Real`,
+    `"'=1+1,""Milk""",No group,kg,5,,3,,,,Missing,35,2135,Real`,
     "",
   ]);
   const first = usageFile({
     ...usage,
     before: null,
-    items: [item({ name: "Alho", used: "333.333333", before: null })],
+    items: [item({ name: "Garlic", used: "333.333333", before: null })],
   });
   assert.deepEqual(first.slice(1).split("\r\n").slice(1), [
-    "Alho;Food;kg;5;40;3;0,333333;69;2898;Real",
+    "Garlic,Food,kg,5,40,3,0.333333,69,2898,Real",
     "",
   ]);
 });

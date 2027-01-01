@@ -2,17 +2,23 @@
 
 Track what every dish really costs, from the purchase invoice to the actual food cost between two stock counts, with less work than the POS.
 
-> Status: **E0 base done.** Sign-in by e-mail code, companies, roles, invites, the design system, data status and the synthetic seed work end to end. Ingredients are registered one question at a time (E1), and each supplier has the list of what it sells and gets its invoices typed in (E2, in progress). The stock is counted on the phone, place by place (E4, in progress). Roadmap below.
+> Status: **paused** since January 2027; the repository stays as a portfolio. What works: sign-in by e-mail code, companies, roles and invites (E0), ingredients registered one question at a time (E1), suppliers and invoices typed in by hand (E2), and stock counts on the phone, the stock value at the weighted average cost and the food cost between two counts, for food, beverage and in total (E4). Not built: invoice XML upload, closing a period, and dish recipes (E3).
 
 ## The problem
 
 Restaurant POS systems already offer stock and food cost, but nobody feeds them: registering ingredients and invoices is slow and confusing. This app was built for a real independent restaurant (kept anonymous) with one rule: every task must take fewer taps than in the POS.
 
-## Demo
+## Screens
 
-A public demo comes later. Today it runs locally (below) with **Restaurant X**, a fictitious company with synthetic data.
+There is no public demo: it runs locally (below) with **Restaurant X**, a fictitious company with synthetic data. On the computer the sections are in a side menu; on the phone they are the Home, Purchases, Stock, Ingredients and Team tabs.
 
-<img src="docs/img/home.png" alt="Home screen of the owner of Restaurant X on a phone: what to do now, with one invoice to check, a new one to enter and an ingredient to register, and the Início, Compras, Estoque, Insumos and Equipe tabs" width="300">
+| Home                                                                                                                                                                                                                             | Food cost                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/img/home.png" alt="Home of the owner of Restaurant X on a computer: the food cost between the last two counts, marked Missing because 4 ingredients have no value, and what to do now, with an invoice to check"> | <img src="docs/img/food-cost.png" alt="Food cost from 13 Dec 2026 to 20 Dec 2026: stock at each count, purchases, used, staff meals and comps, with Total, Food and Beverage to choose from">                          |
+| **Stock count**                                                                                                                                                                                                                  | **Invoice**                                                                                                                                                                                                            |
+| <img src="docs/img/stock-count.png" alt="Stock counts beside the closed count of 20 Dec 2026: its stock value, by group, and a table of what was counted, with the value and status of each ingredient">                         | <img src="docs/img/invoice.png" alt="Invoices beside a checked invoice from Sample Dairy: invoice total, sum of the lines and difference as cards, and the line with its share of the freight and its cost per litre"> |
+
+An unknown value is never made up: it shows as Missing, and so does every result that depends on it.
 
 ## Run it locally
 
@@ -71,13 +77,13 @@ Built with an AI-assisted workflow: I define the requirements, architecture deci
 
 ## Roadmap
 
-| Stage | Delivers                                                                  |
-| ----- | ------------------------------------------------------------------------- |
-| E0    | Repository, auth, companies, roles, design system, synthetic seed         |
-| E1    | Ingredients, units, setup wizard                                          |
-| E2    | Suppliers, catalog, invoice XML upload, manual entry                      |
-| E3    | Dish recipes, sales import, theoretical food cost                         |
-| E4    | House preparations, stock counts on the phone, actual food cost (**MVP**) |
+| Stage | Delivers                                                                  | State                                   |
+| ----- | ------------------------------------------------------------------------- | --------------------------------------- |
+| E0    | Repository, auth, companies, roles, design system, synthetic seed         | Done                                    |
+| E1    | Ingredients, units, setup wizard                                          | Done; import from a list not built      |
+| E2    | Suppliers, catalog, invoice XML upload, manual entry                      | Manual entry done; XML upload not built |
+| E3    | Dish recipes, sales import, theoretical food cost                         | Not started                             |
+| E4    | House preparations, stock counts on the phone, actual food cost (**MVP**) | Done; closing a period not built        |
 
 Build order: E0, E1, E2, E4, E3. Actual food cost (E4) needs counts and house preparations, not dish recipes, so it comes before E3.
 

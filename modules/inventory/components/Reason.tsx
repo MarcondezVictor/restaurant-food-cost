@@ -47,28 +47,28 @@ export function Reason({
   if (isOther)
     return (
       <Frame
-        title="O que aconteceu?"
-        back={{ label: "Voltar", onClick: () => setOther(false) }}
+        title="What happened?"
+        back={{ label: "Back", onClick: () => setOther(false) }}
         note={item.name}
         screen={`motivo ${item.id} outro`}
       >
         <AnswerForm
-          label="Salvar"
+          label="Save"
           onAnswer={() => {
             const fix = readFix({ reason: "other", note });
             if (!fix)
               return setError(
                 note.trim() === ""
-                  ? "Escreva em poucas palavras o que aconteceu."
-                  : `Use até ${MAX_NOTE} letras.`,
+                  ? "Say in a few words what happened."
+                  : `Use up to ${MAX_NOTE} letters.`,
               );
             onAnswer(fix);
           }}
         >
           <Field
-            label="O que aconteceu"
+            label="What happened"
             name="note"
-            hint="Em poucas palavras, sem o nome de ninguém."
+            hint="In a few words, with nobody's name."
             autoComplete="off"
             autoCapitalize="sentences"
             autoFocus
@@ -92,7 +92,7 @@ export function Reason({
   });
   return (
     <Frame
-      title="Por que mudou?"
+      title="Why did it change?"
       back={back}
       note={item.name}
       screen={`motivo ${item.id}`}

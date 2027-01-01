@@ -45,10 +45,10 @@ type Props = {
 
 export function SalesScreen(props: Props) {
   const origin: Back & { href: string } = {
-    label: "Custo da comida",
+    label: "Food cost",
     href: `/empresa/${props.companyId}/custo/${props.countId}`,
   };
-  if (!useHydrated()) return <Opening back={origin}>Abrindo…</Opening>;
+  if (!useHydrated()) return <Opening back={origin}>Opening…</Opening>;
   return <Steps {...props} origin={origin} />;
 }
 
@@ -68,7 +68,7 @@ function Steps({
   const [food, setFood] = useState(sales?.food ? typedMoney(sales.food) : "");
   // The total that was read, once "Continuar" was tapped.
   const [read, setRead] = useState<string | null>(null);
-  // The total that "Está certo" answered for.
+  // The total that "It is right" answered for.
   const [isSure, setSure] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [failure, setFailure] = useState<string>();
@@ -87,7 +87,7 @@ function Steps({
     step === null
       ? origin
       : {
-          label: "Voltar",
+          label: "Back",
           onClick: () => go(step === FOOD ? SPLIT : null, true),
         };
 
@@ -124,12 +124,12 @@ function Steps({
         <OptionButtons
           options={[
             {
-              label: "Só o total",
+              label: "Only the total",
               picked: !!sales && sales.food === null,
               pick: () => void save({ total: read!, food: null }),
             },
             {
-              label: "Separar",
+              label: "Split",
               picked: !!sales?.food,
               pick: () => go(FOOD),
             },
@@ -137,7 +137,7 @@ function Steps({
         />
         {busy && (
           <p role="status" className="text-muted">
-            Salvando…
+            Saving…
           </p>
         )}
         {failed}
@@ -149,9 +149,9 @@ function Steps({
     return (
       <Frame title={FOOD_QUESTION} back={back} screen="comida">
         <AnswerForm
-          label="Salvar"
+          label="Save"
           loading={busy}
-          loadingLabel="Salvando…"
+          loadingLabel="Saving…"
           onAnswer={async (form) => {
             if (!checked.ok) {
               setError(checked.message);
@@ -161,7 +161,7 @@ function Steps({
           }}
         >
           <MoneyField
-            label="Comida"
+            label="Food"
             name="food"
             autoFocus
             value={food}
@@ -183,7 +183,7 @@ function Steps({
     checkedTotal.ok &&
     isAboveSales(sold, checkedTotal.value) &&
     isSure !== checkedTotal.value;
-  // Only after "Continuar": while typing, every number is below the cost.
+  // Only after "Continue": while typing, every number is below the cost.
   const isAsked = isAbove && read === checkedTotal.value;
   const next = (value: string) => {
     if (!canSplit) return void save({ total: value, food: null });
@@ -193,9 +193,9 @@ function Steps({
   return (
     <Frame title={salesQuestion(period, today)} back={back} screen="total">
       <AnswerForm
-        label="Continuar"
+        label="Continue"
         loading={busy}
-        loadingLabel="Salvando…"
+        loadingLabel="Saving…"
         onAnswer={(form) => {
           if (!checkedTotal.ok) {
             setError(checkedTotal.message);
@@ -206,7 +206,7 @@ function Steps({
         }}
       >
         <MoneyField
-          label="Vendas"
+          label="Sales"
           hint={SALES_OUT}
           name="total"
           autoFocus
@@ -229,7 +229,7 @@ function Steps({
                   next(checkedTotal.value);
                 }}
               >
-                Está certo
+                It is right
               </Button>
             </div>
           </div>

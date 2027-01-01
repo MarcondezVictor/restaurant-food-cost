@@ -36,19 +36,19 @@ export function Places({
   return (
     <Page
       tag={tag}
-      title="Onde você vai contar?"
+      title="Where will you count?"
       meaning={meaning}
       back={back}
       screen="onde"
       question
       actions={
-        <Button loadingLabel="Terminando…" onClick={onFinish}>
-          Terminar contagem
+        <Button loadingLabel="Finishing…" onClick={onFinish}>
+          Finish count
         </Button>
       }
     >
       {children}
-      <Rows label="Lugares">
+      <Rows label="Places">
         {groups.map(({ placeId, name, archived, entries, counted }) => (
           <Row
             key={placeId}
@@ -60,7 +60,7 @@ export function Places({
               line={
                 placeId === null && counted === 0
                   ? itemsCount(entries.length)
-                  : `${placeLine(counted, entries.length)}${archived ? " · saiu da lista" : ""}`
+                  : `${placeLine(counted, entries.length)}${archived ? " · left the list" : ""}`
               }
             />
           </Row>
@@ -68,11 +68,11 @@ export function Places({
       </Rows>
       <div className="flex flex-wrap justify-between gap-x-4">
         <Button variant="link" onClick={() => open("lugar-novo")}>
-          Novo lugar
+          New place
         </Button>
         {groups.some((one) => one.placeId !== null && !one.archived) && (
           <Button variant="link" onClick={() => open("arrumar")}>
-            Arrumar lugares
+            Arrange places
           </Button>
         )}
       </div>

@@ -68,21 +68,21 @@ function Table({
   values,
 }: Props & { money: boolean; values?: Values }) {
   const columns: Column<Key>[] = [
-    { key: "item", label: "Insumo" },
-    { key: "counted", label: "Contado", numeric: true },
+    { key: "item", label: "Ingredient" },
+    { key: "counted", label: "Counted", numeric: true },
     ...(money
-      ? [{ key: "value" as const, label: "Valor", numeric: true }]
+      ? [{ key: "value" as const, label: "Value", numeric: true }]
       : []),
   ];
   const valueOf = new Map(values?.map((one) => [one.itemId, one]));
 
   return (
     <DataTable
-      label="Insumos da contagem"
+      label="Ingredients in the count"
       meaning={meaning}
       columns={columns}
       main={money ? "value" : "counted"}
-      empty="Nenhum insumo contado."
+      empty="No ingredient counted."
       rows={rows.map((row) => {
         const { item, entries } = row;
         const total = totals?.find((one) => one.itemId === item.id);
@@ -105,7 +105,7 @@ function Table({
         // that is known in its place.
         const amount = counted.value
           ? formatAmount(counted.value, item.baseUnit)
-          : "Falta";
+          : "Missing";
         // The places under the name, not a column of their own: with the
         // list beside it, one more column did not fit at 1280 px.
         const name = (
@@ -156,7 +156,7 @@ function Table({
                 <span className="text-muted">Calculando…</span>
               ) : (
                 <>
-                  {priced?.value ? formatMoney(priced.value) : "Falta"}
+                  {priced?.value ? formatMoney(priced.value) : "Missing"}
                   {priced?.unitCost && (
                     <span className="block text-caption whitespace-nowrap text-muted">
                       {" "}

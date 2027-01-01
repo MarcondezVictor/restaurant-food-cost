@@ -20,11 +20,11 @@ import {
 import { CostNotices, type CostProps } from "./CostNotices.tsx";
 
 export const NO_VALUE_NOW =
-  "Não deu para calcular o valor do estoque agora. Atualize a tela para tentar de novo.";
+  "Could not work out the stock value now. Refresh the page to try again.";
 
 type Props = CostProps & {
   value: StockValue;
-  // "30/11"
+  // "30 Nov"
   day: string;
   // What each item is worth.
   onOpen: () => void;
@@ -36,9 +36,9 @@ export function StockTotalCard(props: Props) {
       key={props.value.id}
       fallback={
         <section className="flex min-h-80 flex-col gap-2 rounded-card border border-border bg-surface p-4">
-          <h2 className="font-semibold">Valor do estoque</h2>
+          <h2 className="font-semibold">Stock value</h2>
           <p role="status" className="text-muted">
-            Calculando…
+            Calculating…
           </p>
         </section>
       }
@@ -54,8 +54,8 @@ function Card({ value, day, onOpen, ...costs }: Props) {
   const before = use(value.before);
   if (!total) return <StatusLine tone="danger">{NO_VALUE_NOW}</StatusLine>;
   const card = {
-    label: "Valor do estoque",
-    meaning: `É quanto custou o que estava na casa no fim de ${day}.`,
+    label: "Stock value",
+    meaning: `The cost of what was in the house at the end of ${day}.`,
   };
   const { status } = total;
   const closing = closingPhrase(total);
@@ -85,7 +85,7 @@ function Card({ value, day, onOpen, ...costs }: Props) {
       )}
       {closing && <p className="text-muted">{closing}</p>}
       <ul
-        aria-label="Valor por grupo"
+        aria-label="Value by group"
         className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
       >
         {inOrder(total.groups).map((one) => (
@@ -104,7 +104,7 @@ function Card({ value, day, onOpen, ...costs }: Props) {
         ))}
       </ul>
       <Button variant="secondary" onClick={onOpen}>
-        Ver por insumo
+        See by ingredient
       </Button>
     </div>
   );

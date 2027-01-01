@@ -35,7 +35,7 @@ Columns and limits: `supabase/migrations/20261223000000_r23_stock_counts.sql`, `
 
 Rules that later code must know:
 
-- **Not counted is not zero.** A line with no amount was not counted. "Acabou" is 0 loose, and it is `real` even when nobody knows the size of the package.
+- **Not counted is not zero.** A line with no amount was not counted. "None left" is 0 loose, and it is `real` even when nobody knows the size of the package.
 - **Only one of the fields typed:** the others count as none and stay empty in the table. A field typed and then emptied keeps its row, with no quantity.
 - **Read the totals from the views**, never from the amounts. `stock_count_line_totals` is one item in one place, and `stock_count_item_totals` is the item in all of them. One size unknown, or one place not counted, leaves no total and `missing`: never a smaller number that looks right.
 - **`base_quantity` is written only by a trigger**, with the packages of that moment (ADR 0012, rule 7). `amountInBase()` in `rules.ts` is the same rule, for the screen. A package corrected later changes nothing; `outdatedPackages()` finds it, and writing the quantity again calculates it again, on purpose. A size that was missing is filled once, when someone answers it.
@@ -66,7 +66,7 @@ ADR 0012, rules 5, 6, 9 and 10. Migrations: `supabase/migrations/20261227000000_
 - **Closing starts from the stored costs** of the counts before, when they are certain, so it reads only the invoices since then. With two years of data (200 ingredients, 103 counts, 30,000 invoice lines) it takes 0.2 s, and 0.8 s when every cost is an estimate since the first count.
 - **An update keeps the stored recipe** of each preparation, at the new costs. With `item_id`, it takes today's recipe for that one alone.
 - **A quantity that changes after closing** stores the cost of that item again at the end of the transaction. Back to the former quantity, the former costs come back too.
-- **"Quando fechou: R$ …"** is `stock_count_closing_value`: the first lines, at the costs stored by the closing. It is shown under the value only when it is different, after a correction or an update (`closingPhrase()` in `value.ts`).
+- **"When it closed: R$ …"** is `stock_count_closing_value`: the first lines, at the costs stored by the closing. It is shown under the value only when it is different, after a correction or an update (`closingPhrase()` in `value.ts`).
 - **One lock per company** (`stock_counts_lock`) is taken first by closing, updating, undoing, cancelling, bringing back and changing the day: they touch different rows, and each one reads what the others store.
 - **The count before:** `getPendingBefore()` says if the one this count starts from has an update to make. It is shown on the count, and asked before closing.
 - **Why, and who has the answer.** `reason` is there when a value is `simulated` or `missing`, and `reason_item_id` is the item to open: for a sauce, it may be the milk two recipes below. With several reasons, it is the first one of `stock_value_reason` among the weakest; the next one shows up when it is answered.
@@ -111,7 +111,7 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 
 | Address              | What it is                                                             |
 | -------------------- | ---------------------------------------------------------------------- |
-| `estoque`            | The open count, the closed ones, and "Contar estoque"                  |
+| `estoque`            | The open count, the closed ones, and "Count stock"                     |
 | `estoque/contar`     | Which day the stock is from. With a count open, it goes straight to it |
 | `estoque/[countId]`  | The whole count, open or closed. Each question is a step (`?passo=`)   |
 | `estoque/canceladas` | Cancelled counts, to bring one back                                    |
@@ -120,12 +120,12 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 - **The draft** (`storage.ts`) is on the phone, one per person, company and count, written at every answer. It is sent when a place is done, on the way back to the places and before closing. An answer leaves the phone only when the server says that it was saved.
 - **What a place shows** comes from `groupsOf()` in `counting.ts`: what is saved, with the draft over it. It is the same list that closing writes down.
 - **What it is worth** (`StockTotalCard`, and `?passo=valor` for each item) is only on a closed count. What has no value or is an estimate comes first, and an answer given in the count goes back to that list.
-- **What changed after it closed** (`CostNotices`) comes above the value: first the count before, and then this one, with "Atualizar o valor". `?passo=receita-…` is a preparation whose recipe is another one now. `?passo=antes` comes before closing, when the count before has an update to make.
-- **What left the stock** (`UsageList`, `?passo=saiu`, and `UsageItem` for one item) is on a closed count that has another before it. `usage.ts` has the sentences, the order and the file. "Conferir" comes first: the bought items with more than there could be. Then the 20 that cost the most, and the search finds the others. Between periods of different lengths, it compares per day. Each number of the sum opens the place where it is corrected, and a correction made in this count comes back to it. The file for Excel has every item and is made on the phone, with no request.
-- **The food cost** (`modules/cmv`) is linked from the same place. What it finds missing in a count opens here with `&de=custo-<countId>`, and goes back there when it is saved. "Não tinha", for an item with no line in a closed count, is `answerNone()`. An item that the count before had and that was archived since can still be counted in this one.
+- **What changed after it closed** (`CostNotices`) comes above the value: first the count before, and then this one, with "Update the value". `?passo=receita-…` is a preparation whose recipe is another one now. `?passo=antes` comes before closing, when the count before has an update to make.
+- **What was used from stock** (`UsageList`, `?passo=saiu`, and `UsageItem` for one item) is on a closed count that has another before it. `usage.ts` has the sentences, the order and the file. "Check" comes first: the bought items with more than there could be. Then the 20 that cost the most, and the search finds the others. Between periods of different lengths, it compares per day. Each number of the sum opens the place where it is corrected, and a correction made in this count comes back to it. The file for Excel has every item and is made on the phone, with no request: comma-separated, with a dot for decimals.
+- **The food cost** (`modules/cmv`) is linked from the same place. What it finds missing in a count opens here with `&de=custo-<countId>`, and goes back there when it is saved. Answering none, for an item with no line in a closed count, is `answerNone()`. An item that the count before had and that was archived since can still be counted in this one.
 - **The last count is only shown**, never filled in: one tap on "the same" would give counts that nobody counted.
 - **Conflicts** are asked one at a time, and never over the answer being typed.
-- **Correcting a closed count** asks "Por que mudou?" over an answer (`Reason`, `?passo=motivo`), never over nothing counted. "Outro motivo" asks for a few words, with no names. It is saved at once, with "Desfazer" in the message. The line then says what it was at closing, when and by whom it changed, and why (`correctionPhrase()` in `text.ts`). An older correction is undone on the screen of that item, newest first. A package size of today in a closed count is one tap, also with undo.
+- **Correcting a closed count** asks "Why did it change?" over an answer (`Reason`, `?passo=motivo`), never over nothing counted. "Another reason" asks for a few words, with no names. It is saved at once, with "Undo" in the message. The line then says what it was at closing, when and by whom it changed, and why (`correctionPhrase()` in `text.ts`). An older correction is undone on the screen of that item, newest first. A package size of today in a closed count is one tap, also with undo.
 
 ## 8. In and out of this stage
 

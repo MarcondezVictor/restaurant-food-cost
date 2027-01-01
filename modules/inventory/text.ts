@@ -30,10 +30,10 @@ import type {
   SavedLine,
 } from "./types.ts";
 
-export const NO_PLACE = "Ainda sem lugar";
+export const NO_PLACE = "No place yet";
 
 export const itemsCount = (count: number) =>
-  count === 1 ? "1 insumo" : `${count} insumos`;
+  count === 1 ? "1 ingredient" : `${count} ingredients`;
 
 // ---------------------------------------------------------------------------
 // Places
@@ -45,19 +45,20 @@ export function checkPlaceName(
   typed: string,
 ): { ok: true; value: string } | { ok: false; message: string } {
   const value = cleanName(typed);
-  if (value === "") return { ok: false, message: "Escreva o nome do lugar." };
+  if (value === "")
+    return { ok: false, message: "Type the name of the place." };
   return value.length > MAX_PLACE_NAME
     ? {
         ok: false,
-        message: `O nome pode ter até ${MAX_PLACE_NAME} letras. Use um menor.`,
+        message: `The name can have up to ${MAX_PLACE_NAME} letters. Use a shorter one.`,
       }
     : { ok: true, value };
 }
 
-// "Ainda não contado", "2 de 5"
+// "Not counted yet", "2 of 5"
 export function placeLine(counted: number, total: number): string {
-  if (total === 0) return "Ainda vazio";
-  return counted === 0 ? "Ainda não contado" : `${counted} de ${total}`;
+  if (total === 0) return "Still empty";
+  return counted === 0 ? "Not counted yet" : `${counted} of ${total}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -65,19 +66,19 @@ export function placeLine(counted: number, total: number): string {
 // ---------------------------------------------------------------------------
 
 export function resultLine({ notCounted }: Pick<ListedCount, "notCounted">) {
-  if (notCounted === 0) return "Completa";
-  return `Parcial, ${notCounted === 1 ? "faltou 1" : `faltaram ${notCounted}`}`;
+  if (notCounted === 0) return "Complete";
+  return `Partial, ${notCounted} not counted`;
 }
 
 export const openLine = (count: ListedCount, today: string) =>
-  `Fim de ${formatDay(count.date, today)} · ${progressLine(count.counted, count.counted + count.notCounted)}`;
+  `End of ${formatDay(count.date, today)} · ${progressLine(count.counted, count.counted + count.notCounted)}`;
 
 export const progressLine = (counted: number, total: number) =>
-  `${counted} de ${total} ${total === 1 ? "contado" : "contados"}`;
+  `${counted} of ${total} counted`;
 
 export function finishedMessage(notCounted: number): string {
-  if (notCounted === 0) return "Contagem terminada. Você contou tudo.";
-  return `Contagem terminada. Ficou parcial: ${notCounted === 1 ? "faltou" : "faltaram"} ${itemsCount(notCounted)}.`;
+  if (notCounted === 0) return "Count finished. You counted everything.";
+  return `Count finished. It is partial: ${itemsCount(notCounted)} not counted.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +106,7 @@ export const outsideIn = (packages: Packages): Packages =>
       a.name.localeCompare(b.name, "pt-BR"),
   );
 
-// "3 garrafas + 500 ml", "Acabou"
+// "3 bottles + 500 ml", "None left"
 export function answerText(
   answer: CountAnswer,
   { packages, baseUnit }: Pick<LinkedItem, "packages" | "baseUnit">,
@@ -120,8 +121,11 @@ export function answerText(
     .filter((one) => compare(one.value, ZERO) > 0)
     .map((one) => countOf(one.value, one.name));
   if (compare(loose, ZERO) > 0) parts.push(formatAmount(loose, baseUnit));
-  return parts.length === 0 ? "Acabou" : parts.join(" + ");
+  return parts.length === 0 ? NONE_LEFT : parts.join(" + ");
 }
+
+// Nothing of it, as the count says it.
+export const NONE_LEFT = "None left";
 
 // The label of the field for closed packages: "Closed boxes".
 export function closedLabel(name: string): string {
@@ -130,17 +134,17 @@ export function closedLabel(name: string): string {
 }
 
 const HOW_MANY: Record<MeasureUnit, string> = {
-  kg: "Quantos quilos",
-  g: "Quantos gramas",
-  L: "Quantos litros",
-  ml: "Quantos ml",
-  un: "Quantas unidades",
+  kg: "How many kilos",
+  g: "How many grams",
+  L: "How many litres",
+  ml: "How many ml",
+  un: "How many units",
 };
 
 // With a field for packages above it, only what is open or loose goes here.
 export function looseLabel(unit: MeasureUnit, hasPackages: boolean): string {
   if (!hasPackages) return HOW_MANY[unit];
-  return unit === "un" ? "Unidades soltas" : "Aberto ou solto";
+  return unit === "un" ? "Loose units" : "Open or loose";
 }
 
 // The first one is the one people say.
@@ -155,7 +159,7 @@ export const unitsOf = (unit: BaseUnit, hasPackages: boolean): MeasureUnit[] =>
         ? ["ml", "L"]
         : ["L", "ml"];
 
-// A stored quantity as a person would type it: 1500 g is "1,5" kg.
+// A stored quantity as a person would type it: 1500 g is "1.5" kg.
 export function typedAs(
   quantity: string | undefined,
   units: readonly MeasureUnit[],
@@ -201,7 +205,7 @@ export function unknownIn(
 }
 
 export const unknownSize = (name: string) =>
-  `Falta saber quanto vem em 1 ${oneOf(name)}.`;
+  `Missing: how much comes in 1 ${oneOf(name)}.`;
 
 // What the app read in the fields, with everything in one amount.
 export function understoodAnswer(
@@ -210,13 +214,13 @@ export function understoodAnswer(
   loose: { text: string; unit: MeasureUnit },
 ): string {
   const text = answerText(answer, item);
-  if (text === "Acabou") return "Entendi: acabou.";
+  if (text === NONE_LEFT) return "Read as none left.";
   if (Object.keys(answer).every((key) => key === LOOSE))
     return `${understood(loose.text, loose.unit)}.`;
   const total = countedInBase(answer, item.packages)?.value;
   return total
-    ? `Entendi: ${text} = ${formatAmount(total, item.baseUnit)}.`
-    : `Entendi: ${text}.`;
+    ? `Read as ${text} = ${formatAmount(total, item.baseUnit)}.`
+    : `Read as ${text}.`;
 }
 
 // A package that had another size when it was counted.
@@ -240,15 +244,15 @@ export function outdatedPhrase(
 
 // The reasons a person picks, in this order.
 export const FIX_LABELS = {
-  counted_wrong: "Contei errado",
-  typed_wrong: "Digitei errado",
-  other: "Outro motivo",
+  counted_wrong: "I counted wrong",
+  typed_wrong: "I typed wrong",
+  other: "Another reason",
 } as const satisfies Partial<Record<AdjustmentReason, string>>;
 
 const MINUS_ONE = toFraction(-1)!;
 const isSome = (quantity: string) => compare(toFraction(quantity)!, ZERO) > 0;
 
-// "10 caixas a menos", "500 g a mais". null: the same, or not comparable.
+// "10 boxes less", "500 g more". null: the same, or not comparable.
 export function differencePhrase(
   before: CountAnswer,
   after: CountAnswer,
@@ -277,12 +281,12 @@ export function differencePhrase(
   }
   if (!difference || compare(difference, ZERO) === 0) return null;
   const isMore = compare(difference, ZERO) > 0;
-  return `${say(isMore ? difference : multiply(difference, MINUS_ONE))} a ${isMore ? "mais" : "menos"}`;
+  return `${say(isMore ? difference : multiply(difference, MINUS_ONE))} ${isMore ? "more" : "less"}`;
 }
 
 // What happened to a line after its count closed. null: nothing.
-// "Na contagem: 13 caixas. Corrigido em 05/12, por você: 3 caixas (10 caixas a
-// menos). Digitei errado."
+// "In the count: 13 boxes. Corrected on 5 Dec, by you: 3 boxes (10 boxes
+// less). I typed wrong."
 export function correctionPhrase(
   { closing, corrections }: Pick<SavedLine, "closing" | "corrections">,
   item: Pick<LinkedItem, "packages" | "baseUnit">,
@@ -294,29 +298,29 @@ export function correctionPhrase(
     last.by === null
       ? ""
       : last.by === userId
-        ? ", por você"
-        : ", por outra pessoa";
+        ? ", by you"
+        : ", by someone else";
   const when = `${formatDay(last.on, today)}${by}`;
   if (last.reason === "late" && corrections.length === 1)
-    return `Não foi contado. Entrou depois de fechar, em ${when}.`;
+    return `Not counted. Added after closing, on ${when}.`;
   const before = corrections.at(-2)?.answer ?? closing;
   const start = closing
-    ? `Na contagem: ${answerText(closing, item)}.`
-    : "Na contagem: não foi contado.";
+    ? `In the count: ${answerText(closing, item)}.`
+    : "In the count: not counted.";
   const times =
     corrections.length > 1
-      ? `Corrigido ${corrections.length} vezes, a última em ${when}`
-      : `Corrigido em ${when}`;
+      ? `Corrected ${corrections.length} times, last on ${when}`
+      : `Corrected on ${when}`;
   if (last.reason === "package")
-    return `${start} ${times}, com a embalagem de hoje.`;
-  const now = last.answer ? answerText(last.answer, item) : "sem contar";
+    return `${start} ${times}, with the package of today.`;
+  const now = last.answer ? answerText(last.answer, item) : "not counted";
   const difference =
     before && last.answer && differencePhrase(before, last.answer, item);
   const why =
     last.reason === "other"
       ? `“${last.note}”`
       : last.reason === "late"
-        ? "Entrou depois de fechar."
+        ? "Added after closing."
         : `${FIX_LABELS[last.reason]}.`;
   return `${start} ${times}: ${now}${difference ? ` (${difference})` : ""}. ${why}`;
 }
@@ -329,11 +333,11 @@ export function fixQuestion(
   item: Pick<LinkedItem, "packages" | "baseUnit">,
   isCorrected = false,
 ): string {
-  const was = before ? answerText(before, item) : "não foi contado";
-  const is = after ? answerText(after, item) : "sem contar";
+  const was = before ? answerText(before, item) : "not counted";
+  const is = after ? answerText(after, item) : "not counted";
   const difference = before && after && differencePhrase(before, after, item);
   const start = isCorrected
-    ? `Já corrigido para ${was}.`
-    : `Na contagem: ${was}.`;
-  return `${start} Agora: ${is}${difference ? ` (${difference})` : ""}.`;
+    ? `Already corrected to ${was}.`
+    : `In the count: ${was}.`;
+  return `${start} Now: ${is}${difference ? ` (${difference})` : ""}.`;
 }

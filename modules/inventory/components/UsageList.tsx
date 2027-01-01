@@ -32,7 +32,7 @@ import {
 import { CostNotices, type CostProps } from "./CostNotices.tsx";
 
 export const NO_USAGE_NOW =
-  "Não deu para calcular o que saiu agora. Atualize a tela para tentar de novo.";
+  "Could not calculate what was used now. Refresh the page to try again.";
 
 type Props = CostProps & {
   value: StockValue;
@@ -42,7 +42,7 @@ type Props = CostProps & {
 export function UsageList({ back, ...props }: Props & { back: Back }) {
   return (
     <Frame
-      title="O que saiu do estoque"
+      title="What was used from stock"
       back={back}
       screen="saiu"
       question={false}
@@ -51,7 +51,7 @@ export function UsageList({ back, ...props }: Props & { back: Back }) {
         key={props.value.id}
         fallback={
           <p role="status" className="text-muted">
-            Calculando…
+            Calculating…
           </p>
         }
       >
@@ -93,8 +93,8 @@ function List({ value, dayOf, listPath, onUpdate, onOpen }: Props) {
   if (usage === "none")
     return (
       <p>
-        Esta é a primeira contagem. O que saiu aparece a partir da próxima,
-        quando der para comparar as duas.
+        This is the first count. What was used shows from the next one, when the
+        two can be compared.
       </p>
     );
 
@@ -131,42 +131,42 @@ function List({ value, dayOf, listPath, onUpdate, onOpen }: Props) {
         />
       )}
       <p>
-        De {from} a {to} · {daysCount(period.days)}
+        From {from} to {to} · {daysCount(period.days)}
         <span className="block text-caption text-muted">
           {period.before
-            ? `Comparado com ${period.before} a ${from} · ${daysCount(period.daysBefore!)}`
-            : "É o primeiro período. No próximo já dá para comparar."}
+            ? `Compared with ${period.before} to ${from} · ${daysCount(period.daysBefore!)}`
+            : "It is the first period. The next one can be compared."}
         </span>
       </p>
       <SearchField value={search} onChange={setSearch} />
       {found ? (
         found.length === 0 ? (
           <p role="status" className="text-muted">
-            Nenhum insumo com esse nome.
+            No ingredient with this name.
           </p>
         ) : (
-          list("Achados", found)
+          list("Found", found)
         )
       ) : (
         <>
           {check.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="font-semibold">Conferir</h2>
+              <h2 className="font-semibold">Check</h2>
               <p className="text-simulated">
-                {itemsCount(check.length)} {check.length === 1 ? "tem" : "têm"}{" "}
-                mais no estoque do que podia ter. Falta uma nota, ou uma
-                contagem está errada.
+                {itemsCount(check.length)} {check.length === 1 ? "has" : "have"}{" "}
+                more in stock than possible. An invoice is missing, or a count
+                is wrong.
               </p>
-              {list("Conferir", check)}
+              {list("Check", check)}
             </section>
           )}
           {known.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="font-semibold">Do que custou mais</h2>
-              {list("O que saiu", known.slice(0, TOP))}
+              <h2 className="font-semibold">What cost most</h2>
+              {list("What was used", known.slice(0, TOP))}
               {more > 0 && (
                 <p className="text-muted">
-                  Mais {itemsCount(more)}. Procure pelo nome.
+                  {itemsCount(more)} more. Search by name.
                 </p>
               )}
             </section>
@@ -174,16 +174,16 @@ function List({ value, dayOf, listPath, onUpdate, onOpen }: Props) {
           {missing.length > 0 && (
             <section className="flex flex-col gap-2">
               <p className="text-muted">
-                {itemsCount(missing.length)} sem número: não{" "}
-                {missing.length === 1 ? "foi contado" : "foram contados"} nas
-                duas vezes, ou falta um tamanho ou um custo.
+                {itemsCount(missing.length)} with no number:{" "}
+                {missing.length === 1 ? "it was" : "they were"} not counted both
+                times, or a size or a cost is missing.
               </p>
               {isMissingOpen ? (
-                list("Sem número", missing)
+                list("No number", missing)
               ) : (
                 <div>
                   <Button variant="link" onClick={() => setMissingOpen(true)}>
-                    Ver o que falta
+                    See what is missing
                   </Button>
                 </div>
               )}
@@ -191,7 +191,7 @@ function List({ value, dayOf, listPath, onUpdate, onOpen }: Props) {
           )}
           {usage.items.length > 0 && (
             <Button variant="secondary" onClick={() => save(usage)}>
-              Baixar para o Excel
+              Download for Excel
             </Button>
           )}
         </>

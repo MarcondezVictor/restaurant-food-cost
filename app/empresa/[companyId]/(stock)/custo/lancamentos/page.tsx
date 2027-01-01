@@ -24,19 +24,16 @@ export default async function OutflowsPage({
   const base = `/empresa/${companyId}`;
   const day = last && formatDay(last.date, today);
   return (
-    <Screen
-      title={OUTFLOWS}
-      back={{ label: "Estoque", href: `${base}/estoque` }}
-    >
+    <Screen title={OUTFLOWS} back={{ label: "Stock", href: `${base}/estoque` }}>
       <p>
-        O que saiu do estoque e não foi vendido. Lance no dia, e a próxima
-        contagem já sai com o custo certo.
+        What left the stock and was not sold. Add it on the day, and the next
+        count has the right cost.
       </p>
       <h2 className="font-semibold">
-        {day ? `Desde a contagem de ${day}` : "O que já foi lançado"}
+        {day ? `Since the count of ${day}` : "What was added"}
       </h2>
       {outflows.length === 0 ? (
-        <p className="text-muted">Nada foi lançado ainda.</p>
+        <p className="text-muted">Nothing was added yet.</p>
       ) : (
         <OutflowList
           companyId={companyId}
@@ -47,17 +44,17 @@ export default async function OutflowsPage({
       )}
       {more && (
         <p className="text-muted">
-          Só os {outflows.length} mais novos aparecem aqui. Os outros contam do
-          mesmo jeito.
+          Only the {outflows.length} newest show here. The others count the
+          same.
         </p>
       )}
       {last?.hasCost && (
         <TextLink href={`${base}/custo/${last.id}`}>
-          Ver o custo da comida até {day}
+          See the food cost up to {day}
         </TextLink>
       )}
       <BottomBar>
-        <ButtonLink href={`${base}/custo/lancar`}>Lançar</ButtonLink>
+        <ButtonLink href={`${base}/custo/lancar`}>Add</ButtonLink>
       </BottomBar>
     </Screen>
   );

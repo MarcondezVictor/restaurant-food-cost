@@ -35,7 +35,7 @@ export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 export const daysCount = (days: number) =>
-  days === 1 ? "1 dia" : `${days} dias`;
+  days === 1 ? "1 day" : `${days} days`;
 
 // ---------------------------------------------------------------------------
 // The list
@@ -72,13 +72,13 @@ export function splitUsage(items: readonly ItemUsage[]) {
 // One item
 // ---------------------------------------------------------------------------
 
-// "−R$ 24,00": more of a preparation than before.
+// "−R$ 24.00": more of a preparation than before.
 export const signedMoney = (value: string) =>
   isNegative(read(value))
     ? `−${formatMoney(size(read(value)))}`
     : formatMoney(value);
 
-// "42 kg", "6 unidades a mais do que podia ter", "2 kg a mais no estoque".
+// "42 kg", "6 units more than it could have", "2 kg more in stock".
 export function usedPhrase({
   kind,
   used,
@@ -89,10 +89,10 @@ export function usedPhrase({
   const amount = formatAmount(size(value), unit);
   if (kind === "prepared")
     return isZero(value)
-      ? "O estoque não mudou"
-      : `${amount} a ${isNegative(value) ? "mais" : "menos"} no estoque`;
-  if (isZero(value)) return "Não saiu nada";
-  return isNegative(value) ? `${amount} a mais do que podia ter` : amount;
+      ? "The stock did not change"
+      : `${amount} ${isNegative(value) ? "more" : "less"} in stock`;
+  if (isZero(value)) return "Nothing was used";
+  return isNegative(value) ? `${amount} more than it could have` : amount;
 }
 
 // Why there is no quantity, or no money. The days come already formatted.
@@ -105,18 +105,18 @@ export function missingPhrase(
   }: Pick<ItemUsage, "opening" | "closing" | "used" | "why">,
   { from, to }: { from: string; to: string },
 ): string {
-  if (used !== null) return "Falta o custo.";
+  if (used !== null) return "Missing: the cost.";
   if (opening === null && closing === null)
-    return `Falta a quantidade de ${from} e a de ${to}.`;
+    return `Missing: the quantity on ${from} and on ${to}.`;
   if (opening !== null && closing !== null)
-    return "Falta a medida de uma compra.";
+    return "Missing: the size of a purchase.";
   const day = closing === null ? to : from;
   return why?.reason === "count_size"
-    ? `Falta o tamanho da embalagem contada em ${day}.`
-    : `Não foi contado em ${day}.`;
+    ? `Missing: the size of the package counted on ${day}.`
+    : `Not counted on ${day}.`;
 }
 
-// For one day of the period: "4,43 kg", "350 g", "1,5 unidades". Two decimals
+// For one day of the period: "4.43 kg", "350 g", "1.5 units". Two decimals
 // of the size people say are enough to compare.
 function perDay(value: Fraction, days: number, unit: BaseUnit): string {
   const one = divide(value, toFraction(days)!);
@@ -128,8 +128,8 @@ function perDay(value: Fraction, days: number, unit: BaseUnit): string {
   );
   return isZero(cut) && !isZero(one)
     ? unit === "un"
-      ? "menos de 0,1 unidade"
-      : `menos de 1 ${unit}`
+      ? "under 0.1 unit"
+      : `under 1 ${unit}`
     : formatAmount(cut, unit);
 }
 
@@ -149,25 +149,25 @@ export function comparePhrase(
   if (last.used === null)
     // The count that starts this period is known, so it was the other one.
     return last.reason === "purchase_size"
-      ? "Sem comparação: falta o tamanho de uma compra do período antes."
+      ? "No comparison: missing the size of a purchase in the period before."
       : last.reason === "count_size"
-        ? `Sem comparação: falta o tamanho da embalagem contada em ${before}.`
-        : `Sem comparação: não foi contado em ${before}.`;
+        ? `No comparison: missing the size of the package counted on ${before}.`
+        : `No comparison: not counted on ${before}.`;
   const when =
-    days === 7 && daysBefore === 7 ? "Na semana antes" : "No período antes";
+    days === 7 && daysBefore === 7 ? "The week before" : "The period before";
   const now = read(used);
   const was = read(last.used);
   if (one.kind === "prepared")
     return `${when}: ${lower(usedPhrase({ ...one, used: last.used })!)}.`;
   if (isNegative(was))
-    return "Sem comparação: no período antes, a conta não fechou.";
+    return "No comparison: in the period before, the numbers did not add up.";
   const money = last.value === null ? "" : ` (${formatMoney(last.value)})`;
-  const amount = isZero(was) ? "não saiu nada" : formatAmount(was, unit);
+  const amount = isZero(was) ? "nothing was used" : formatAmount(was, unit);
   if (days !== daysBefore) {
-    const daily = `Por dia: ${perDay(now, days, unit)} agora, ${perDay(was, daysBefore, unit)} antes.`;
+    const daily = `Per day: ${perDay(now, days, unit)} now, ${perDay(was, daysBefore, unit)} before.`;
     return isShort
       ? daily
-      : `${when}: ${amount} em ${daysCount(daysBefore)}${money}. ${daily}`;
+      : `${when}: ${amount} in ${daysCount(daysBefore)}${money}. ${daily}`;
   }
   return `${when}: ${amount}${money}. ${changePhrase(
     minus(now, was),
@@ -186,26 +186,24 @@ export type Period = {
 
 const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
 
-// "Saíram 7 kg e R$ 763,00 a mais.", "Saíram 2 kg a menos, mas custou R$ 10,00
-// a mais."
+// "7 kg and R$ 763.00 more.", "2 kg less, but it cost R$ 10.00 more."
 function changePhrase(
   amount: Fraction,
   money: Fraction | null,
   unit: BaseUnit,
 ): string {
-  const way = (value: Fraction) => (isNegative(value) ? "a menos" : "a mais");
+  const way = (value: Fraction) => (isNegative(value) ? "less" : "more");
   const cents = money && !isZero(read(toDecimal(money, 2))) ? money : null;
   if (isZero(amount))
     return cents
-      ? `Saiu o mesmo, e custou ${formatMoney(size(cents))} ${way(cents)}.`
-      : "Saiu o mesmo.";
+      ? `The same amount, and it cost ${formatMoney(size(cents))} ${way(cents)}.`
+      : "The same amount.";
   const much = formatAmount(size(amount), unit);
-  const said = `${much.startsWith("1 ") ? "Saiu" : "Saíram"} ${much}`;
-  if (!cents) return `${said} ${way(amount)}.`;
+  if (!cents) return `${much} ${way(amount)}.`;
   const cost = formatMoney(size(cents));
   return isNegative(amount) === isNegative(cents)
-    ? `Saíram ${much} e ${cost} ${way(amount)}.`
-    : `${said} ${way(amount)}, mas custou ${cost} ${way(cents)}.`;
+    ? `${much} and ${cost} ${way(amount)}.`
+    : `${much} ${way(amount)}, but it cost ${cost} ${way(cents)}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -215,7 +213,7 @@ function changePhrase(
 const BOM = "\uFEFF";
 const UNIT = { g: "kg", ml: "L", un: "un" } as const;
 
-// Up to 6 decimals, with a comma and no dots: Excel in Portuguese reads it as a
+// Up to 6 decimals, with a dot and no commas: Excel in English reads it as a
 // number. Empty: nobody knows.
 function cell(value: string | null, times = toFraction(1)!): string {
   if (value === null) return "";
@@ -223,37 +221,35 @@ function cell(value: string | null, times = toFraction(1)!): string {
     ".",
   );
   const rest = decimals.replace(/0+$/, "");
-  return rest ? `${whole},${rest}` : whole;
+  return rest ? `${whole}.${rest}` : whole;
 }
 
 // A name that starts like a formula would run as one.
 function text(value: string): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[";\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 export const usageFileName = ({ from, to }: StockUsage) =>
-  `saiu-do-estoque-${from.date}-a-${to}.csv`;
+  `stock-used-${from.date}-to-${to}.csv`;
 
 // Every item, in the order of the screen.
 export function usageFile(usage: StockUsage): string {
   const { from, to, before, items } = usage;
   const { check, known, missing } = splitUsage(items);
-  const old = before ? ` de ${fullDay(before)} a ${fullDay(from.date)}` : "";
+  const old = before ? ` from ${fullDay(before)} to ${fullDay(from.date)}` : "";
   const head = [
-    "Insumo",
-    "Grupo",
-    "Unidade",
-    `Tinha em ${fullDay(from.date)}`,
-    "Entrou",
-    `Ficou em ${fullDay(to)}`,
-    "Saiu",
-    "Custo médio (R$)",
-    "Valor que saiu (R$)",
-    "Situação",
-    ...(before
-      ? [`Saiu${old}`, `Valor que saiu${old} (R$)`, `Situação${old}`]
-      : []),
+    "Ingredient",
+    "Group",
+    "Unit",
+    `Stock on ${fullDay(from.date)}`,
+    "Purchases",
+    `Stock on ${fullDay(to)}`,
+    "Used",
+    "Average cost (R$)",
+    "Value used (R$)",
+    "Status",
+    ...(before ? [`Used${old}`, `Value used${old} (R$)`, `Status${old}`] : []),
   ].map(text);
   const thousandth = divide(toFraction(1)!, MEASURES.kg.factor);
   const rows = [...check, ...known, ...missing].map((one) => {
@@ -280,5 +276,5 @@ export function usageFile(usage: StockUsage): string {
         : []),
     ];
   });
-  return BOM + [head, ...rows].map((row) => `${row.join(";")}\r\n`).join("");
+  return BOM + [head, ...rows].map((row) => `${row.join(",")}\r\n`).join("");
 }
