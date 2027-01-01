@@ -32,6 +32,9 @@ begin
   -- What was not sold points to items, and the answer about it to a count.
   delete from public.stock_outflow_confirmations
   where company_id::text like 'e2e00000-%';
+  -- The sales of a period point to a count (#113).
+  delete from public.food_cost_sales
+  where company_id::text like 'e2e00000-%';
   delete from public.stock_outflows
   where company_id::text like 'e2e00000-%';
 

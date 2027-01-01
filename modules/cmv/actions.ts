@@ -11,8 +11,14 @@ import { getLinkedItems } from "@/modules/items/queries";
 import { dayOf } from "@/modules/purchases/rules";
 import { readOutflow } from "./entry.ts";
 import { getPeriod } from "./queries.ts";
-import { enteredMessage, takenOutMessage } from "./text.ts";
-import type { CmvResult } from "./types.ts";
+import { readSalesInput } from "./rules.ts";
+import {
+  enteredMessage,
+  SALES_SAVED,
+  SALES_UNDONE,
+  takenOutMessage,
+} from "./text.ts";
+import type { CmvResult, SalesResult } from "./types.ts";
 
 const MODULE = "cmv.period";
 const COMPANY_NOT_FOUND =
@@ -25,6 +31,8 @@ const ITEM_NOT_FOUND =
 const NO_PERIOD =
   "A contagem mudou, e este período não existe mais. Atualize a tela e confira.";
 const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+const SALES_NOT_FOUND =
+  "Essas vendas já foram desfeitas. Atualize a tela e confira.";
 
 const failed = (message: string) => ({ status: "error", message }) as const;
 const done = (message: string) => ({ status: "ok", message }) as const;
@@ -220,4 +228,65 @@ export async function askPeriodAgain(input: unknown): Promise<CmvResult> {
   return data.length === 1
     ? done("A pergunta voltou.")
     : failed("Essa resposta já foi desfeita. Veja como ficou.");
+}
+
+// ---------------------------------------------------------------------------
+// The sales of a period (issue 113)
+// ---------------------------------------------------------------------------
+
+// Input: { companyId, countId, total, food }, with food null when only the
+// total was typed. A correction is a new row, and the undo takes it out: the
+// sales before it count again.
+export async function saveSales(input: unknown): Promise<SalesResult> {
+  const { companyId, countId, ...sent } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(countId)) return failed(COUNT_NOT_FOUND);
+  const read = readSalesInput(sent);
+  if (!read.ok) return failed(read.message);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("food_cost_sales")
+    .insert({
+      company_id: companyId,
+      count_id: countId,
+      total: read.value.total,
+      food: read.value.food,
+    })
+    .select("id")
+    .returns<{ id: string }[]>();
+  if (error?.message.includes("only a period between two closed counts")) {
+    revalidate(companyId);
+    return failed(NO_PERIOD);
+  }
+  if (error || data?.length !== 1) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return { status: "ok", id: data[0].id, message: SALES_SAVED };
+}
+
+// Input: { companyId, id }.
+export async function undoSales(input: unknown): Promise<CmvResult> {
+  const { companyId, id } = readObject(input);
+  if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
+  if (!isUuid(id)) return failed(SALES_NOT_FOUND);
+
+  const access = await checkModule(MODULE, companyId);
+  if (!access.ok) return failed(access.result.message);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("food_cost_sales")
+    .update({ undone_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", companyId)
+    .is("undone_at", null)
+    .select("id");
+  if (error) return failed(TRY_AGAIN);
+
+  revalidate(companyId);
+  return data.length === 1 ? done(SALES_UNDONE) : failed(SALES_NOT_FOUND);
 }

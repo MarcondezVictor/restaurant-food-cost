@@ -358,6 +358,14 @@ begin
   delete from public.stock_outflow_confirmations where company_id = demo;
   get diagnostics n = row_count;
   insert into seed_changes values ('answers deleted', n);
+  -- The sales typed while trying the demo.
+  delete from public.food_cost_sales
+  where company_id = demo and not (
+    count_id = 'de300000-0000-4000-8000-000000000803' and total = 3200.00 and food = 2400.00
+    and undone_at is null
+  );
+  get diagnostics n = row_count;
+  insert into seed_changes values ('sales deleted', n);
   delete from public.stock_outflows
   where company_id = demo and id not in (select id from seed_outflows);
   get diagnostics n = row_count;
@@ -695,6 +703,14 @@ begin
     from public.stock_valuations o where o.company_id = demo
   );
   insert into seed_changes values ('costs stored', n);
+
+  -- The sales of the last period (#113), food and beverage apart. After the
+  -- counts: the database writes the days of the period.
+  insert into public.food_cost_sales (company_id, count_id, total, food)
+  select demo, 'de300000-0000-4000-8000-000000000803', 3200.00, 2400.00
+  where not exists (select 1 from public.food_cost_sales where company_id = demo);
+  get diagnostics n = row_count;
+  insert into seed_changes values ('sales written', n);
 end $$;
 
 select string_agg(what || ': ' || n, ', ' order by what) from seed_changes;

@@ -2,7 +2,8 @@
 // and the tap that answers it, the ingredient that went to the bar, a staff
 // meal and a courtesy with the taps counted, the question of the period, what
 // is entered during the week, the role that has no screen, and the home that
-// shows it (#107), on the computer and on the phone. Self-contained:
+// shows it (#107), on the computer and on the phone, and the sales of the
+// period with the CMV (#113). Self-contained:
 // its own company (Restaurante K) and e2e-k- accounts. Selectors by role, label
 // and visible text; no fixed waits.
 import {
@@ -13,6 +14,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { salesDays } from "../../modules/cmv/text.ts";
 import { formatDay } from "../../modules/purchases/text.ts";
 import { query, runFixture } from "./db.ts";
 import {
@@ -110,6 +112,8 @@ const stored = () =>
     select id, undone_at from public.stock_outflow_confirmations where company_id = '${K}'
     union all
     select id, removed_at from public.stock_count_lines where company_id = '${K}'
+    union all
+    select id, undone_at from public.food_cost_sales where company_id = '${K}'
     order by 1`);
 
 // --- the home ---------------------------------------------------------------
@@ -542,4 +546,109 @@ test("K-07. The home after the answers: every ingredient has a value, and the qu
     0,
   );
   await expectNoSideScroll(page, "home answered");
+});
+
+// --- the sales and the CMV (#113) ------------------------------------------
+
+test("K-08. The sales of the period: typed from the home, split, undone, only the total in 3 taps, and who may not", async ({
+  baseURL,
+}) => {
+  const [opening, closing] = query(
+    `select count_date from public.stock_counts where company_id = '${K}' order by count_date`,
+  );
+  const days = salesDays({ openingId: OPENING, opening, closing }, today);
+  await page.setViewportSize(COMPUTER);
+  await page.goto(HOME);
+  const cost = region("Custo da comida");
+  const toDo = region("Fazer agora");
+  const typeSales = toDo.getByRole("link", {
+    name: new RegExp(`^Digitar as vendas de ${days}`),
+  });
+  await expect(
+    cost.getByRole("link", { name: "Falta digitar as vendas." }),
+  ).toBeVisible();
+
+  // Below the cost: asked once.
+  await typeSales.click();
+  await asks(`Quanto a casa vendeu de ${days}?`);
+  await has("Sem a taxa de serviço e sem couvert.");
+  await field("Vendas").fill("150");
+  await button("Continuar").click();
+  await has(
+    "O custo deu mais que as vendas (146%). Confira se digitou o total certo.",
+  );
+  await field("Vendas").fill("1.000");
+  await expect(page.getByText(/^O custo deu mais/)).toHaveCount(0);
+  // The button waits a second after a tap that sent nothing: "Next" on the
+  // keyboard does not.
+  await field("Vendas").press("Enter");
+
+  // Split: beverage is the rest.
+  await asks("Quer separar comida e bebida?");
+  await button("Separar").click();
+  await asks("Quanto foi de comida?");
+  await field("Comida").fill("1.001");
+  await button("Salvar").click();
+  await has("A comida deu mais que o total. Confira os dois.");
+  await field("Comida").fill("600");
+  await has("Bebida: R$ 400,00, o resto.");
+  const saved = await capture(page, () => field("Comida").press("Enter"));
+  await expectMessage(page, "Vendas salvas.");
+  await asks("Custo da comida");
+  await sold("21,9%");
+  await has("Vendas: R$ 1.000,00.");
+  await view("Comida");
+  await sold("16,5%");
+  await view("Bebida");
+  await sold("30,0%");
+  await view("Total");
+  await expect(link(/^Vendas do período/)).toContainText(
+    "R$ 1.000,00: comida R$ 600,00 e bebida R$ 400,00.",
+  );
+
+  // Undone: nothing typed again.
+  await button("Desfazer").click();
+  await expectMessage(page, "Vendas desfeitas.");
+  await has("Falta digitar as vendas.");
+
+  // Only the total, from the home: 3 taps and 1 number.
+  await page.goto(HOME);
+  startCounting();
+  await tap(typeSales);
+  await type(field("Vendas"), "1.095");
+  await tap(button("Continuar"));
+  await tap(button("Só o total"));
+  await expectMessage(page, "Vendas salvas.");
+  expect([taps, fields]).toEqual([3, 1]);
+  await sold("20,0%");
+  await view("Comida");
+  await has("Separe as vendas para ver.");
+
+  // Correcting opens the numbers of this period.
+  await link(/^Vendas do período/).click();
+  await asks(`Quanto a casa vendeu de ${days}?`);
+  await expect(field("Vendas")).toHaveValue("1095,00");
+
+  // On the home: one line under the money, and nothing left to type.
+  await page.goto(HOME);
+  await expect(cost).toContainText("CMV 20,0%");
+  await expect(cost).toContainText("Vendas: R$ 1.095,00.");
+  await expect(typeSales).toHaveCount(0);
+  await expectNoSideScroll(page, "home with the CMV");
+
+  // A count that ends no period has no sales to type.
+  await page.goto(`${HOME}/custo/${OPENING}/vendas`);
+  await has(/^Esta contagem não fecha um período/);
+
+  // The chef has no screen and writes nothing, nor does who is signed out.
+  await chef.page.goto(`${COST}/vendas`);
+  await expectMessage(chef.page, WRONG_ROLE);
+  const before = stored();
+  expect((await replay(chef.context.request, saved, [])).text).toContain(
+    WRONG_ROLE,
+  );
+  const signedOut = await request.newContext({ baseURL });
+  expect((await replay(signedOut, saved, [])).redirect).toMatch(/^\/entrar/);
+  await signedOut.dispose();
+  expect(stored()).toEqual(before);
 });

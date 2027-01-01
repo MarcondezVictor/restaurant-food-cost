@@ -1,7 +1,7 @@
 // The food cost in kitchen language: the sentences of each number, of what is
 // missing, and of what was entered. The numbers come from the database (README,
 // section 4). Pure: only relative imports, so `node --test` loads it.
-import { compare, toFraction } from "../items/fraction.ts";
+import { compare, toDecimal, toFraction } from "../items/fraction.ts";
 import { formatAmount, lowerFirst } from "../items/text.ts";
 import { itemsCount } from "../inventory/text.ts";
 import { signedMoney } from "../inventory/usage.ts";
@@ -9,6 +9,7 @@ import { whyPhrase } from "../inventory/value.ts";
 import { ZERO } from "../purchases/rules.ts";
 import { formatDay, formatMoney, listOf } from "../purchases/text.ts";
 import { isTransfer, sourceOf } from "./entry.ts";
+import { beverageOf, dayAfter, type PercentGap } from "./rules.ts";
 import type {
   CostGroup,
   CostItem,
@@ -20,6 +21,7 @@ import type {
   OutflowKind,
   Period,
   Reasons,
+  Sales,
   Side,
 } from "./types.ts";
 
@@ -307,3 +309,65 @@ export function crossingPhrase({ name, into, kind }: Crossing): string {
 // Nobody knows if some was made in the period.
 export const maybePhrase = (one: Crossing) =>
   `${crossingPhrase(one)} Se foi feito neste período, lance o que ${WHERE[one.kind]}.`;
+
+// ---------------------------------------------------------------------------
+// The sales, and the food cost as a percentage of them (issue 113)
+// ---------------------------------------------------------------------------
+
+export const CMV = "CMV";
+
+// "28,4%": one decimal, stored in full.
+export const formatPercent = (percent: string, decimals = 1) =>
+  `${toDecimal(toFraction(percent)!, decimals).replace(".", ",")}%`;
+
+// The days to add up in the POS: from the day after the opening count to the
+// day of the closing count.
+export const salesDays = (period: Period, today: string) =>
+  `${formatDay(dayAfter(period.opening), today)} a ${formatDay(period.closing, today)}`;
+
+export const salesQuestion = (period: Period, today: string) =>
+  `Quanto a casa vendeu de ${salesDays(period, today)}?`;
+export const SALES_OUT = "Sem a taxa de serviço e sem couvert.";
+export const SPLIT_QUESTION = "Quer separar comida e bebida?";
+export const FOOD_QUESTION = "Quanto foi de comida?";
+
+export const restLine = (beverage: string) =>
+  `Bebida: ${formatMoney(beverage)}, o resto.`;
+
+export const aboveSalesPhrase = (percent: string) =>
+  `O custo deu mais que as vendas (${formatPercent(percent, 0)}). Confira se digitou o total certo.`;
+
+const SALES_OF: Record<View, string> = {
+  total: "Vendas",
+  food: "Vendas de comida",
+  beverage: "Vendas de bebida",
+};
+
+// Under the percentage: what it was divided by.
+export const salesMeaning = (view: View, sales: string) =>
+  `${SALES_OF[view]}: ${formatMoney(sales)}.`;
+
+// Where there is no percentage, what is missing.
+export function percentGapPhrase(gap: PercentGap, view: View): string {
+  switch (gap) {
+    case "no_sales":
+      return "Falta digitar as vendas.";
+    case "not_split":
+      return "Separe as vendas para ver.";
+    case "no_sales_here":
+      return `Não teve venda de ${view === "beverage" ? "bebida" : "comida"} no período.`;
+    case "no_sold":
+      return "Falta o custo do período.";
+  }
+}
+
+// The row of the period that opens the sales.
+export function salesLine(sales: Sales | null): string {
+  if (sales === null) return "Falta digitar. Toque para digitar.";
+  if (sales.food === null)
+    return `${formatMoney(sales.total)}, sem separar comida e bebida.`;
+  return `${formatMoney(sales.total)}: comida ${formatMoney(sales.food)} e bebida ${formatMoney(beverageOf(sales.total, sales.food))}.`;
+}
+
+export const SALES_SAVED = "Vendas salvas.";
+export const SALES_UNDONE = "Vendas desfeitas.";
