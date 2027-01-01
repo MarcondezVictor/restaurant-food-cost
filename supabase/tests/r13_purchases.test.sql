@@ -150,8 +150,8 @@ select is(
    from information_schema.column_privileges
    where table_schema = 'public' and table_name = 'purchases'
      and grantee = 'authenticated' and privilege_type = 'UPDATE'),
-  'cancelled_at,charges,discount,freight,invoice_date,number,repeat_confirmed,state,total',
-  'the company, the supplier and the version of an invoice cannot be written'
+  'arrival_date,cancelled_at,charges,discount,freight,invoice_date,number,repeat_confirmed,state,total',
+  'the company, the supplier, the version and the day in the stock of an invoice cannot be written'
 );
 select is(
   (select string_agg(column_name, ',' order by column_name)

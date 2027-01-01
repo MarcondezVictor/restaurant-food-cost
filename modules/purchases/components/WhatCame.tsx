@@ -13,6 +13,7 @@ import { searchKey } from "@/modules/items/text";
 import { NO_LINES } from "../draft.ts";
 import { dayOf } from "../rules.ts";
 import {
+  arrivalPhrase,
   extrasLine,
   formatDay,
   formatMoney,
@@ -136,6 +137,7 @@ export function WhatCame({
             title="Data, total e número"
             line={join([
               formatDay(draft.date!, dayOf(new Date())),
+              arrivalPhrase(draft.arrival, dayOf(new Date())),
               formatMoney(draft.total!),
               draft.number && `nota ${draft.number}`,
             ])}

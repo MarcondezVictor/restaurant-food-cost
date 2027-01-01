@@ -37,14 +37,14 @@ Suppliers (`…0301` to `…0304`) and what they sell (`…0401` to `…0410`):
 | Laticínios Exemplo | Leite in fardo and in caixinha: one item, two packages. Manteiga by the kilo |
 | Açougue Exemplo    | Carne em peça, by the kilo                                                   |
 
-Invoices (`…0501` to `…0519`) and their lines (from `…0601`), from 2026-11-09 to 2026-12-18, with fixed dates:
+Invoices (`…0501` to `…0520`) and their lines (from `…0601`), from 2026-11-09 to 2026-12-19, with fixed dates:
 
 | Supplier           | Invoices | Shows                                                                                                                                                                                                                                                                                |
 | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Atacado Exemplo    | 7 and 1  | Weekly, with numbers. Freight, charges, a discount on the whole invoice, a line that is not an item (Detergente), a 20% jump of Ovo that was confirmed, a cancelled copy. The one of 2026-12-14 has freight, charges and a discount, shared among its lines. Farinha on the last one |
 | Hortifruti Exemplo | 5        | No numbers. A free tray. The last one is "para conferir": R$ 4.00 missing, and the price of Banana with no answer                                                                                                                                                                    |
 | Laticínios Exemplo | 4        | Leite in two packages, a discount on a line, and freight on the last one, which gives Leite its last price. Manteiga on its own                                                                                                                                                      |
-| Açougue Exemplo    | 2        | No numbers. Carne em peça at R$ 38,00 and then R$ 40,00 a kilo                                                                                                                                                                                                                       |
+| Açougue Exemplo    | 3        | No numbers. Carne em peça at R$ 38,00 and then R$ 40,00 a kilo. The last one is dated 2026-12-19 and arrived on 2026-12-21, after the last count: it is in no period yet (#113)                                                                                                      |
 
 The lines of Banana have no quantity in base units: the weight of one is missing.
 

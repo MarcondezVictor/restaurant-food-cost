@@ -22,7 +22,7 @@ Nobody deletes.
 
 - **Consumed = opening stock + purchases − closing stock**, in money. The two stocks are worth what the counts show (`modules/inventory/README.md`, section 5).
 - **Sold = consumed − staff meals − courtesies ± transfers** between the kitchen and the bar. A transfer changes food and beverage, and never the total.
-- **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. An invoice or an entry on the day of a count came before it.
+- **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. An invoice that arrived, or an entry, on the day of a count came before it. An invoice is on the day the goods arrived (`stock_date`, #113), not on its date.
 - **Nothing entered is not zero.** Until a person says that everything was entered, the sold is at most `simulated`.
 
 ## 4. Data

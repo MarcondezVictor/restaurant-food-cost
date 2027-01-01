@@ -155,6 +155,41 @@ export function checkInvoiceDate(day: unknown, today: string): Checked<string> {
     : ok(day);
 }
 
+// The goods may arrive before or after the invoice date, never more than this
+// far: the same limit as the database (purchases_arrival_date_check).
+export const ARRIVAL_DAYS = 31;
+
+const LAST_DAY = "9999-12-31";
+
+const daysBetween = (from: string, to: string) =>
+  Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
+
+// The day the goods arrived. null: the same day as the invoice, also when it
+// is typed as that day, so a later change of the invoice date takes it along.
+// `invoiceDate` was already checked.
+export function checkArrivalDate(
+  day: unknown,
+  invoiceDate: string,
+  today: string,
+): Checked<string | null> {
+  if (day === null || day === invoiceDate) return ok(null);
+  // A real day first, and only then one that has not come yet.
+  const date = checkInvoiceDate(day, LAST_DAY);
+  if (!date.ok) return fail("Confira o dia em que a mercadoria chegou.");
+  if (date.value > today)
+    return fail(
+      "Esse dia ainda não chegou. Confira quando a mercadoria chegou.",
+    );
+  return Math.abs(daysBetween(invoiceDate, date.value)) > ARRIVAL_DAYS
+    ? fail(
+        `A mercadoria chegou mais de ${ARRIVAL_DAYS} dias longe da data da nota? Confira os dois dias.`,
+      )
+    : ok(date.value);
+}
+
 const MAX_DESCRIPTION = 120;
 
 // What is not an item. Eight digits or more look like a document or a phone,

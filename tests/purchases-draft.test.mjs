@@ -19,6 +19,7 @@ import {
 } from "../modules/purchases/draft.ts";
 import { checkLineQuantity } from "../modules/purchases/rules.ts";
 import {
+  arrivalPhrase,
   costPhrase,
   differencePhrase,
   costColumn,
@@ -51,7 +52,12 @@ const typed = (lineId, productId, quantity, value, discount = "0.00") => ({
   value,
   discount,
 });
-const paper = { date: "2026-12-15", total: "900.00", number: "1234" };
+const paper = {
+  date: "2026-12-15",
+  arrival: null,
+  total: "900.00",
+  number: "1234",
+};
 
 // Two lines of eggs and one of oil, with every question answered.
 function answered() {
@@ -130,6 +136,32 @@ test("another date asks everything again; another number or total, only about th
   }
 });
 
+test("the arrival is not on the paper: it asks nothing again, and the same day is empty", () => {
+  const later = putPaper(answered(), { ...paper, arrival: "2026-12-17" });
+  assert.equal(later.arrival, "2026-12-17");
+  assert.deepEqual(confirmed(later), [BOTH, BOTH, BOTH]);
+  assert.equal(later.repeatConfirmed, true);
+  assert.equal(isSameContent(later, answered()), false);
+  const same = putPaper(later, { ...paper, arrival: paper.date });
+  assert.equal(same.arrival, null);
+  assert.ok(isSameContent(same, answered()));
+  // The invoice date moved to the arrival: the same day now.
+  const moved = putPaper(later, {
+    ...paper,
+    date: "2026-12-17",
+    arrival: "2026-12-17",
+  });
+  assert.equal(moved.arrival, null);
+});
+
+test("a draft saved before the arrival existed is read as the same day", () => {
+  const { arrival, ...old } = answered();
+  assert.equal(arrival, null);
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(old))), answered());
+  assert.equal(readDraft({ ...old, arrival: 20261217 }), null);
+  assert.equal(readDraft({ ...old, arrival: "x".repeat(201) }), null);
+});
+
 test("a draft from outside is read only when every part has the right shape", () => {
   const draft = answered();
   assert.deepEqual(readDraft(JSON.parse(JSON.stringify(draft))), draft);
@@ -172,6 +204,14 @@ test("the action checks every answer again", () => {
   assert.match(wrong({ date: "2026-12-20" }), /ainda não chegou/);
   assert.match(wrong({ date: "2026-02-31" }), /Confira a data/);
   assert.match(wrong({ date: null }), /Confira a data/);
+  assert.equal(wrong({ arrival: "2026-12-17" }), null);
+  assert.match(wrong({ arrival: "2026-12-20" }), /ainda não chegou/);
+  assert.match(wrong({ arrival: "2027-01-17" }), /ainda não chegou/);
+  assert.match(wrong({ arrival: "2026-11-13" }), /mais de 31 dias/);
+  assert.match(
+    wrong({ arrival: "17/12" }),
+    /Confira o dia em que a mercadoria/,
+  );
   assert.match(wrong({ total: "0.00" }), /maior que zero/);
   assert.match(wrong({ number: "12345678901" }), /até 9 algarismos/);
   assert.equal(wrong({ lines: [] }), NO_LINES);
@@ -523,4 +563,10 @@ test("the questions say both numbers", () => {
   );
   assert.equal(quantity.title, "Veio mais “Ovo” que o normal.");
   assert.equal(quantity.line, "O normal é 2 caixas, e aqui tem 20 caixas.");
+});
+
+test("the arrival is said only when it is another day", () => {
+  assert.equal(arrivalPhrase(null, TODAY), null);
+  assert.equal(arrivalPhrase("2026-12-17", TODAY), "chegou em 17/12");
+  assert.equal(arrivalPhrase("2027-01-02", TODAY), "chegou em 02/01/2027");
 });

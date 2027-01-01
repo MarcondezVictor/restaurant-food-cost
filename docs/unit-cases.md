@@ -187,6 +187,14 @@ Milk: 100 L bought at R$ 4.00 in September. The count of October 31 finds 20 L a
 | 10q. More than was bought, first count   | 10 L bought at R$ 4.00 in September, and 100 L on October 31                                      | 100 × 4.00                                | R$ 400.00, `simulated` and not `real`                                                                           |
 | 10r. Free goods and no invoice           | 6 L free in September and nothing else, and 20 L on October 31                                    | 20 × 5.00; 10 × 5.00                      | October R$ 100.00, not R$ 0.00, and November R$ 50.00, both `simulated`; `missing` with no purchase in November |
 
+**The day the goods arrived (#113).** A purchase is on the day it arrived, and on the invoice date when it came that day. That day decides the count it belongs to, in the average cost, in the usage (#73) and in the food cost (#72). Beef: 2 kg at R$ 40.00 on December 1, and counts on December 20 (2 kg), December 29 (3 kg) and January 5 (4 kg). Tests: `supabase/tests/purchase_arrival.test.sql`.
+
+| Case                         | Input                                                                                              | Calculation                        | Expected                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| 10x. Arrived after the count | invoice of December 28, 10 kg for R$ 500.00, arrived on December 30                                | (3 × 54.29 + 500.00) ÷ 13          | in the period that ends on January 5, not on December 29; R$ 50.99/kg on January 5           |
+| 10y. Arrived before the date | invoice of December 30, 5 kg for R$ 300.00, arrived on December 28                                 | (2 × 40.00 + 300.00) ÷ 7           | in the period that ends on December 29; R$ 54.29/kg                                          |
+| 10z. Arrival cleared later   | 10x and 10y, and the arrival of 10x cleared after December 29 closed: its price is not the average | (2 × 40.00 + 300.00 + 500.00) ÷ 17 | the count of December 29 says that the cost of 1 item changed; after the update, R$ 51.76/kg |
+
 ## 11. What a closed count keeps
 
 After closing, no number changes by itself. "Update" is the one tap that stores the costs of today, and its undo brings the former ones back.
@@ -216,7 +224,7 @@ The milk of 10a again, with the 30 L at R$ 5.00 entered only after the count of 
 
 ## 12. What left the stock
 
-For each item, between a closed count and the closed count before it: opening + purchases − closing, in the base unit. The money is that quantity × the average cost stored by the closing count. An invoice on the day of a count belongs to that count. Calculated by the database in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql).
+For each item, between a closed count and the closed count before it: opening + purchases − closing, in the base unit. The money is that quantity × the average cost stored by the closing count. An invoice that arrived on the day of a count belongs to that count (10x). Calculated by the database in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql).
 
 Picanha, weekly counts. 10 kg at R$ 58.00 on November 1. 30 kg at R$ 62.00 bought on November 8, and 5 kg counted that day: R$ 61.00/kg. 20 kg at R$ 70.00 on November 10 and 20 kg more on November 15, and 3 kg counted that day: R$ 69.00/kg. 10 kg more on November 16.
 

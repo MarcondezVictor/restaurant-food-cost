@@ -18,7 +18,7 @@ Nobody deletes.
 
 ## 3. How it works
 
-- **A count is the stock at the end of a day** (`count_date`). Invoices up to that day came before it, and from the next day on, after it. One count per day and one open count per company, among the ones not cancelled.
+- **A count is the stock at the end of a day** (`count_date`). Invoices whose goods arrived up to that day came before it, and from the next day on, after it (`stock_date`, #113). One count per day and one open count per company, among the ones not cancelled.
 - **Places are the company's own**, in the order people walk. A company may have none, and then there is one list. An item may be in several places.
 - **Counting in a place puts the item in it.** The order inside a place is the order the items were first counted there. Correcting a line that already exists puts nothing in a place.
 - **Several people count at once**, each one in a place. Answers go place by place, with `save_count_lines`.
@@ -86,7 +86,7 @@ Migration: `supabase/migrations/20261230000000_stock_usage.sql`. Cases: section 
 | `stock_count_period` | Each item of the period that ends in a closed count: opening, bought, closing, used, value |
 | `stock_count_usage`  | The same, with the period before it next to it                                             |
 
-- **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. Invoices follow section 3: one on the day of a count came before it.
+- **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. Invoices follow section 3: one on the day of a count came before it. The day of an invoice is the day the goods arrived (`stock_date`, #113), not its date.
 - **used = opening + bought − closing**, in the base unit, with the counts as they are now (adjustments included) and the invoices of today. An invoice entered after closing counts at once.
 - **The money is used × the cost stored by the closing count** (AGENTS.md, section 7). It changes only when that count is updated, so the screen shows the same notice as the count.
 - **No number** when either side was not counted, an item had no line in one of the counts, or a size is not known: `used_quantity` is empty and `reason` says why (`not_counted`, `count_size`, `purchase_size`). `bought_quantity` is empty too when one of the purchases has a size that is not known, and 0 when nothing was bought.

@@ -122,6 +122,7 @@ export function PurchaseScreen({
       tag={[
         cancelled ? "Cancelada" : STATE[state],
         fullDay(draft.date!),
+        ...(draft.arrival ? [`Chegou em ${fullDay(draft.arrival)}`] : []),
         ...(draft.number ? [`Nota ${draft.number}`] : []),
       ].join(" · ")}
       title={supplierName}

@@ -18,7 +18,7 @@ Nobody deletes. Permission per person (#18) narrows who reads prices.
 
 ### Main path
 
-The supplier, the paper (date, total, number), the products that came, the check. `tests/e2e/purchases.spec.ts` counts a 5-line invoice from the home:
+The supplier, the paper (date, total, number, and the day the goods arrived when it was another day), the products that came, the check. `tests/e2e/purchases.spec.ts` counts a 5-line invoice from the home:
 
 | 5 lines, everything matches                     | Taps | "Next" key | Typed fields |
 | ----------------------------------------------- | ---- | ---------- | ------------ |
@@ -34,9 +34,11 @@ The supplier, the paper (date, total, number), the products that came, the check
 
 ## 3. Data
 
-Columns and limits: `supabase/migrations/20261222000000_r13_purchases.sql`.
+Columns and limits: `supabase/migrations/20261222000000_r13_purchases.sql` and `20270101000000_purchase_arrival.sql`.
 
 - `purchases`: one invoice of one supplier. Date, optional number, total, and three values of the whole invoice: `freight`, `charges` (ST, IPI, insurance and other expenses) and `discount`. No person, tax number or payment data.
+- **`arrival_date`: the day the goods arrived, empty when it was the invoice date** (#113). Under "Data da nota": "Chegou no mesmo dia da nota" and one tap for another day, from 31 days before to 31 days after the invoice date, and never in the future (the day of São Paulo, as the invoice date). Typed as the invoice date, or left behind when the invoice date moves to it, it is stored empty, so a later change of the invoice date takes it along.
+- **`stock_date` is the day the invoice counts in the stock:** `coalesce(arrival_date, invoice_date)`, made by the database. The average cost, the usage of a period and the food cost read it, straight or in the view. The invoice date keeps the rest: the repeated-invoice check, the price history and the last purchase of a recipe.
 - `purchase_lines`: a product of that supplier **or** a description (what is not an item), with the value and the discount of the line.
 
 Rules that later code must know:

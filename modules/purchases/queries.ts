@@ -51,6 +51,7 @@ type ListRow = {
   id: string;
   supplier_id: string;
   invoice_date: string;
+  arrival_date: string | null;
   total: number;
   state: PurchaseState;
 };
@@ -67,7 +68,7 @@ export async function getPurchases(
   const supabase = await createClient();
   let query = supabase
     .from("purchases")
-    .select("id, supplier_id, invoice_date, total, state")
+    .select("id, supplier_id, invoice_date, arrival_date, total, state")
     .eq("company_id", companyId)
     .filter("cancelled_at", cancelled ? "not.is" : "is", null);
   if (onlyToCheck) query = query.eq("state", "to_check");
@@ -94,6 +95,7 @@ export async function getPurchases(
       supplierId: row.supplier_id,
       supplierName: names.get(row.supplier_id) ?? "Fornecedor",
       date: row.invoice_date,
+      arrival: row.arrival_date,
       total: toMoney(row.total),
       state: row.state,
     })),
@@ -121,6 +123,7 @@ type PurchaseRow = {
   id: string;
   supplier_id: string;
   invoice_date: string;
+  arrival_date: string | null;
   number: string | null;
   total: number;
   freight: number;
@@ -154,7 +157,7 @@ export async function getPurchase(
     supabase
       .from("purchases")
       .select(
-        `id, supplier_id, invoice_date, number, total, freight, charges, discount,
+        `id, supplier_id, invoice_date, arrival_date, number, total, freight, charges, discount,
        state, repeat_confirmed, version, cancelled_at,
        lines:purchase_lines!purchase_lines_purchase_fkey(
          id, supplier_item_id, description, quantity, value, discount,
@@ -211,6 +214,7 @@ export async function getPurchase(
       id: row.id,
       version: row.version,
       date: row.invoice_date,
+      arrival: row.arrival_date,
       total: toMoney(row.total),
       number: row.number,
       freight: toMoney(row.freight),

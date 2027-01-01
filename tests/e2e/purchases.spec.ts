@@ -703,3 +703,59 @@ const asksOn = (other: Page, title: string) =>
   expect(
     other.getByRole("heading", { level: 1, name: title, exact: true }),
   ).toBeVisible();
+
+// The day the goods arrived (#113): the day of São Paulo, as YYYY-MM-DD.
+const dayThere = (offset = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+    new Date(Date.now() + offset * 86_400_000),
+  );
+const shortDay = (day: string) => day.slice(8) + "/" + day.slice(5, 7);
+const arrivalOf = () =>
+  query(`select coalesce(arrival_date::text, 'empty') from public.purchases
+    where company_id = '${N}' and total = 281 and cancelled_at is null`);
+
+test("N-13. Arrived on another day: one tap more, said in the list, and the same day is empty again", async () => {
+  const today = dayThere();
+  await page.goto(GRANJA);
+  await asks("O que está escrito na nota?");
+  await page.getByRole("radio", { name: "Ontem" }).check();
+  await has("Chegou no mesmo dia da nota.");
+  await button("Chegou em outro dia").click();
+  await field("Dia em que a mercadoria chegou").fill(dayThere(1));
+  await field("Total da nota").fill("281");
+  await button("Continuar").click();
+  await has("Esse dia ainda não chegou. Confira quando a mercadoria chegou.");
+  await field("Dia em que a mercadoria chegou").fill(today);
+  await button("Continuar").click();
+  await came("Ovo, caixa", "1", "281");
+  await expect(button(/^Data, total e número/)).toContainText(
+    `chegou em ${shortDay(today)}`,
+  );
+  await check();
+  await button("Salvar nota").click();
+  await expectMessage(page, "Nota salva.");
+  expect(arrivalOf()).toEqual([today]);
+
+  await asks("Compras");
+  const saved = invoices().getByRole("link", {
+    name: new RegExp(`^Granja Exemplo.*chegou em ${shortDay(today)}`),
+  });
+  await saved.click();
+  await has(`Chegou em ${today.split("-").reverse().join("/")}`);
+  const address = page.url();
+
+  await link("Corrigir nota").click();
+  await asks("O que veio?");
+  await button(/^Data, total e número/).click();
+  await expect(field("Dia em que a mercadoria chegou")).toHaveValue(today);
+  await button("Chegou no mesmo dia da nota").click();
+  await button("Continuar").click();
+  await check();
+  await button("Salvar nota").click();
+  await expectMessage(page, "Nota corrigida.");
+  expect(arrivalOf()).toEqual(["empty"]);
+
+  await page.goto(address);
+  await button("Cancelar nota").click();
+  await expectMessage(page, "Nota cancelada. O preço dela não vale mais.");
+});

@@ -4,6 +4,7 @@ import { compare, toDecimal, toFraction } from "../items/fraction.ts";
 import { multiplyAmounts } from "../items/rules.ts";
 import type { Input } from "../items/types.ts";
 import {
+  checkArrivalDate,
   checkDescription,
   checkExtra,
   checkInvoiceDate,
@@ -28,6 +29,7 @@ export function newDraft(id: string): Draft {
     id,
     version: null,
     date: null,
+    arrival: null,
     total: null,
     number: null,
     freight: "0.00",
@@ -46,9 +48,15 @@ export const isStarted = (draft: Draft) =>
 // of them changes, it is asked again.
 // ---------------------------------------------------------------------------
 
+// The arrival is not on the paper: it changes no answer about it.
 export function putPaper(
   draft: Draft,
-  paper: { date: string; total: string; number: string | null },
+  paper: {
+    date: string;
+    arrival: string | null;
+    total: string;
+    number: string | null;
+  },
 ): Draft {
   const { date, total, number } = paper;
   const isSame =
@@ -56,6 +64,7 @@ export function putPaper(
   return {
     ...draft,
     ...paper,
+    arrival: paper.arrival === date ? null : paper.arrival,
     repeatConfirmed: isSame && draft.repeatConfirmed,
     // Another date is compared with other purchases.
     lines:
@@ -208,11 +217,14 @@ const isShort = (value: unknown): value is string =>
 export function readDraft(value: unknown): Draft | null {
   if (!isObject(value) || !Array.isArray(value.lines)) return null;
   const { id, version, date, total, number, repeatConfirmed } = value;
+  // Saved on the phone before the arrival existed: the same day.
+  const arrival = value.arrival ?? null;
   const { freight, charges, discount } = value;
   if (
     !isId(id) ||
     !(version === null || (Number.isInteger(version) && Number(version) > 0)) ||
     !(date === null || isShort(date)) ||
+    !(arrival === null || isShort(arrival)) ||
     !(total === null || isMoney(total)) ||
     !(number === null || isShort(number)) ||
     !isMoney(freight) ||
@@ -228,6 +240,7 @@ export function readDraft(value: unknown): Draft | null {
     id,
     version: version as number | null,
     date,
+    arrival,
     total,
     number,
     freight,
@@ -279,6 +292,9 @@ export function whatIsWrong(
 ): string | null {
   const answers = [
     checkInvoiceDate(draft.date, today),
+    ...(draft.date === null
+      ? []
+      : [checkArrivalDate(draft.arrival, draft.date, today)]),
     checkTotal(draft.total ?? ""),
     checkInvoiceNumber(draft.number ?? ""),
     checkExtra(draft.freight),
@@ -309,6 +325,7 @@ export function isSameContent(a: Draft, b: Draft): boolean {
   const content = ({ id, date, total, number, ...rest }: Draft) => [
     id,
     date,
+    rest.arrival,
     total,
     number,
     rest.freight,
