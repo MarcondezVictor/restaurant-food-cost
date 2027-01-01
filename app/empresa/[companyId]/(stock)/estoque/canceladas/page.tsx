@@ -26,7 +26,7 @@ export default async function CancelledCountsPage({
 
   return (
     <Screen title="Cancelled counts" back={{ label: "Stock", href: path }}>
-      <p className="text-muted">Abra uma contagem para trazer de volta.</p>
+      <p className="text-muted">Open a count to bring it back.</p>
       <CountList
         path={path}
         listPath={`${path}/canceladas?`}
