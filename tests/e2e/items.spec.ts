@@ -2,7 +2,7 @@
 // its taps counted, "Não sei" and the mark in the list, a draft that survives
 // closing the page, saving without internet, an answer of the server lost on
 // the way, "Corrigir", a repeated name, archive with undo, and the roles that
-// may not write. Self-contained: its own company (Restaurante V) and e2e-i-
+// may not write. Self-contained: its own company (Restaurant V) and e2e-i-
 // accounts. Selectors by role, label and visible text; no fixed waits.
 import {
   expect,
@@ -37,8 +37,7 @@ const PEOPLE = {
 } as const;
 type Person = keyof typeof PEOPLE;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const OFFLINE =
   "Sem internet. Suas respostas estão guardadas neste celular. Toque em “Está certo” de novo quando ela voltar.";
 
@@ -129,7 +128,7 @@ test("I-01. Everyone signs in; the owner opens an empty list from the tab", asyn
 
   const { page } = phones.dono;
   await page.goto("/");
-  await tabBar(page).getByRole("link", { name: "Insumos" }).click();
+  await tabBar(page).getByRole("link", { name: "Ingredients" }).click();
   await asks(page, "Insumos");
   await expectMessage(
     page,
@@ -189,7 +188,9 @@ test("I-02. A box of eggs, package inside package, with the taps counted", async
     inList(page, "Ovo branco").getByText("Conta em bandeja"),
   ).toBeVisible();
   // The weight of one egg is optional: nothing is marked as missing.
-  await expect(inList(page, "Ovo branco").getByText("Falta")).toHaveCount(0);
+  await expect(
+    inList(page, "Ovo branco").getByText(/Falta|Missing/),
+  ).toHaveCount(0);
 });
 
 test("I-03. Não sei: saved empty, as missing, and marked in the list", async () => {
@@ -218,7 +219,7 @@ test("I-03. Não sei: saved empty, as missing, and marked in the list", async ()
   const item = inList(page, "Alface");
   // One mark per item; it opens the first question with no answer.
   await expect(
-    item.getByRole("link", { name: "Falta quanto vem em 1 “Engradado”" }),
+    item.getByRole("link", { name: "Missing quanto vem em 1 “Engradado”" }),
   ).toBeVisible();
   await expectNoSideScroll(page, "items-list");
 
@@ -250,7 +251,7 @@ test("I-04. The answers survive closing the page, and back goes to the question 
   await pick(page, "Começar de novo");
   await asks(page, "Que insumo é esse?");
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await asks(page, "O que vem dentro de 1 pacote?");
 
   // What the app understood shows up under the number.
@@ -353,7 +354,7 @@ test("I-09. Archive in one tap, undo, and undo with the name taken", async () =>
     page,
     "Este insumo está arquivado. Traga de volta para mudar uma resposta.",
   );
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expect(archive).toBeVisible();
   expect(stored("Cebola")).toEqual(["active|g|0|informed|0|-"]);
 
@@ -363,7 +364,7 @@ test("I-09. Archive in one tap, undo, and undo with the name taken", async () =>
   query(`insert into public.items
       (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
     values ('${V}', 'Cebola', 'purchased', 'food', 'g', 0, 'informed');`);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(
     page,
     "Já existe outro “Cebola” na lista. Arquive esse outro antes de trazer este de volta.",
@@ -398,7 +399,7 @@ test("I-10. Manager and chef cannot open the screens or write through the action
   await inList(page, "Tomate").getByRole("link").click();
   const archive = await capture(page, () => pick(page, "Arquivar insumo"));
   await expectMessage(page, "“Tomate” arquivado.");
-  const restore = await capture(page, () => pick(page, "Desfazer"));
+  const restore = await capture(page, () => pick(page, "Undo"));
   await expectMessage(page, "“Tomate” voltou.");
 
   const people = [
@@ -555,7 +556,9 @@ test("I-13. Sold as it arrives: no weight and no loss asked, and changing it lea
   ).toEqual(["-|missing"]);
 
   await page.getByRole("link", { name: "Ver a lista" }).click();
-  await expect(inList(page, "Refrigerante").getByText("Falta")).toHaveCount(0);
+  await expect(
+    inList(page, "Refrigerante").getByText(/Falta|Missing/),
+  ).toHaveCount(0);
   await inList(page, "Refrigerante").getByRole("link").click();
   await asks(page, "Refrigerante");
   await expect(

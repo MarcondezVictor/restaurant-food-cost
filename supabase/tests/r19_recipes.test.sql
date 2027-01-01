@@ -14,8 +14,8 @@ insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('7e570000-0000-0000-0033-000000000001', 'pgtap-outsider@restaurante-x.test', now(), 'authenticated', 'authenticated');
 
 insert into public.companies (id, name) values
-  ('7e570000-0000-0000-00aa-000000000001', 'Restaurante X'),
-  ('7e570000-0000-0000-00bb-000000000001', 'Restaurante Y');
+  ('7e570000-0000-0000-00aa-000000000001', 'Restaurant X'),
+  ('7e570000-0000-0000-00bb-000000000001', 'Restaurant Y');
 
 insert into public.memberships (company_id, user_id, role) values
   ('7e570000-0000-0000-00aa-000000000001', '7e570000-0000-0000-0011-000000000001', 'owner'),

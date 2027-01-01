@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/layout.spec.ts after e2e-l-dono signed in once (that
 -- creates the account through the e-mail code).
 --
---   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 16 items (more than
+--   Restaurant T (e2e00000-...-0007): owner e2e-l-dono, 16 items (more than
 --   one screen), two of them with something missing, and one archived. Two are
 --   made in the house: a sauce with its yield in pots and an ingredient with a
 --   loss nobody knows, and portions cut from a piece. One
@@ -22,7 +22,7 @@ begin
     raise exception 'Sign in once as e2e-l-dono@restaurante-x.test before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante T')
+  insert into public.companies (id, name) values (company, 'Restaurant T')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   values (company, dono, 'owner')

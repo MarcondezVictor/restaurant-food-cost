@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/item-changes.spec.ts after each person below signed in once
 -- (that creates their account through the e-mail code).
 --
---   Restaurante U (e2e00000-...-0006)
+--   Restaurant U (e2e00000-...-0006)
 --     e2e-j-dono     owner
 --     e2e-j-admin    admin
 --     e2e-j-gerente  manager
@@ -27,7 +27,7 @@ begin
   end if;
 
   insert into public.companies (id, name)
-  values ('e2e00000-0000-0000-0000-000000000006', 'Restaurante U')
+  values ('e2e00000-0000-0000-0000-000000000006', 'Restaurant U')
   on conflict (id) do nothing;
 
   insert into public.memberships (company_id, user_id, role)

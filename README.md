@@ -10,9 +10,9 @@ Restaurant POS systems already offer stock and food cost, but nobody feeds them:
 
 ## Demo
 
-A public demo comes later. Today it runs locally (below) with **Restaurante X**, a fictitious company with synthetic data.
+A public demo comes later. Today it runs locally (below) with **Restaurant X**, a fictitious company with synthetic data.
 
-<img src="docs/img/home.png" alt="Home screen of the owner of Restaurante X on a phone: what to do now, with one invoice to check, a new one to enter and an ingredient to register, and the Início, Compras, Estoque, Insumos and Equipe tabs" width="300">
+<img src="docs/img/home.png" alt="Home screen of the owner of Restaurant X on a phone: what to do now, with one invoice to check, a new one to enter and an ingredient to register, and the Início, Compras, Estoque, Insumos and Equipe tabs" width="300">
 
 ## Run it locally
 
@@ -28,7 +28,7 @@ npm run dev
 
 Sign-in is a 6-digit code sent by e-mail. Locally, e-mails land in Mailpit at http://127.0.0.1:54324.
 
-`npm run seed` builds the fictitious **Restaurante X** (synthetic data, `supabase/seed/`). Run it again at any time: it puts the demo company back as it was. Demo logins, local only:
+`npm run seed` builds the fictitious **Restaurant X** (synthetic data, `supabase/seed/`). Run it again at any time: it puts the demo company back as it was. Demo logins, local only:
 
 | E-mail                          | Role  |
 | ------------------------------- | ----- |

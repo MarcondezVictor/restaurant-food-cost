@@ -2,7 +2,7 @@
 // with one list, with three places, and building the places; a partial count,
 // correcting, cancelling, the draft on the phone, no internet, two people at
 // once, every warning, and the roles that may not write. Self-contained: its
-// own company (Restaurante C) and e2e-c- accounts. Selectors by role, label and
+// own company (Restaurant C) and e2e-c- accounts. Selectors by role, label and
 // visible text; no fixed waits.
 import { readFileSync } from "node:fs";
 import {
@@ -33,8 +33,7 @@ const STOCK = `${HOME}/estoque`;
 const row = (end: string) => `e2e00000-0000-4000-8000-00000000${end}`;
 const MILK = `${HOME}/insumos/${row("1004")}`;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const OFFLINE =
   "Sem internet. O que você contou continua neste celular. Tente de novo quando ela voltar.";
 
@@ -83,7 +82,7 @@ const link = (name: string | RegExp, on = page) =>
   on.getByRole("link", { name, exact: true });
 const field = (label: string, on = page) =>
   on.getByLabel(label, { exact: true });
-const undo = () => button("Desfazer").click();
+const undo = () => button("Undo").click();
 // Visible only: on the phone the list of counts is also on the page of a
 // count, hidden until the computer (ListDetail.tsx).
 const has = (text: string | RegExp, on = page) =>
@@ -249,7 +248,7 @@ test("C-01. Ten ingredients in one list: 15 taps, 2 next keys and 11 fields", as
 
   await page.goto(HOME);
   startCounting();
-  await tap(tabBar(page).getByRole("link", { name: "Estoque" }));
+  await tap(tabBar(page).getByRole("link", { name: "Stock" }));
   await expectMessage(
     page,
     "Nenhuma contagem ainda. Duas contagens e as compras entre elas mostram o custo da comida.",
@@ -293,7 +292,7 @@ test("C-01. Ten ingredients in one list: 15 taps, 2 next keys and 11 fields", as
 test("C-02. The first count by place builds the places: 33 taps, 2 next keys and 14 fields", async () => {
   await page.goto(HOME);
   startCounting();
-  await tap(tabBar(page).getByRole("link", { name: "Estoque" }));
+  await tap(tabBar(page).getByRole("link", { name: "Stock" }));
   await expect(rows("Contagens")).toHaveCount(1);
   await tap(link("Contar estoque"));
   await tap(button(/^Ontem/));
@@ -334,7 +333,7 @@ test("C-02. The first count by place builds the places: 33 taps, 2 next keys and
 test("C-03. Ten ingredients in three places: 20 taps, 2 next keys and 11 fields", async () => {
   await page.goto(HOME);
   startCounting();
-  await tap(tabBar(page).getByRole("link", { name: "Estoque" }));
+  await tap(tabBar(page).getByRole("link", { name: "Stock" }));
   await tap(link("Contar estoque"));
   // Yesterday has one, and the question says so.
   await has("Já existe uma contagem do fim de");
@@ -465,7 +464,7 @@ test("C-05. Closing with something missing, a size nobody knows, and correcting 
   await has("Parcial, faltaram 5. Vale como o estoque do fim desse dia.");
   await expect(rows("Faltou contar")).toHaveCount(5);
   const flourRow = countedRow("Farinha");
-  await expect(flourRow).toContainText("Falta");
+  await expect(flourRow).toContainText("Missing");
   await expect(flourRow).toContainText("Falta saber quanto vem em 1 saco.");
   await expectNoSideScroll(page, "closed");
   await button(/^Farinha/).click();
@@ -765,7 +764,7 @@ test("C-11. Arranging the places, and the warning before one is taken out", asyn
   await expect(dialog).toContainText(
     "O que já foi contado aqui continua valendo nesta contagem.",
   );
-  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(names()).toHaveCount(3);
   await button("Tirar lugar Câmara fria").click();
   await dialog.getByRole("button", { name: "Tirar lugar" }).click();
@@ -819,7 +818,7 @@ test("C-12. A count left open asks before going on", async () => {
   await team.page.reload();
   await button(/^Cancelar esta contagem/, team.page).click();
   await has("Contagem cancelada.", team.page);
-  await button("Desfazer", team.page).click();
+  await button("Undo", team.page).click();
   await has("A contagem voltou.", team.page);
 });
 
@@ -979,7 +978,7 @@ test("C-15. Manager and chef have no screen, and their requests write nothing", 
       await expect(team.page.getByText("Banana")).toHaveCount(0);
     }
     await team.page.goto(HOME);
-    await asks("Início", team.page);
+    await asks("Home", team.page);
     for (const action of actions)
       expect(
         (await replay(team.context.request, action, [])).text,
@@ -1067,7 +1066,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
 
   await page.goto(HOME);
   startCounting();
-  await tap(tabBar(page).getByRole("link", { name: "Estoque" }));
+  await tap(tabBar(page).getByRole("link", { name: "Stock" }));
   await tap(rows("Contagens").first().getByRole("link"));
   await has(
     "1 insumo não foi contado e 4 ainda estão sem valor. Sem eles, o estoque soma R$ 182,00, uma parte estimada.",
@@ -1083,13 +1082,15 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await has("Valor do estoque");
   for (const name of ["Contado", "Valor"])
     await expect(column(name)).toBeVisible();
-  const status = (await column("Dado").boundingBox())!;
+  const status = (await column("Status").boundingBox())!;
   const room = (await page.getByRole("main").boundingBox())!;
   expect(room.width).toBeGreaterThan(600);
   expect(status.x + status.width).toBeLessThanOrEqual(room.x + room.width);
   await hasCounted("Leite", "10 L", "R$ 4,00/l", "R$ 40,00", "Real");
   // No invoice: no cost, no value, and the row says so.
-  await expect(countedRow("Refrigerante").getByText("Falta")).toHaveCount(2);
+  await expect(
+    countedRow("Refrigerante").getByText(/Falta|Missing/),
+  ).toHaveCount(2);
   await page.setViewportSize(PHONE);
 
   await button("Ver por insumo").click();
@@ -1155,7 +1156,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await button("Contei errado").click();
   await asks("Valor por insumo");
   await expect(worth("Manteiga")).toContainText("1 kg × R$ 42,00 por quilo");
-  await expect(worth("Manteiga")).not.toContainText("Estimado");
+  await expect(worth("Manteiga")).not.toContainText(/Estimado|Estimated/);
 
   // The rest answered, only the cheese is an estimate.
   query(`
@@ -1179,7 +1180,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   // 5 + 9 + 40 + 42 + 100 of food, and 96 of beverage.
   // Not the one in the message.
   await expect(page.getByText("R$ 292,00", { exact: true })).toBeVisible();
-  await has("Estimado: o valor de 1 insumo não é certo.");
+  await has("Estimated: o valor de 1 insumo não é certo.");
   const groups = page
     .getByRole("list", { name: "Valor por grupo" })
     .getByRole("listitem");
@@ -1281,7 +1282,7 @@ test("C-17. A late invoice: the count before says so first, and one tap updates 
   const used = `Já tem uma contagem fechada depois desta, de ${newerDay}. `;
   await button("Cancelar contagem").click();
   await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);
-  await button("Fechar aviso").click();
+  await button("Close message").click();
   await button("Mudar o dia").click();
   await button(/^Ontem/).click();
   await expectMessage(page, `${used}Para corrigir um insumo, toque nele.`);

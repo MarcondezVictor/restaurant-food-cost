@@ -1,7 +1,7 @@
 // Correcting a saved item and completing what is missing (#55), end to end:
 // each answer on its own with its undo, two people on the same answer, the
 // recipe unit, one more package, archived items, and the roles that may not
-// write. Self-contained: its own company (Restaurante U) and e2e-j- accounts.
+// write. Self-contained: its own company (Restaurant U) and e2e-j- accounts.
 // Selectors by role, label and visible text; no fixed waits.
 import {
   expect,
@@ -37,8 +37,7 @@ const PEOPLE = {
 } as const;
 type Person = keyof typeof PEOPLE;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const UNDONE = "Desfeito. A resposta de antes voltou.";
 
 const phones = {} as Record<
@@ -118,7 +117,7 @@ async function changeAndUndo(
   await expect(line(page, question)).toContainText(after);
   const changed = stored();
   expect(changed).not.toEqual(start);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, UNDONE);
   await expect(line(page, question)).toContainText(before);
   expect(stored()).toEqual(start);
@@ -156,7 +155,7 @@ test("J-01. Completing a missing answer, with the taps counted: the mark goes aw
   await page.goto(LIST);
 
   taps = 0;
-  await tap(page.getByRole("link", { name: "Falta quanto vem em 1 pacote" }));
+  await tap(page.getByRole("link", { name: "Missing quanto vem em 1 pacote" }));
   await asks(page, "Quantas unidades vêm em 1 pacote?");
   await type(page, "Quantidade", "8");
   await expectMessage(page, "Salvo.");
@@ -204,7 +203,7 @@ test("J-01b. An ingredient from before the question: two taps, nothing typed, an
   await page.goto(LIST);
   taps = 0;
   await tap(
-    page.getByRole("link", { name: "Falta se é comida ou bebida, Arroz" }),
+    page.getByRole("link", { name: "Missing se é comida ou bebida, Arroz" }),
   );
   await asks(page, "É comida ou bebida?");
   await expectMessage(page, "Se vai nos dois, escolha onde usa mais.");
@@ -213,20 +212,20 @@ test("J-01b. An ingredient from before the question: two taps, nothing typed, an
   note(`one missing group, from the list: ${taps} taps`);
   expect(taps).toBe(2);
   expect(itemRow(RICE)[0]).toMatch(/^Arroz\|food\|/);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, UNDONE);
   await expect(line(page, "É comida ou bebida?")).toContainText(
     "Ninguém respondeu ainda",
   );
   await expect(
-    page.getByRole("main").getByText("Falta", { exact: true }),
+    page.getByRole("main").getByText("Missing", { exact: true }),
   ).toBeVisible();
   expect(itemRow(RICE)[0]).toMatch(/^Arroz\|-\|/);
   await line(page, "É comida ou bebida?").click();
   await pick(page, "Comida carne, arroz, tempero");
   await expectMessage(page, "Salvo.");
   await page.goto(LIST);
-  await expect(page.getByRole("link", { name: /^Falta/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Missing/ })).toHaveCount(0);
 });
 
 test("J-02. Each answer changes on its own, and each change is undone", async () => {
@@ -246,7 +245,7 @@ test("J-02. Each answer changes on its own, and each change is undone", async ()
   );
   await type(page, "Nome", "  Ovo   branco ");
   await asks(page, "Ovo branco");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await asks(page, "Ovo");
 
   await changeAndUndo(
@@ -337,7 +336,7 @@ test("J-03. Two people on the same answer: the second one sees the new answer an
   await line(second, question).click();
   await type(second, "Quantidade", "24");
   await expectMessage(second, "Salvo.");
-  await pick(first, "Desfazer");
+  await pick(first, "Undo");
   await expectMessage(
     first,
     "Alguém mudou essa resposta antes de você. Agora está “24 unidades”. A sua não foi salva.",
@@ -418,7 +417,7 @@ test("J-05b. A name is asked only for “Não sei” or a repeated one, and says
   await type(page, "Nome da embalagem", "Caixa da feira");
   await expectMessage(page, "“Caixa da feira” entrou neste insumo.");
   expect(packageRows(EGGS)).toContain("Caixa da feira|20|real|-");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, "“Caixa da feira” saiu deste insumo.");
 
   await OTHER_BOX(page);
@@ -432,7 +431,7 @@ test("J-05b. A name is asked only for “Não sei” or a repeated one, and says
   await type(page, "Nome da embalagem", "Caixa menor");
   await expectMessage(page, "“Caixa menor” entrou neste insumo.");
   expect(packageRows(EGGS)).toContain("Caixa menor|-|missing|-");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, "“Caixa menor” saiu deste insumo.");
   expect(packageRows(EGGS)).toHaveLength(3);
 });
@@ -451,7 +450,7 @@ test("J-05c. A wrong quantity also corrects the name that says it, with one undo
   await expectMessage(page, "Salvo. O nome agora é “Caixa de 36”.");
   await expectMessage(page, "1 caixa de 36 = 36 unidades.");
   expect(packageRows(EGGS)).toContain("Caixa de 36|36|real|-");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, UNDONE);
   expect(packageRows(EGGS)).toContain("Caixa de 20|20|real|-");
 
@@ -459,7 +458,7 @@ test("J-05c. A wrong quantity also corrects the name that says it, with one undo
   await edit("1 caixa tem", "10");
   await expectMessage(page, "Salvo.");
   expect(packageRows(EGGS)).toContain("Caixa|10|real|Bandeja");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, UNDONE);
 });
 
@@ -468,7 +467,7 @@ test("J-05d. A wrong package goes out in one tap, and comes back after the undo 
   await takeOut(page, "Caixa de 20");
   await expectMessage(page, "“Caixa de 20” saiu deste insumo.");
   expect(names()).toEqual(["Bandeja", "Caixa"]);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, "“Caixa de 20” voltou.");
   expect(names()).toEqual(["Bandeja", "Caixa", "Caixa de 20"]);
   await takeOut(page, "Caixa de 20");
@@ -522,7 +521,7 @@ test("J-05e. A package in use does not go: it says where, and leads there", asyn
   await pick(page, back);
   await expectMessage(page, "“Caixa” e “Bandeja” voltaram.");
   expect(names()).toEqual(["Bandeja", "Caixa", "Caixa de 20"]);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, "“Caixa” e “Bandeja” saíram deste insumo.");
   expect(names()).toEqual(["Caixa de 20"]);
 
@@ -639,7 +638,7 @@ test("J-08. An archived item comes back, unless its name was taken", async () =>
   await bringBack.click();
   await expectMessage(page, "“Arroz” voltou.");
   await expect(bringBack).toHaveCount(0);
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expect(bringBack).toBeVisible();
 
   // An archived item cannot be changed by its address.
@@ -668,7 +667,7 @@ test("J-09. Manager and chef cannot open the screens or write through the action
   await line(page, LOSS).click();
   await pick(page, "Sim, mas não sei quanto");
   await expectMessage(page, "Salvo.");
-  const undo = await capture(page, () => pick(page, "Desfazer"));
+  const undo = await capture(page, () => pick(page, "Undo"));
   await expectMessage(page, UNDONE);
   await line(page, LOSS).click();
   const change = await capture(page, () =>
@@ -683,14 +682,14 @@ test("J-09. Manager and chef cannot open the screens or write through the action
   await page.getByLabel("Quantidade", { exact: true }).fill("50");
   const add = await capture(page, () => pick(page, "Continuar"));
   await expectMessage(page, "“Saco” entrou neste insumo.");
-  const remove = await capture(page, () => pick(page, "Desfazer"));
+  const remove = await capture(page, () => pick(page, "Undo"));
   await expectMessage(page, "“Saco” saiu deste insumo.");
   await pick(page, "Embalagens tiradas");
   const bringBack = await capture(page, () =>
     pick(page, "Trazer de volta Saco, 50 unidades"),
   );
   await expectMessage(page, "“Saco” voltou.");
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, "“Saco” saiu deste insumo.");
 
   const stored = () => [...itemRow(BREAD), ...packageRows(BREAD)];
@@ -717,6 +716,6 @@ test("J-09. Manager and chef cannot open the screens or write through the action
 });
 
 async function undoNow(page: Page) {
-  await pick(page, "Desfazer");
+  await pick(page, "Undo");
   await expectMessage(page, UNDONE);
 }

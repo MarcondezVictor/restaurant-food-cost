@@ -2,7 +2,7 @@
 -- tests/e2e/recipes.spec.ts after each person below signed in once (that
 -- creates their account through the e-mail code).
 --
---   Restaurante P (e2e00000-...-0011)
+--   Restaurant P (e2e00000-...-0011)
 --     e2e-r-dono   owner
 --     e2e-r-admin  admin
 --     e2e-r-chef   chef
@@ -27,7 +27,7 @@ begin
     raise exception 'Sign in once as e2e-r-dono, e2e-r-admin and e2e-r-chef before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante P')
+  insert into public.companies (id, name) values (company, 'Restaurant P')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   select company, u.id, r.role::public.member_role

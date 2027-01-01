@@ -7,9 +7,9 @@ export default async function SignInPage() {
   if (await getCurrentUser()) redirect("/");
 
   return (
-    <Screen title="Entrar" logo>
+    <Screen title="Sign in" logo>
       <p className="text-muted">
-        Digite seu e-mail. Vamos mandar um código de 6 números, sem senha.
+        Type your email. We send a 6-digit code, no password.
       </p>
       <EmailForm />
     </Screen>

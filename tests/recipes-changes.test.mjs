@@ -1,5 +1,5 @@
 // Changing one answer of a recipe (modules/recipes/changes.ts). Every number
-// is invented (Restaurante X).
+// is invented (Restaurant X).
 import assert from "node:assert/strict";
 import test from "node:test";
 import {

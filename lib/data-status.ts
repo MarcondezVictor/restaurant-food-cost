@@ -9,7 +9,7 @@
 export const DATA_STATUSES = [
   "real", // from a document or a count
   "informed", // someone said it
-  "simulated", // estimated; "Estimado" on screen
+  "simulated", // estimated; "Estimated" on screen
   "missing", // unknown: no number is shown
 ] as const;
 

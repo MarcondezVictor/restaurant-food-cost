@@ -6,7 +6,7 @@
 //
 // Open (264 px): the logo, the company, Início and the groups of screens,
 // each with its icon, opening and closing, the current screen in pumpkin,
-// who you are and "Sair da conta" at the bottom. Collapsed (64 px): only the
+// who you are and "Sign out" at the bottom. Collapsed (64 px): only the
 // icons, each one a link to the first screen of its group. The choice is kept
 // in a cookie that the layout reads, so the first paint already has the right
 // width; the button is a form, so it works before the page hydrates too.
@@ -54,7 +54,7 @@ export function SideMenu({
   setCollapsed: saveCollapsed,
   signOut,
 }: {
-  // The tab bar of the role: Início first, then one tab per group.
+  // The tab bar of the role: Home first, then one tab per group.
   tabs: readonly Tab[];
   groups: readonly MenuGroup[];
   companyName: string;
@@ -130,7 +130,7 @@ export function SideMenu({
           <input type="hidden" name="collapsed" value={String(!collapsed)} />
           <button
             type="submit"
-            title={collapsed ? "Abrir menu" : "Recolher menu"}
+            title={collapsed ? "Open menu" : "Collapse menu"}
             className={`inline-flex size-tap shrink-0 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-fg ${FOCUS}`}
           >
             <svg
@@ -153,7 +153,7 @@ export function SideMenu({
               />
             </svg>
             <span className="sr-only">
-              {collapsed ? "Abrir menu" : "Recolher menu"}
+              {collapsed ? "Open menu" : "Collapse menu"}
             </span>
           </button>
         </form>
@@ -262,8 +262,8 @@ export function SideMenu({
         <form action={signOut}>
           <button
             type="submit"
-            title={collapsed ? "Sair da conta" : undefined}
-            aria-label={collapsed ? "Sair da conta" : undefined}
+            title={collapsed ? "Sign out" : undefined}
+            aria-label={collapsed ? "Sign out" : undefined}
             className={`${ROW} ${OTHER}`}
           >
             <svg
@@ -281,7 +281,7 @@ export function SideMenu({
               <path d="M14 4h4.5v16H14M10 8l-4 4 4 4M6 12h10" />
             </svg>
             <span className={`min-w-0 truncate ${fade(collapsed)}`}>
-              Sair da conta
+              Sign out
             </span>
           </button>
         </form>

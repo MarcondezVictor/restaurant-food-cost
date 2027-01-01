@@ -1,8 +1,8 @@
 // Undo cancelling an invite (#28), end to end: one-tap cancel with a toast,
-// "Desfazer" inserting a new invite, the toast ending after 8 s, a call that
+// "Undo" inserting a new invite, the toast ending after 8 s, a call that
 // fails on the way, the invite form keeping what is typed while sending, and
 // the restore action replayed with and without permission. Self-contained:
-// its own company (Restaurante W) and e2e-w-... accounts. Selectors by role,
+// its own company (Restaurant W) and e2e-w-... accounts. Selectors by role,
 // label and visible text; no fixed waits (held and aborted requests, and the
 // page clock, instead).
 import {
@@ -33,14 +33,12 @@ type Person = keyof typeof PEOPLE;
 
 const mail = (name: string) => `e2e-w-${name}@restaurante-x.test`;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
-const NOT_MEMBER = "Esse link não é de uma empresa sua. Volte para o início.";
-const RESTORED = "Convite de volta.";
-const CANCEL_OFFLINE =
-  "Não deu para cancelar agora. Confira a internet e tente de novo.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
+const NOT_MEMBER = "This link is not for a company of yours.";
+const RESTORED = "Invite is back.";
+const CANCEL_OFFLINE = "Could not cancel. Check the internet and try again.";
 const RESTORE_OFFLINE =
-  "Não deu para desfazer agora. Confira a internet e veja se o convite voltou para a lista.";
+  "Could not undo. Check the internet and see if the invite is back in the list.";
 
 const phones = {} as Record<
   Person,
@@ -61,9 +59,9 @@ test.afterAll(async () => {
 // --- helpers ----------------------------------------------------------------
 
 const LABEL: Record<string, string> = {
-  owner: "dono",
-  admin: "administrador",
-  manager: "gerente",
+  owner: "owner",
+  admin: "admin",
+  manager: "manager",
   chef: "chef",
 };
 
@@ -85,17 +83,17 @@ function lastCancelledId(email: string): string {
 }
 
 async function createInvite(page: Page, email: string, role = "chef") {
-  await page.getByLabel("E-mail da pessoa").fill(email);
+  await page.getByLabel("Their email").fill(email);
   await page.getByRole("radio", { name: LABEL[role] }).check();
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
   // The message alone is not enough: creating the same e-mail a second time
   // shows the same text that is already on screen. The field keeps the
   // e-mail until this submit's result arrives and clears it on success, so
   // an empty field means this invite is in the database.
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue("");
+  await expect(page.getByLabel("Their email")).toHaveValue("");
   await expectMessage(
     page,
-    `Convite criado: ${email} como ${LABEL[role]}. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${email} as ${LABEL[role]}. Now send them the sign-in link.`,
   );
 }
 
@@ -103,12 +101,12 @@ function cancelButton(page: Page, email: string) {
   return page
     .getByRole("listitem")
     .filter({ hasText: email })
-    .getByRole("button", { name: "Cancelar convite" });
+    .getByRole("button", { name: "Cancel invite" });
 }
 
 async function cancel(page: Page, email: string) {
   await cancelButton(page, email).click();
-  await expectMessage(page, `Convite para ${email} cancelado.`);
+  await expectMessage(page, `Invite for ${email} cancelled.`);
 }
 
 // Requests to the invites screen; the handlers pick the server action calls
@@ -117,7 +115,7 @@ const ON_INVITES = (url: URL) => url.pathname === INVITES;
 
 // --- steps ------------------------------------------------------------------
 
-test("U-01. Everyone signs in; fixture: Restaurante W with one person per role", async () => {
+test("U-01. Everyone signs in; fixture: Restaurant W with one person per role", async () => {
   for (const person of ["dono", "admin", "gerente", "chef", "fora"] as const) {
     await signIn(phones[person].page, PEOPLE[person]);
   }
@@ -150,31 +148,31 @@ test("U-02. Typing the next invite while the previous one is still sending keeps
     await route.continue();
   });
 
-  await page.getByLabel("E-mail da pessoa").fill(first);
+  await page.getByLabel("Their email").fill(first);
   await page.getByRole("radio", { name: "chef" }).check();
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
   await held;
 
-  await page.getByLabel("E-mail da pessoa").fill(next);
-  await page.getByRole("radio", { name: "gerente" }).check();
-  const firstMessage = `Convite criado: ${first} como chef. Agora mande o link de entrada para essa pessoa.`;
+  await page.getByLabel("Their email").fill(next);
+  await page.getByRole("radio", { name: "manager" }).check();
+  const firstMessage = `Invite created: ${first} as chef. Now send them the sign-in link.`;
   await expect(page.getByText(firstMessage, { exact: true })).toHaveCount(0);
   note(`typed ${next} as gerente before the first message appeared`);
 
   release();
   await expectMessage(page, firstMessage);
   await page.unroute(ON_INVITES);
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue(next);
-  await expect(page.getByRole("radio", { name: "gerente" })).toBeChecked();
+  await expect(page.getByLabel("Their email")).toHaveValue(next);
+  await expect(page.getByRole("radio", { name: "manager" })).toBeChecked();
   note(`after the result: the field still holds ${next}, gerente still picked`);
   expect(rows(first)).toEqual(["pending|chef"]);
 
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
   await expectMessage(
     page,
-    `Convite criado: ${next} como gerente. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${next} as manager. Now send them the sign-in link.`,
   );
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue("");
+  await expect(page.getByLabel("Their email")).toHaveValue("");
 });
 
 test("U-03. Cancel is one tap with no confirmation; Desfazer brings back a new pending invite", async () => {
@@ -189,7 +187,7 @@ test("U-03. Cancel is one tap with no confirmation; Desfazer brings back a new p
   const cancelledId = lastCancelledId(email);
   note("one tap, no dialog; the invite left the list; database: revoked");
 
-  await page.getByRole("button", { name: "Desfazer" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
   await expectMessage(page, RESTORED);
   await expect(cancelButton(page, email)).toBeVisible();
   expect(rows(email)).toEqual(["revoked|chef", "pending|chef"]);
@@ -207,12 +205,12 @@ test("U-04. After the toast closes (8 s) there is no undo", async () => {
   const email = mail("oito-segundos");
   await createInvite(page, email);
   await cancel(page, email);
-  await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 
   await page.clock.runFor(8_000);
-  await expect(page.getByRole("button", { name: "Desfazer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
   await expect(
-    page.getByText(`Convite para ${email} cancelado.`, { exact: true }),
+    page.getByText(`Invite for ${email} cancelled.`, { exact: true }),
   ).toHaveCount(0);
   expect(rows(email)).toEqual(["revoked|chef"]);
   note("8 s later on the page clock: toast gone, no Desfazer, still cancelled");
@@ -250,7 +248,7 @@ test("U-06. Undoing while the call fails on the way: red toast, nothing comes ba
       ? route.abort("internetdisconnected")
       : route.continue(),
   );
-  await page.getByRole("button", { name: "Desfazer" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
   await expectMessage(page, RESTORE_OFFLINE);
   await page.unroute(ON_INVITES);
   expect(rows(email)).toEqual(["revoked|chef"]);
@@ -269,7 +267,7 @@ test("U-07. Replaying the undo: ids only from the client, and only owner and adm
   await cancel(page, a);
   const idA = lastCancelledId(a);
   const action = await capture(page, () =>
-    page.getByRole("button", { name: "Desfazer" }).click(),
+    page.getByRole("button", { name: "Undo" }).click(),
   );
   await expectMessage(page, RESTORED);
   note(`owner's undo through the screen: ${rows(a).join(", ")}`);
@@ -343,7 +341,7 @@ test("U-07. Replaying the undo: ids only from the client, and only owner and adm
   expectAnswer(
     "admin on an owner invite",
     adminOnOwner.text,
-    "Só o dono pode trazer de volta um convite de dono.",
+    "Only an owner can bring back an owner invite.",
     adminOnOwner.redirect,
   );
   expect(rows(d)).toEqual(["revoked|owner"]);
@@ -369,7 +367,7 @@ test("U-07. Replaying the undo: ids only from the client, and only owner and adm
   expectAnswer(
     "pending already",
     pending.text,
-    "Esse e-mail já tem um convite pendente. Não precisa desfazer.",
+    "This email already has an open invite. No need to undo.",
     pending.redirect,
   );
   expect(rows(e)).toEqual(["revoked|chef", "pending|chef"]);
@@ -381,12 +379,12 @@ test("U-07. Replaying the undo: ids only from the client, and only owner and adm
   const idP = lastCancelledId(PEOPLE.pessoa);
   await createInvite(page, PEOPLE.pessoa);
   await signIn(phones.pessoa.page, PEOPLE.pessoa);
-  await expect(phones.pessoa.page.getByText("você é chef")).toBeVisible();
+  await expect(phones.pessoa.page.getByText("you are a chef")).toBeVisible();
   const member = await replay(phones.dono.api, action, [on(idP)]);
   expectAnswer(
     "already a member",
     member.text,
-    "Essa pessoa já entrou na empresa.",
+    "This person has already joined.",
     member.redirect,
   );
   expect(rows(PEOPLE.pessoa)).toEqual(["revoked|chef", "accepted|chef"]);
@@ -412,19 +410,19 @@ test("U-08. Before hydration (app scripts not loaded) the invite form still post
   await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
   const email = mail("sem-js");
   await page.goto(INVITES);
-  await page.getByLabel("E-mail da pessoa").fill(email);
-  await page.getByRole("radio", { name: "gerente" }).check();
+  await page.getByLabel("Their email").fill(email);
+  await page.getByRole("radio", { name: "manager" }).check();
   // Not hydrated: the browser itself posts the form (a document navigation),
   // where a hydrated page would send a fetch.
   const nativePost = page.waitForRequest(
     (request) => request.isNavigationRequest() && request.method() === "POST",
   );
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
   await nativePost;
   note("the form was posted by the browser (native POST), not by React");
   await expectMessage(
     page,
-    `Convite criado: ${email} como gerente. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${email} as manager. Now send them the sign-in link.`,
   );
   const url = page.url();
   expect(url).not.toContain("email=");
@@ -457,25 +455,25 @@ test("U-09. With JavaScript, the submit button shows it is sending and a double 
     await route.continue();
   });
 
-  await page.getByLabel("E-mail da pessoa").fill(email);
+  await page.getByLabel("Their email").fill(email);
   await page.getByRole("radio", { name: "chef" }).check();
   // Two clicks in the same tick, before React can re-render.
   await page
-    .getByRole("button", { name: "Criar convite" })
+    .getByRole("button", { name: "Create invite" })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
   await held;
   await expect(
-    page.getByRole("button", { name: "Criando convite…" }),
+    page.getByRole("button", { name: "Creating invite…" }),
   ).toBeVisible();
-  note('while sending, the button reads "Criando convite…"');
+  note('while sending, the button reads "Creating invite…"');
 
   release();
   await expectMessage(
     page,
-    `Convite criado: ${email} como chef. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${email} as chef. Now send them the sign-in link.`,
   );
   await page.unroute(ON_INVITES);
   expect(calls).toBe(1);

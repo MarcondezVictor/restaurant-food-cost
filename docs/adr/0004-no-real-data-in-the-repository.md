@@ -8,7 +8,7 @@ The repository is public (portfolio). The real restaurant's prices, suppliers, a
 
 ## Decision
 
-The repository contains only the fictitious Restaurante X with synthetic data, generated without copying any real name, price, or number. The private instance runs the same code with its own environment and data, which never pass through Git. CI fails if a data file appears outside the synthetic folders.
+The repository contains only the fictitious Restaurant X with synthetic data, generated without copying any real name, price, or number. The private instance runs the same code with its own environment and data, which never pass through Git. CI fails if a data file appears outside the synthetic folders.
 
 ## Consequences
 

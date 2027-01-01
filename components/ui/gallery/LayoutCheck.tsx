@@ -82,7 +82,7 @@ export function LayoutCheck() {
   }, []);
 
   if (!report) {
-    return <p className="text-body text-muted">Conferindo a página…</p>;
+    return <p className="text-body text-muted">Checking the page…</p>;
   }
 
   const scrolls = report.pageWidth > report.windowWidth;
@@ -102,18 +102,16 @@ export function LayoutCheck() {
       <p
         className={`text-body font-semibold ${ok ? "text-real" : "text-missing"}`}
       >
-        {ok
-          ? "Conferência da página: tudo certo"
-          : "Conferência da página: corrigir"}
+        {ok ? "Page check: all good" : "Page check: fix"}
       </p>
       <p className="text-body">
-        Largura {report.windowWidth} px:{" "}
+        Width {report.windowWidth} px:{" "}
         {scrolls
-          ? `rola para o lado (${report.pageWidth} px).`
-          : "sem rolagem para o lado."}
+          ? `scrolls sideways (${report.pageWidth} px).`
+          : "no sideways scroll."}
       </p>
       <p className="text-body">
-        Toques menores que 44 px: {report.smallTargets.length}
+        Tap targets under 44 px: {report.smallTargets.length}
       </p>
       {report.smallTargets.map((line) => (
         <p key={line} className="text-body text-missing break-all">
@@ -121,7 +119,7 @@ export function LayoutCheck() {
         </p>
       ))}
       <p className="text-body">
-        Textos menores que o mínimo (legenda 13 px, rótulo 14 px, resto 16 px):{" "}
+        Text under the minimum (caption 13 px, label 14 px, rest 16 px):{" "}
         {report.smallTexts.length}
       </p>
       {report.smallTexts.map((line) => (

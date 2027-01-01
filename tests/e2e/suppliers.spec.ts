@@ -1,7 +1,7 @@
 // Suppliers and what each one sells (#60), end to end: names, products with
 // the taps counted, loose by unit and by weight, a new ingredient and a new
 // package from the supplier, what is archived, and the roles that may not
-// write. Self-contained: its own company (Restaurante F) and e2e-f- accounts.
+// write. Self-contained: its own company (Restaurant F) and e2e-f- accounts.
 // Selectors by role, label and visible text; no fixed waits.
 import {
   expect,
@@ -31,8 +31,7 @@ const ITEMS = `/empresa/${F}/insumos`;
 const item = (end: string) => `e2e00000-0000-4000-8000-000000000${end}`;
 const [EGGS, BANANA, MUSHROOM, OIL] = ["801", "802", "803", "805"].map(item);
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 
 let page: Page;
 let team: { context: BrowserContext; page: Page };
@@ -65,7 +64,7 @@ const link = (name: string | RegExp) =>
   page.getByRole("link", { name, exact: true });
 const products = () => page.getByRole("list", { name: "Produtos" });
 const pick = (name: string) => tap(button(name));
-const undo = () => button("Desfazer").click();
+const undo = () => button("Undo").click();
 
 const asks = (title: string) =>
   expect(
@@ -113,7 +112,7 @@ test("F-01. Compras opens the suppliers, and the first one is registered", async
   note(`psql: ${runFixture("e2e-suppliers.sql") || "DO"}`);
 
   await page.goto(`/empresa/${F}`);
-  await tabBar(page).getByRole("link", { name: "Compras" }).click();
+  await tabBar(page).getByRole("link", { name: "Purchases" }).click();
   await asks("Compras");
   await link("Fornecedores").click();
   await asks("Fornecedores");
@@ -223,7 +222,7 @@ test("F-04. By the unit and by the kilo, side by side, until the weight is known
 
   // The mark opens the question, and goes away with the answer.
   await open("Atacado Exemplo");
-  await byWeight.getByRole("link", { name: /^Falta o peso/ }).click();
+  await byWeight.getByRole("link", { name: /^Missing o peso/ }).click();
   await asks("Quanto pesa uma unidade?");
   await page
     .getByLabel("Peso ou volume de 1 unidade", { exact: true })

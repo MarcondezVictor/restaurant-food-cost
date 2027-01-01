@@ -25,18 +25,18 @@ export default async function InvitesPage({
   const invites = await getPendingInvites(companyId);
   const signInUrl = `${siteUrl()}${SIGN_IN_PATH}`;
 
-  // The toast shows the result of cancelling an invite, with "Desfazer".
+  // The toast shows the result of cancelling an invite, with "Undo".
   return (
     <ToastProvider>
-      <Screen title="Convidar pessoa">
+      <Screen title="Invite someone">
         <p className="text-muted">
-          O app não manda e-mail de convite. Depois de criar, mande o link de
-          entrada para a pessoa, de preferência pelo WhatsApp:{" "}
+          The app sends no invite email. After creating it, send them the
+          sign-in link, best on WhatsApp:{" "}
           <span className="break-all text-fg">{signInUrl}</span>
         </p>
         <InviteForm companyId={companyId} roles={roles}>
           <section className="flex flex-col gap-3 pt-2">
-            <h2 className="text-subtitle font-semibold">Convites pendentes</h2>
+            <h2 className="text-subtitle font-semibold">Open invites</h2>
             <PendingInvites
               companyId={companyId}
               invites={invites.map((invite) => ({

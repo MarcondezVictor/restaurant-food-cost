@@ -43,16 +43,16 @@ test.afterAll(async () => {
 
 async function openInvites(page: Page) {
   await page.goto(`/empresa/${X}`);
-  await tabBar(page).getByRole("link", { name: "Equipe" }).click();
+  await tabBar(page).getByRole("link", { name: "Team" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Convidar pessoa" }),
+    page.getByRole("heading", { level: 1, name: "Invite someone" }),
   ).toBeVisible();
 }
 
 async function invite(page: Page, email: string, role: string) {
-  await page.getByLabel("E-mail da pessoa").fill(email);
+  await page.getByLabel("Their email").fill(email);
   await page.getByRole("radio", { name: role }).check();
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
 }
 
 // On the invites screen, the only list is the pending invites.
@@ -64,7 +64,7 @@ test("01. Signed out: / sends to the sign-in screen", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expectNoSideScroll(page, "01-entrar");
 });
 
@@ -77,17 +77,17 @@ test("02. A wrong code shows a message in Portuguese", async () => {
   await typeCode(page, wrong);
   await expectMessage(
     page,
-    "Código errado ou vencido. Use o código do último e-mail ou toque em “Mandar outro código”.",
+    "Wrong or expired code. Use the code in the latest email or tap “Send another code”.",
   );
   await expectNoSideScroll(page, "02-codigo-errado");
 });
 
 test("03. Asking for another code right away hits the Auth limit", async () => {
   const { page } = dono;
-  await page.getByRole("button", { name: "Mandar outro código" }).click();
+  await page.getByRole("button", { name: "Send another code" }).click();
   await expectMessage(
     page,
-    "Você pediu códigos demais em pouco tempo. Espere 1 minuto e peça de novo.",
+    "Too many codes in a short time. Wait 1 minute and ask again.",
   );
 });
 
@@ -95,53 +95,53 @@ test("04. The right code signs in; no company yet, no-access screen", async () =
   const { page } = dono;
   await typeCode(page, ownerCode);
   await expect(
-    page.getByRole("heading", { name: "Você ainda não tem acesso" }),
+    page.getByRole("heading", { name: "No access yet" }),
   ).toBeVisible();
-  await expect(page.getByText("Peça um convite ao dono.")).toBeVisible();
+  await expect(page.getByText("Ask the owner for an invite.")).toBeVisible();
   await expectNoSideScroll(page, "03-sem-acesso");
 });
 
-test("05. Fixture: Restaurante X (e2e-dono) and Y (e2e-outro)", async () => {
+test("05. Fixture: Restaurant X (e2e-dono) and Y (e2e-outro)", async () => {
   await signIn(outro.page, EMAIL.outro);
   note(`psql: ${runFixture("e2e-companies.sql") || "DO"}`);
   note(`rerun: ${runFixture("e2e-companies.sql") || "DO"}`);
 });
 
-test("06. Owner home: company and role, tab bar with Início, Compras, Estoque, Insumos and Equipe", async () => {
+test("06. Owner home: company and role, tab bar with Home, Purchases, Stock, Ingredients and Team", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
   await expect(
-    page.getByRole("heading", { level: 1, name: "Início" }),
+    page.getByRole("heading", { level: 1, name: "Home" }),
   ).toBeVisible();
-  await expect(header(page).getByText("Restaurante X")).toBeVisible();
+  await expect(header(page).getByText("Restaurant X")).toBeVisible();
   await expect(tabBar(page).getByRole("link")).toHaveText([
-    "Início",
-    "Compras",
-    "Estoque",
-    "Insumos",
-    "Equipe",
+    "Home",
+    "Purchases",
+    "Stock",
+    "Ingredients",
+    "Team",
   ]);
   await expect(
-    tabBar(page).getByRole("link", { name: "Início" }),
+    tabBar(page).getByRole("link", { name: "Home" }),
   ).toHaveAttribute("aria-current", "page");
   note(
-    "header: Restaurante X; tabs: Início (current), Compras, Estoque, Insumos, Equipe",
+    "header: Restaurant X; tabs: Home (current), Purchases, Stock, Ingredients, Team",
   );
-  await expect(header(page).getByText("dono")).toBeVisible();
+  await expect(header(page).getByText("owner")).toBeVisible();
   await expectNoSideScroll(page, "04-home-dono");
 });
 
 test("07. Owner invites the manager", async () => {
   const { page } = dono;
   await openInvites(page);
-  await invite(page, EMAIL.gerente, "gerente");
+  await invite(page, EMAIL.gerente, "manager");
   await expectMessage(
     page,
-    `Convite criado: ${EMAIL.gerente} como gerente. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${EMAIL.gerente} as manager. Now send them the sign-in link.`,
   );
   await expect(pendingList(page).getByText(EMAIL.gerente)).toBeVisible();
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue("");
+  await expect(page.getByLabel("Their email")).toHaveValue("");
   await expectNoSideScroll(page, "05-convite-criado");
 });
 
@@ -150,9 +150,9 @@ test("08. A second pending invite for the same e-mail is refused; the form keeps
   await invite(page, EMAIL.gerente, "chef");
   await expectMessage(
     page,
-    "Já existe um convite pendente para esse e-mail. Cancele o antigo na lista abaixo para mandar outro.",
+    "This email already has an open invite. Cancel it in the list below to send a new one.",
   );
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveValue(EMAIL.gerente);
+  await expect(page.getByLabel("Their email")).toHaveValue(EMAIL.gerente);
   await expect(page.getByRole("radio", { name: "chef" })).toBeChecked();
   await expectNoSideScroll(page, "06-convite-repetido");
 });
@@ -162,7 +162,7 @@ test("09. Inviting someone who is already a member is refused with the current r
   await invite(page, EMAIL.dono, "chef");
   await expectMessage(
     page,
-    "Esse e-mail já faz parte da equipe como dono. O convite não muda o papel.",
+    "This email is already on the team as owner. An invite does not change the role.",
   );
   await expectNoSideScroll(page, "07-ja-e-membro");
 });
@@ -172,8 +172,8 @@ test("10. Owner creates a chef invite and cancels it (one tap, toast with undo)"
   await invite(page, EMAIL.chef, "chef");
   const item = pendingList(page).filter({ hasText: EMAIL.chef });
   await expect(item).toBeVisible();
-  await item.getByRole("button", { name: "Cancelar convite" }).click();
-  await expectMessage(page, `Convite para ${EMAIL.chef} cancelado.`);
+  await item.getByRole("button", { name: "Cancel invite" }).click();
+  await expectMessage(page, `Invite for ${EMAIL.chef} cancelled.`);
   await expectNoSideScroll(page, "08-convite-cancelado");
   await expect(pendingList(page).filter({ hasText: EMAIL.chef })).toHaveCount(
     0,
@@ -189,12 +189,12 @@ test("11. Manager signs in with the code: invite accepted, home shows the role",
   const { page } = gerente;
   await signIn(page, EMAIL.gerente);
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
-  await expect(page.getByText("você é gerente")).toBeVisible();
+  await expect(page.getByText("you are a manager")).toBeVisible();
   // One tab only (Início) is no bar at all.
   await expect(tabBar(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Equipe" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Team" })).toHaveCount(0);
   await expect(
-    page.getByText("Por enquanto o app é só do dono e do administrador."),
+    page.getByText("For now the app is only for owners and admins."),
   ).toBeVisible();
   await expectNoSideScroll(page, "09-home-gerente");
 });
@@ -202,15 +202,11 @@ test("11. Manager signs in with the code: invite accepted, home shows the role",
 test("12. Manager opening the invite screen by URL sees no data", async () => {
   const { page } = gerente;
   await page.goto(`/empresa/${X}/convites`);
+  await expect(page.getByRole("heading", { name: "No access" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Tela sem acesso" }),
+    page.getByText("Only the owner and admins can open this. Ask the owner."),
   ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.",
-    ),
-  ).toBeVisible();
-  await expect(page.getByLabel("E-mail da pessoa")).toHaveCount(0);
+  await expect(page.getByLabel("Their email")).toHaveCount(0);
   await expect(page.getByText(EMAIL.chef)).toHaveCount(0);
   await expectNoSideScroll(page, "10-gerente-sem-convite");
 });
@@ -224,7 +220,7 @@ test("13. Owner: the accepted invite left the list; inviting the manager again n
   await invite(page, EMAIL.gerente, "chef");
   await expectMessage(
     page,
-    "Esse e-mail já faz parte da equipe como gerente. O convite não muda o papel.",
+    "This email is already on the team as manager. An invite does not change the role.",
   );
 });
 
@@ -232,28 +228,26 @@ test("14. The no-access screen picks up an invite created after sign-in, by refr
   const { page } = cozinha;
   await signIn(page, EMAIL.cozinha);
   await expect(
-    page.getByRole("heading", { name: "Você ainda não tem acesso" }),
+    page.getByRole("heading", { name: "No access yet" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Quando o convite existir, atualize esta tela.", {
+    page.getByText("Once the invite exists, refresh this page.", {
       exact: false,
     }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Sair da conta" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expectNoSideScroll(page, "12-sem-acesso-antes-do-convite");
 
   await invite(dono.page, EMAIL.cozinha, "chef");
   await expectMessage(
     dono.page,
-    `Convite criado: ${EMAIL.cozinha} como chef. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${EMAIL.cozinha} as chef. Now send them the sign-in link.`,
   );
 
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`/empresa/${X}$`));
-  await expect(page.getByText("você é chef")).toBeVisible();
-  note("after refresh the cook is chef of Restaurante X, no sign-out needed");
+  await expect(page.getByText("you are a chef")).toBeVisible();
+  note("after refresh the cook is chef of Restaurant X, no sign-out needed");
 });
 
 test("15. Database state", async () => {
@@ -274,10 +268,10 @@ test("15. Database state", async () => {
     order by email;`);
   for (const row of [...members, ...invites]) note(row);
   expect(members).toEqual([
-    `${EMAIL.cozinha} | Restaurante X | chef`,
-    `${EMAIL.dono} | Restaurante X | owner`,
-    `${EMAIL.gerente} | Restaurante X | manager`,
-    `${EMAIL.outro} | Restaurante Y | owner`,
+    `${EMAIL.cozinha} | Restaurant X | chef`,
+    `${EMAIL.dono} | Restaurant X | owner`,
+    `${EMAIL.gerente} | Restaurant X | manager`,
+    `${EMAIL.outro} | Restaurant Y | owner`,
   ]);
   expect(invites).toEqual([
     `${EMAIL.chef} | chef | revoked`,
@@ -294,10 +288,10 @@ test("16. An owner in two companies sees the list", async () => {
   const { page } = dono;
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Escolha a empresa" }),
+    page.getByRole("heading", { name: "Pick a company" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: /Restaurante X/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Restaurante Y/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Restaurant X/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Restaurant Y/ })).toBeVisible();
   await expectNoSideScroll(page, "11-lista-empresas");
 });
 
@@ -365,13 +359,13 @@ test("17. Session refresh in proxy.ts: a token marked expired in the cookie is r
   const cacheControl = (await response!.headerValue("cache-control")) ?? "";
   expect(cacheControl).toContain("no-store");
   note(`cache-control: ${cacheControl}`);
-  await expect(header(page).getByText("Restaurante X")).toBeVisible();
+  await expect(header(page).getByText("Restaurant X")).toBeVisible();
   note("still signed in after the refresh");
 });
 
 test("18. Sign out", async () => {
   const { page } = dono;
-  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto(`/empresa/${X}`);
   await expect(page).toHaveURL(/\/entrar$/);

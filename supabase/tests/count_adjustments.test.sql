@@ -31,7 +31,7 @@ create function pg_temp.supplier() returns uuid language sql as $$ select pg_tem
 create function pg_temp.count_id(n int) returns uuid language sql as $$ select pg_temp.id('08aa', currval('cases') * 100 + n); $$;
 create function pg_temp.place(n int) returns uuid language sql as $$ select pg_temp.id('07aa', currval('cases') * 100 + n); $$;
 create function pg_temp.new_case() returns void language sql as $$
-  insert into public.companies (id, name) values (pg_temp.id('00aa', nextval('cases')), 'Restaurante X');
+  insert into public.companies (id, name) values (pg_temp.id('00aa', nextval('cases')), 'Restaurant X');
   insert into public.memberships (company_id, user_id, role)
   select pg_temp.company(), pg_temp.id('0011', n), (array['owner', 'admin', 'manager', 'chef'])[n]::public.member_role
   from generate_series(1, 4) n;

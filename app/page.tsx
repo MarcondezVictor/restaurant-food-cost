@@ -24,11 +24,11 @@ export default async function Home() {
 
   if (memberships.length === 0) {
     return (
-      <Screen title="Você ainda não tem acesso">
-        <p>Peça um convite ao dono.</p>
+      <Screen title="No access yet">
+        <p>Ask the owner for an invite.</p>
         <p className="text-muted">
-          Quando o convite existir, atualize esta tela.
-          {user.email ? ` O convite precisa ser para ${user.email}.` : ""}
+          Once the invite exists, refresh this page.
+          {user.email ? ` The invite must be for ${user.email}.` : ""}
         </p>
         <SignOutButton />
       </Screen>
@@ -36,8 +36,8 @@ export default async function Home() {
   }
 
   return (
-    <Screen title="Escolha a empresa">
-      <p className="text-muted">Você faz parte de mais de uma equipe.</p>
+    <Screen title="Pick a company">
+      <p className="text-muted">You are on more than one team.</p>
       <ul className="flex flex-col gap-3">
         {memberships.map((m) => (
           <li key={m.companyId}>

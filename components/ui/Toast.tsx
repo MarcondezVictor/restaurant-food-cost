@@ -16,7 +16,7 @@ import {
   type ToastTone,
 } from "./rules.ts";
 
-// Long enough to read the message and reach "Desfazer". Only "ok" toasts
+// Long enough to read the message and reach "Undo". Only "ok" toasts
 // close by themselves; an error stays until the person closes it.
 export const TOAST_MS = 8000;
 
@@ -101,12 +101,12 @@ export function ToastView({
               }}
               className="inline-flex min-h-tap shrink-0 items-center rounded-control px-3 font-semibold text-fg underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              Desfazer
+              Undo
             </button>
           )}
           <button
             type="button"
-            aria-label="Fechar aviso"
+            aria-label="Close message"
             onClick={() => onClose(toast.id)}
             className="inline-flex size-tap shrink-0 items-center justify-center rounded-control text-subtitle text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >

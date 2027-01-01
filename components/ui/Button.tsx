@@ -52,7 +52,7 @@ type ButtonProps = {
 export function Button({
   variant = "primary",
   type = "button",
-  loadingLabel = "Salvando…",
+  loadingLabel = "Saving…",
   loading = false,
   disabled = false,
   onClick,

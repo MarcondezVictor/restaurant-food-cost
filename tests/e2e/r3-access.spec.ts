@@ -1,6 +1,6 @@
 // R3 access rules end to end (#14): home per role, wrong-role and
 // not-member pages, and server actions replayed with and without permission.
-// Self-contained: its own company (Restaurante Z) and e2e-z-... accounts, so
+// Self-contained: its own company (Restaurant Z) and e2e-z-... accounts, so
 // it also runs alone. Selectors by role, label and visible text.
 import {
   expect,
@@ -34,9 +34,8 @@ const PEOPLE = {
 } as const;
 type Person = keyof typeof PEOPLE;
 
-const WRONG_ROLE =
-  "Essa tela é do dono e do administrador. Se precisar dela, fale com o dono.";
-const NOT_MEMBER = "Esse link não é de uma empresa sua. Volte para o início.";
+const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
+const NOT_MEMBER = "This link is not for a company of yours.";
 
 const phones = {} as Record<Person, { page: Page; api: APIRequestContext }>;
 const contexts: { close(): Promise<void> }[] = [];
@@ -71,14 +70,14 @@ function pendingInviteId(email: string): string {
 }
 
 async function invite(page: Page, email: string, role: string) {
-  await page.getByLabel("E-mail da pessoa").fill(email);
+  await page.getByLabel("Their email").fill(email);
   await page.getByRole("radio", { name: role }).check();
-  await page.getByRole("button", { name: "Criar convite" }).click();
+  await page.getByRole("button", { name: "Create invite" }).click();
 }
 
 // --- steps ------------------------------------------------------------------
 
-test("R3-01. Everyone signs in; fixture: Restaurante Z with one person per role", async () => {
+test("R3-01. Everyone signs in; fixture: Restaurant Z with one person per role", async () => {
   for (const person of Object.keys(PEOPLE) as Person[]) {
     await signIn(phones[person].page, PEOPLE[person]);
   }
@@ -87,10 +86,10 @@ test("R3-01. Everyone signs in; fixture: Restaurante Z with one person per role"
 
 test("R3-02. Home per role: owner and admin see the invite module, manager and chef do not", async () => {
   const expected: [Person, string, boolean][] = [
-    ["dono", "dono", true],
-    ["admin", "administrador", true],
-    ["gerente", "você é gerente", false],
-    ["chef", "você é chef", false],
+    ["dono", "owner", true],
+    ["admin", "admin", true],
+    ["gerente", "you are a manager", false],
+    ["chef", "you are a chef", false],
   ];
   for (const [person, role, seesInvites] of expected) {
     const { page } = phones[person];
@@ -99,24 +98,24 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
     if (seesInvites) {
       await expect(header(page).getByText(role)).toBeVisible();
       await expect(tabBar(page).getByRole("link")).toHaveText([
-        "Início",
-        "Compras",
-        "Estoque",
-        "Insumos",
-        "Equipe",
+        "Home",
+        "Purchases",
+        "Stock",
+        "Ingredients",
+        "Team",
       ]);
     } else {
       await expect(page.getByText(role)).toBeVisible();
       await expect(tabBar(page)).toHaveCount(0);
       await expect(
-        page.getByText("Por enquanto o app é só do dono e do administrador."),
+        page.getByText("For now the app is only for owners and admins."),
       ).toBeVisible();
     }
     await expectNoSideScroll(page, `r3-home-${person}`);
   }
 
   // On the computer the chef has no side menu, so the company header and
-  // "Sair da conta" stay; the owner has them in the side menu only.
+  // "Sign out" stay; the owner has them in the side menu only.
   const visible = (page: Page, text: string) =>
     page.getByText(text, { exact: true }).filter({ visible: true });
   for (const [person, sideMenu] of [
@@ -130,13 +129,9 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
       visible: sideMenu,
     });
     await expect(header(page)).toBeVisible({ visible: !sideMenu });
-    await expect(visible(page, "Restaurante Z")).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: "Sair da conta" }),
-    ).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: "Sair da conta" }),
-    ).toBeVisible();
+    await expect(visible(page, "Restaurant Z")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expectNoSideScroll(page, `r3-home-${person}-computer`);
     await page.setViewportSize({ width: 390, height: 844 });
   }
@@ -144,12 +139,12 @@ test("R3-02. Home per role: owner and admin see the invite module, manager and c
 
 test("R3-03. The admin may invite every role except owner", async () => {
   const { page } = phones.admin;
-  await tabBar(page).getByRole("link", { name: "Equipe" }).click();
-  for (const role of ["administrador", "gerente", "chef"]) {
+  await tabBar(page).getByRole("link", { name: "Team" }).click();
+  for (const role of ["admin", "manager", "chef"]) {
     await expect(page.getByRole("radio", { name: role })).toBeVisible();
   }
-  await expect(page.getByRole("radio", { name: "dono" })).toHaveCount(0);
-  note("radios: administrador, gerente, chef; no dono");
+  await expect(page.getByRole("radio", { name: "owner" })).toHaveCount(0);
+  note("radios: admin, manager, chef; no owner");
 });
 
 test("R3-04. Wrong role: manager and chef opening the invite screen by URL see no data", async () => {
@@ -157,11 +152,11 @@ test("R3-04. Wrong role: manager and chef opening the invite screen by URL see n
     const { page } = phones[person];
     await page.goto(`/empresa/${Z}/convites`);
     await expect(
-      page.getByRole("heading", { name: "Tela sem acesso" }),
+      page.getByRole("heading", { name: "No access" }),
     ).toBeVisible();
     await expect(page.getByText(WRONG_ROLE)).toBeVisible();
-    await expect(page.getByLabel("E-mail da pessoa")).toHaveCount(0);
-    await expect(page.getByText("Convites pendentes")).toHaveCount(0);
+    await expect(page.getByLabel("Their email")).toHaveCount(0);
+    await expect(page.getByText("Open invites")).toHaveCount(0);
     await expectNoSideScroll(page, `r3-wrong-role-${person}`);
   }
 });
@@ -177,11 +172,11 @@ test("R3-05. Not a member: the same page for a company of others, one that does 
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
     await expect(
-      page.getByRole("heading", { name: "Empresa não encontrada" }),
+      page.getByRole("heading", { name: "Company not found" }),
     ).toBeVisible();
     await expect(page.getByText(NOT_MEMBER)).toBeVisible();
-    await expect(page.getByText("Restaurante Z")).toHaveCount(0);
-    note(`${path}: 404, "Empresa não encontrada", no company data`);
+    await expect(page.getByText("Restaurant Z")).toHaveCount(0);
+    note(`${path}: 404, "Company not found", no company data`);
   }
   await expectNoSideScroll(page, "r3-not-member");
 });
@@ -196,7 +191,7 @@ test("R3-06. Replaying the create-invite action: only owner and admin write", as
   );
   await expectMessage(
     page,
-    "Convite criado: e2e-z-convite@restaurante-x.test como chef. Agora mande o link de entrada para essa pessoa.",
+    "Invite created: e2e-z-convite@restaurante-x.test as chef. Now send them the sign-in link.",
   );
 
   const email = (who: string) => `e2e-z-replay-${who}@restaurante-x.test`;
@@ -216,14 +211,14 @@ test("R3-06. Replaying the create-invite action: only owner and admin write", as
       who: "dono",
       api: phones.dono.api,
       swaps: [swapEmail("dono")],
-      message: `Convite criado: ${email("dono")} como chef.`,
+      message: `Invite created: ${email("dono")} as chef.`,
       written: true,
     },
     {
       who: "admin",
       api: phones.admin.api,
       swaps: [swapEmail("admin")],
-      message: `Convite criado: ${email("admin")} como chef.`,
+      message: `Invite created: ${email("admin")} as chef.`,
       written: true,
     },
     {
@@ -233,7 +228,7 @@ test("R3-06. Replaying the create-invite action: only owner and admin write", as
         swapEmail("admin-as-owner"),
         [field("role", "chef"), field("role", "owner")],
       ],
-      message: "Só o dono convida outro dono. Escolha outro papel.",
+      message: "Only an owner invites an owner. Pick another role.",
       written: false,
     },
     {
@@ -289,12 +284,12 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
   // The form remounts after each result: wait for it before typing again.
   await expectMessage(
     page,
-    `Convite criado: ${target} como chef. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${target} as chef. Now send them the sign-in link.`,
   );
-  await invite(page, ownerInvite, "dono");
+  await invite(page, ownerInvite, "owner");
   await expectMessage(
     page,
-    `Convite criado: ${ownerInvite} como dono. Agora mande o link de entrada para essa pessoa.`,
+    `Invite created: ${ownerInvite} as owner. Now send them the sign-in link.`,
   );
 
   // The owner revokes the invite from R3-06 through the screen; that request
@@ -304,11 +299,11 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
     .getByRole("listitem")
     .filter({ hasText: "e2e-z-convite@restaurante-x.test" });
   const action = await capture(page, () =>
-    item.getByRole("button", { name: "Cancelar convite" }).click(),
+    item.getByRole("button", { name: "Cancel invite" }).click(),
   );
   await expectMessage(
     page,
-    "Convite para e2e-z-convite@restaurante-x.test cancelado.",
+    "Invite for e2e-z-convite@restaurante-x.test cancelled.",
   );
 
   const targetId = pendingInviteId(target);
@@ -364,7 +359,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       email: ownerInvite,
       id: ownerInviteId,
       message:
-        "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.",
+        "This invite can no longer be cancelled: it was accepted, already cancelled, or it is for an owner and only an owner cancels it.",
       after: "pending",
     },
     {
@@ -372,7 +367,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.admin.api,
       email: target,
       id: targetId,
-      message: `Convite para ${target} cancelado.`,
+      message: `Invite for ${target} cancelled.`,
       after: "revoked",
     },
     {
@@ -380,7 +375,7 @@ test("R3-07. Replaying the revoke action: only owner and admin revoke, and only 
       api: phones.dono.api,
       email: ownerInvite,
       id: ownerInviteId,
-      message: `Convite para ${ownerInvite} cancelado.`,
+      message: `Invite for ${ownerInvite} cancelled.`,
       after: "revoked",
     },
   ];

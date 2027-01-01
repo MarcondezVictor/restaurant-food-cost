@@ -102,24 +102,41 @@ test("submit: the start window is short (a second, not a minute)", () => {
 
 // --- stepper ----------------------------------------------------------------
 
-test("parseQuantity reads what the person typed", () => {
+test("parseQuantity reads what the person typed, in English format", () => {
   const previous = 3;
-  assert.equal(parseQuantity("2,5", previous), 2.5);
   assert.equal(parseQuantity("2.5", previous), 2.5);
+  assert.equal(parseQuantity(".5", previous), 0.5);
+  assert.equal(parseQuantity("2.", previous), 2);
   assert.equal(parseQuantity(" 48 ", previous), 48);
-  assert.equal(parseQuantity(",5", previous), 0.5);
+  assert.equal(parseQuantity("1,234", previous, 0, 10000), 1234);
+  assert.equal(parseQuantity("1,234.5", previous, 0, 10000), 1234.5);
+  assert.equal(parseQuantity("12,345,678", previous), 12345678);
   assert.equal(parseQuantity("", previous), previous);
   assert.equal(parseQuantity("   ", previous), previous);
   assert.equal(parseQuantity("abc", previous), previous);
   assert.equal(parseQuantity("2,5kg", previous), previous);
   assert.equal(parseQuantity("1,2,3", previous), previous);
+  assert.equal(parseQuantity(".", previous), previous);
   assert.equal(parseQuantity("-4", previous), 0); // negative → min
   assert.equal(parseQuantity("-4", previous, 1), 1);
   assert.equal(parseQuantity("99", previous, 0, 50), 50); // above max → max
 });
 
-test("the input shows the value with a comma", () => {
-  assert.equal(quantityInputText(2.5), "2,5");
+// A comma and a dot never swap a value: a comma that is not a thousands
+// separator is not read at all, and what is shown is read back the same.
+test("a comma never turns into a decimal point, and back", () => {
+  const previous = 3;
+  for (const typed of ["2,5", ",5", "1,23", "1,2345", "1.234,5", "12,34.5"])
+    assert.equal(parseQuantity(typed, previous, 0, 10000), previous, typed);
+  for (const value of [2.5, 0.25, 48, 1234.5, 1000000])
+    assert.equal(
+      parseQuantity(quantityInputText(value), previous, 0, 10000000),
+      value,
+    );
+});
+
+test("the input shows the value with a dot", () => {
+  assert.equal(quantityInputText(2.5), "2.5");
   assert.equal(quantityInputText(48), "48");
 });
 
@@ -146,7 +163,9 @@ test("quantities read like the kitchen says them", () => {
   assert.equal(formatQuantity(0.5), "½");
   assert.equal(formatQuantity(2.25), "2 ¼");
   assert.equal(formatQuantity(1.75), "1 ¾");
-  assert.equal(formatQuantity(2.3), "2,3");
+  assert.equal(formatQuantity(2.3), "2.3");
+  assert.equal(formatQuantity(1234.5), "1,234 ½");
+  assert.equal(formatQuantity(1234.3), "1,234.3");
 });
 
 // --- toast ------------------------------------------------------------------
@@ -172,7 +191,7 @@ test("the timer of an old toast never closes the new one", () => {
 
 // --- status -----------------------------------------------------------------
 
-test("every data status has a Portuguese label and its own color", () => {
+test("every data status has an English label and its own color", () => {
   assert.deepEqual(
     Object.keys(STATUS_LABELS).sort(),
     [...DATA_STATUSES].sort(),
@@ -183,9 +202,9 @@ test("every data status has a Portuguese label and its own color", () => {
   );
   assert.deepEqual(STATUS_LABELS, {
     real: "Real",
-    informed: "Informado",
-    simulated: "Estimado",
-    missing: "Falta",
+    informed: "Entered",
+    simulated: "Estimated",
+    missing: "Missing",
   });
   assert.deepEqual(STATUS_CLASSES.simulated, {
     text: "text-simulated",

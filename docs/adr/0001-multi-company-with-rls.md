@@ -4,7 +4,7 @@ Date: 2026-11-20 · Status: accepted
 
 ## Context
 
-The app serves one real restaurant in a private instance, and a fictitious one (Restaurante X) in the public demo. The same code must never let one company read another's costs.
+The app serves one real restaurant in a private instance, and a fictitious one (Restaurant X) in the public demo. The same code must never let one company read another's costs.
 
 ## Decision
 

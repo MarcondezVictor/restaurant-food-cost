@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/food-cost.spec.ts after both people signed in once
 -- (that creates their accounts through the e-mail code).
 --
---   Restaurante K (e2e00000-...-0012): e2e-k-dono is the owner and e2e-k-chef
+--   Restaurant K (e2e00000-...-0012): e2e-k-dono is the owner and e2e-k-chef
 --   the chef. Two closed counts, 10 and 3 days ago, and between them:
 --
 --   | R$ each            | there was | came in | stayed      |
@@ -35,7 +35,7 @@ begin
     return;
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante K');
+  insert into public.companies (id, name) values (company, 'Restaurant K');
   insert into public.memberships (company_id, user_id, role)
   select company, id,
     case email when 'e2e-k-dono@restaurante-x.test' then 'owner' else 'chef' end::public.member_role

@@ -1,5 +1,5 @@
 // The cases of docs/unit-cases.md, by number, and what happens with unknown
-// values and loops. Every number is invented (Restaurante X).
+// values and loops. Every number is invented (Restaurant X).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

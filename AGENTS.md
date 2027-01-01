@@ -7,7 +7,7 @@ Rules for every person and every AI agent working in this repository. Read this 
 Food cost control for an independent restaurant: purchase invoice → ingredient cost → recipe cost → stock count → actual food cost (CMV) between two counts.
 
 - **Private instance:** used by one real restaurant. Its data never touches this repository.
-- **Public repository:** portfolio. The only company here is the fictitious **Restaurante X**, with synthetic data.
+- **Public repository:** portfolio. The only company here is the fictitious **Restaurant X**, with synthetic data.
 - **Not a commercial SaaS.** No billing, marketing, WhatsApp, or usage analytics until a second real user exists.
 
 ## 2. Golden rules
@@ -18,8 +18,9 @@ Food cost control for an independent restaurant: purchase invoice → ingredient
 
 ## 3. Language
 
-- Code, database, commits, PRs, issues, and docs: **English**.
-- Everything the user sees: **Brazilian Portuguese**, kitchen language (see section 9).
+- Everything is **English**: code, database, commits, PRs, issues, docs, and everything the user sees.
+- The screens use the words of [`docs/glossary.md`](docs/glossary.md), always the same ones, and its formats: money in Brazilian reais as `R$ 1,234.50`, dates as `31 Dec 2026`.
+- No translation library and no language switch. The last version with a Portuguese interface is the tag `portfolio-pt`.
 
 ## 4. Stack
 
@@ -43,7 +44,7 @@ lib/                    auth, module guard, supabase clients, shared helpers
 components/ui/          design system
 supabase/migrations/    never edit a migration that is on main
 supabase/tests/         pgTAP: who can and who cannot
-supabase/seed/          Restaurante X, synthetic only
+supabase/seed/          Restaurant X, synthetic only
 tests/                  unit tests and synthetic fixtures
 docs/                   product.md, module-plan.md, adr/
 ```
@@ -73,7 +74,7 @@ docs/                   product.md, module-plan.md, adr/
 - A closed count keeps the unit cost of each line from the moment it closed. A mistake found later is an adjustment with a reason, never an edit of the closed line (#70).
 - Food cost is computed for food, for beverage, and in total (#71). Consumed = opening + purchases − closing; sold = consumed − staff meals − courtesies ± transfers between kitchen and bar (#72).
 - Actual against theoretical usage is shown per ingredient, with both sides valued at the weighted average cost of the period (#73, #76).
-- Data status: `real`, `informed`, `simulated`, `missing`. The weakest status of any input propagates to the result; with no input, the result is `missing`. Code: [`lib/data-status.ts`](lib/data-status.ts) (`weakestStatus`), the Postgres enum `data_status` ([migration](supabase/migrations/20261129000000_r5_data_status.sql); `max()` is the weakest, aggregates use `coalesce(max(status), 'missing')`), and the badge [`components/ui/StatusBadge.tsx`](components/ui/StatusBadge.tsx) (Real, Informado, Estimado, Falta).
+- Data status: `real`, `informed`, `simulated`, `missing`. The weakest status of any input propagates to the result; with no input, the result is `missing`. Code: [`lib/data-status.ts`](lib/data-status.ts) (`weakestStatus`), the Postgres enum `data_status` ([migration](supabase/migrations/20261129000000_r5_data_status.sql); `max()` is the weakest, aggregates use `coalesce(max(status), 'missing')`), and the badge [`components/ui/StatusBadge.tsx`](components/ui/StatusBadge.tsx) (Real, Entered, Estimated, Missing).
 - Service charge is out of scope and never mixed into sales.
 - Profit is never computed while a required fixed cost is missing.
 - Invoice parsing discards personal data (CPF, names of people, payment and bank data) before anything is stored.
@@ -85,15 +86,15 @@ docs/                   product.md, module-plan.md, adr/
 3. Check session and role on the server (`requireUser()`, then the module guard).
 4. Write, and confirm the write (`.select("id")` returned a row).
 5. Only then `revalidatePath()`.
-6. Return a result the UI shows: success, or an error message in Portuguese.
+6. Return a result the UI shows: success, or an error message that says what to do.
 
 ## 9. Usability rules (apply from the first screen)
 
 1. **One home screen per role.** The owner sees only what the owner needs; no generic menus.
-2. **Kitchen language.** "Custo da comida", not "CMV", on everyday screens. Every number comes with a sentence that says what it means.
+2. **Short and plain.** A short label, the number, and a comparison when it helps. No sentence that explains the number. The data status shows when something is missing or the number is not real.
 3. **Tap before typing.** Previous values prefilled, + and − for quantities, lists instead of free text.
 4. **Nothing gets lost.** No hard deletes, undo on every action, drafts saved automatically.
-5. **Errors say what to do**, in Portuguese, pointing to the place: "a soma deu R$ 12 a menos que o total; confira a 3ª linha". Never an error code.
+5. **Errors say what to do**, pointing to the place: "The lines add up to R$ 12.00 less than the total; check line 3." Never an error code.
 6. **Cheap phone, bad internet.** Every screen opens in up to 2 s on an entry-level Android on 3G. Buttons ≥ 44 px, body text ≥ 16 px (captions and labels 13 to 14 px, never smaller). Light theme for now; the dark theme comes later, for phone and computer.
 7. **One task per screen.** No screen asks for two decisions at once.
 8. **Less work than the POS** (golden rule 3), measured per task.

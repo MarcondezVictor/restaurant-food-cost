@@ -1,4 +1,4 @@
-// `npm run seed`: builds the demo of the fictitious Restaurante X on this
+// `npm run seed`: builds the demo of the fictitious Restaurant X on this
 // project's local Supabase (ADR 0004, supabase/seed/README.md).
 //
 // 1. Checks the target (guard.ts): local Supabase of this project, running.
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
 
   const nothingChanged =
     accountsCreated === 0 && !/: [1-9]/.test(changes ?? "");
-  console.log(`Seed: Restaurante X (de300000-0000-4000-8000-000000000001)`);
+  console.log(`Seed: Restaurant X (de300000-0000-4000-8000-000000000001)`);
   console.log(`  accounts: ${accountLines.join(", ")}`);
   console.log(`  ${changes}`);
   console.log(nothingChanged ? "  nothing changed" : "  changed (see above)");

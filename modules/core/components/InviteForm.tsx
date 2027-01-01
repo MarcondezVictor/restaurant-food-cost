@@ -90,20 +90,20 @@ export function InviteForm({
       >
         <input type="hidden" name="companyId" value={companyId} />
         <Field
-          label="E-mail da pessoa"
+          label="Their email"
           name="email"
           type="email"
           inputMode="email"
           autoComplete="off"
           autoCapitalize="none"
           required
-          placeholder="nome@restaurante.com.br"
+          placeholder="name@restaurant.com"
           value={email}
           onChange={setEmail}
           error={errorFor("email")}
         />
         <ChoiceList
-          label="Papel na equipe"
+          label="Role on the team"
           name="role"
           options={roles.map((option) => ({
             value: option,
@@ -131,9 +131,9 @@ export function InviteForm({
           type="submit"
           form={form}
           loading={pending}
-          loadingLabel="Criando convite…"
+          loadingLabel="Creating invite…"
         >
-          Criar convite
+          Create invite
         </Button>
       </BottomBar>
     </>

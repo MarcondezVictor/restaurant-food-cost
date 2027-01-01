@@ -9,8 +9,8 @@ export function SignOutButton({ phoneOnly = false }: { phoneOnly?: boolean }) {
       action={signOut}
       className={`mt-auto self-center${phoneOnly ? " lg:hidden" : ""}`}
     >
-      <Button type="submit" variant="link" loadingLabel="Saindo…">
-        Sair da conta
+      <Button type="submit" variant="link" loadingLabel="Signing out…">
+        Sign out
       </Button>
     </form>
   );

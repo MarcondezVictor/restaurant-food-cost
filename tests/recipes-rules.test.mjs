@@ -1,5 +1,5 @@
 // Section 9 of docs/unit-cases.md, by number: portions cut from a piece, and a
-// yield said in packages. Every number is invented (Restaurante X).
+// yield said in packages. Every number is invented (Restaurant X).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { multiply, toDecimal, toFraction } from "../modules/items/fraction.ts";

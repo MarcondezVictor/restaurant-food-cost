@@ -41,7 +41,7 @@ export function NumberCard(props: NumberCardProps) {
         {hint && <InfoHint label={label}>{hint}</InfoHint>}
       </div>
       {props.status === "missing" ? (
-        <p className="text-subtitle text-muted">Sem valor ainda</p>
+        <p className="text-subtitle text-muted">No value yet</p>
       ) : (
         <p data-number className="text-page font-bold break-words">
           {props.value}
@@ -49,7 +49,7 @@ export function NumberCard(props: NumberCardProps) {
       )}
       <p className="text-body text-fg">{meaning}</p>
       {props.status === "simulated" && (
-        <p className="text-body text-simulated">Estimado: {props.reason}</p>
+        <p className="text-body text-simulated">Estimated: {props.reason}</p>
       )}
     </section>
   );
