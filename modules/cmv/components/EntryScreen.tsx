@@ -53,10 +53,10 @@ import type { Choice, CmvResult, OutflowKind, Period } from "../types.ts";
 import { useEntries } from "./useEntries.ts";
 
 const HOW_TEXT: Record<How, { label: string; line: string }> = {
-  item: { label: "Escolher o insumo", line: "Sei o que saiu e quanto." },
-  food: { label: "Só o valor, de comida", line: "Sei quanto custou." },
-  beverage: { label: "Só o valor, de bebida", line: "Sei quanto custou." },
-  value: { label: "Só o valor", line: "Sei quanto custou." },
+  item: { label: "Choose the ingredient", line: "I know what and how much." },
+  food: { label: "Value only, food", line: "I know what it cost." },
+  beverage: { label: "Value only, beverage", line: "I know what it cost." },
+  value: { label: "Value only", line: "I know what it cost." },
 };
 const DAY = "dia";
 
@@ -71,9 +71,9 @@ type Props = {
 export function EntryScreen(props: Props) {
   const base = `/empresa/${props.companyId}/custo`;
   const origin: Back = props.from
-    ? { label: "Custo da comida", href: `${base}/${props.from.countId}` }
-    : { label: "Voltar", href: `${base}/lancamentos` };
-  if (!useHydrated()) return <Opening back={origin}>Abrindo…</Opening>;
+    ? { label: "Food cost", href: `${base}/${props.from.countId}` }
+    : { label: "Back", href: `${base}/lancamentos` };
+  if (!useHydrated()) return <Opening back={origin}>Opening…</Opening>;
   return <Editor {...props} origin={origin as Back & { href: string }} />;
 }
 
@@ -127,7 +127,7 @@ function Editor({
     step.ask === "kind" || params.toString() === start
       ? origin
       : {
-          label: "Voltar",
+          label: "Back",
           onClick: () =>
             go(
               step.ask === "how"
@@ -180,7 +180,7 @@ function Editor({
         day={day}
         today={today}
         period={from?.period ?? null}
-        back={{ label: "Voltar", onClick: () => go({ passo: null }, true) }}
+        back={{ label: "Back", onClick: () => go({ passo: null }, true) }}
         onAnswer={(next) => {
           setDay(next);
           go({ passo: null }, true);
@@ -192,7 +192,7 @@ function Editor({
     case "kind":
       return (
         <Frame
-          title="O que saiu do estoque sem ser vendido?"
+          title="What left the stock without being sold?"
           back={back}
           screen="tipo"
         >
@@ -209,7 +209,7 @@ function Editor({
     case "how":
       return (
         <Frame
-          title="Como você quer lançar?"
+          title="How do you want to add it?"
           back={back}
           note={KIND_TEXT[step.kind].label}
           screen="como"
@@ -285,14 +285,14 @@ function Pick({
       title={one.name}
       line={
         one.group === null
-          ? "Falta dizer se é comida ou bebida. Toque para responder."
+          ? "Missing: food or beverage. Tap to answer."
           : one.isMade && KIND_LABELS.prepared
       }
     />
   );
   return (
     <Frame
-      title="Qual insumo?"
+      title="Which ingredient?"
       back={back}
       note={KIND_TEXT[kind].label}
       screen="insumo"
@@ -301,13 +301,13 @@ function Pick({
       {found.length === 0 ? (
         <p role="status" className="text-muted">
           {kind === "to_bar"
-            ? "Nenhuma comida com esse nome."
+            ? "No food with this name."
             : kind === "to_kitchen"
-              ? "Nenhuma bebida com esse nome."
-              : "Nenhum insumo com esse nome."}
+              ? "No beverage with this name."
+              : "No ingredient with this name."}
         </p>
       ) : (
-        <Rows label="Insumos">
+        <Rows label="Ingredients">
           {found.map((one) =>
             one.group === null ? (
               <Row key={one.id} href={`${itemsPath}/${one.id}?passo=grupo`}>
@@ -323,7 +323,7 @@ function Pick({
       )}
       <BottomBar>
         <Button variant="secondary" onClick={onValue}>
-          Lançar só o valor
+          Add the value only
         </Button>
       </BottomBar>
     </Frame>
@@ -382,9 +382,9 @@ function Much({
       screen={step.ask}
     >
       <AnswerForm
-        label="Lançar"
+        label="Add"
         loading={busy}
-        loadingLabel="Lançando…"
+        loadingLabel="Adding…"
         onAnswer={async (form) => {
           const isRead = await onSave(
             step.ask === "quantity"
@@ -397,12 +397,12 @@ function Much({
         {step.ask === "quantity" ? (
           <>
             <Field
-              label="Quantidade"
+              label="Quantity"
               hideLabel
               hint={
                 step.item.isMade
-                  ? "Do jeito que estava guardado."
-                  : "Do jeito que saiu do estoque, antes de limpar."
+                  ? "As it was kept."
+                  : "As it left the stock, before cleaning."
               }
               name="quantity"
               inputMode="decimal"
@@ -415,7 +415,7 @@ function Much({
               beside={
                 units.length > 1 ? (
                   <Segmented
-                    label="Medida"
+                    label="Unit"
                     name="unit"
                     options={units.map((one) => ({ value: one, label: one }))}
                     value={now}
@@ -430,7 +430,7 @@ function Much({
           </>
         ) : (
           <MoneyField
-            label="Valor"
+            label="Value"
             hint={AT_COST}
             name="value"
             autoFocus
@@ -441,16 +441,16 @@ function Much({
         )}
         <div className="flex flex-wrap items-center gap-x-3">
           <p>
-            Dia {formatDay(day, today)}
-            {day === today && " (hoje)"}
+            Day {formatDay(day, today)}
+            {day === today && " (today)"}
           </p>
           <Button variant="link" onClick={onDay}>
-            Mudar o dia
+            Change the day
           </Button>
         </div>
         {isOutside && (
           <p className="text-simulated">
-            Esse dia é de outro período, e vai contar no custo dele.
+            This day is in another period, and counts in its cost.
           </p>
         )}
         {failure && <StatusLine tone="danger">{failure}</StatusLine>}
@@ -482,7 +482,7 @@ function Day({
   const near = [last, dayBefore(last)];
   return (
     <Frame
-      title="Foi em que dia?"
+      title="On which day?"
       back={back}
       screen={other === null ? "dia" : "outro dia"}
     >
@@ -492,13 +492,13 @@ function Day({
             ...near.map((one, at) => ({
               label:
                 last === today
-                  ? `${at === 0 ? "Hoje" : "Ontem"}, ${formatDay(one, today)}`
+                  ? `${at === 0 ? "Today" : "Yesterday"}, ${formatDay(one, today)}`
                   : formatDay(one, today),
               picked: one === day,
               pick: () => onAnswer(one),
             })),
             {
-              label: "Outro dia",
+              label: "Another day",
               picked: !near.includes(day),
               pick: () => setOther(day),
             },
@@ -506,7 +506,7 @@ function Day({
         />
       ) : (
         <AnswerForm
-          label="Usar esse dia"
+          label="Use this day"
           onAnswer={() => {
             const checked = checkDay(other, today);
             if (checked.ok) onAnswer(checked.value);
@@ -514,7 +514,7 @@ function Day({
           }}
         >
           <Field
-            label="Dia"
+            label="Day"
             name="date"
             type="date"
             max={today}

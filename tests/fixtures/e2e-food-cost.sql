@@ -44,14 +44,14 @@ begin
 
   create temp table new_items (n int, name text, kind text, item_group text, unit text) on commit drop;
   insert into new_items values
-    (1, 'Ovo', 'purchased', 'food', 'un'),
-    (2, 'Limão', 'purchased', 'food', 'g'),
-    (3, 'Cerveja', 'purchased', 'beverage', 'un'),
-    (4, 'Cebola', 'purchased', 'food', 'g'),
-    (5, 'Suco de limão', 'prepared', 'beverage', 'ml'),
-    (6, 'Queijo', 'purchased', null, 'g'),
-    (7, 'Detergente', 'purchased', 'other', 'un'),
-    (8, 'Alho', 'purchased', 'food', 'g');
+    (1, 'Egg', 'purchased', 'food', 'un'),
+    (2, 'Lime', 'purchased', 'food', 'g'),
+    (3, 'Beer', 'purchased', 'beverage', 'un'),
+    (4, 'Onion', 'purchased', 'food', 'g'),
+    (5, 'Lime juice', 'prepared', 'beverage', 'ml'),
+    (6, 'Cheese', 'purchased', null, 'g'),
+    (7, 'Detergent', 'purchased', 'other', 'un'),
+    (8, 'Garlic', 'purchased', 'food', 'g');
 
   -- Alho comes after the first count.
   insert into public.items (
@@ -67,7 +67,7 @@ begin
   insert into public.recipe_lines (company_id, recipe_id, item_id, base_unit, quantity, quantity_status, position)
   values (company, 'e2e00000-0000-4000-8000-000000005004', 'e2e00000-0000-4000-8000-000000005102', 'g', 1000, 'informed', 1);
 
-  insert into public.suppliers (id, company_id, name) values (supplier, company, 'Atacado Exemplo');
+  insert into public.suppliers (id, company_id, name) values (supplier, company, 'Example Wholesale');
   insert into public.supplier_items (id, company_id, supplier_id, item_id, loose_unit)
   select ('e2e00000-0000-4000-8000-00000000520' || n)::uuid, company, supplier,
     ('e2e00000-0000-4000-8000-00000000510' || n)::uuid, unit::public.base_unit
@@ -98,7 +98,7 @@ begin
   insert into public.items (
     id, company_id, name, kind, item_group, base_unit, unit_size_status, loss_percent, loss_status
   )
-  values ('e2e00000-0000-4000-8000-000000005108', company, 'Alho', 'purchased', 'food', 'g', null, 0, 'informed');
+  values ('e2e00000-0000-4000-8000-000000005108', company, 'Garlic', 'purchased', 'food', 'g', null, 0, 'informed');
   insert into public.supplier_items (id, company_id, supplier_id, item_id, loose_unit)
   values ('e2e00000-0000-4000-8000-000000005208', company, supplier, 'e2e00000-0000-4000-8000-000000005108', 'g');
   update public.items set archived_at = now() where id = 'e2e00000-0000-4000-8000-000000005104';
@@ -109,7 +109,7 @@ begin
     (company, 'e2e00000-0000-4000-8000-000000005302', supplier, 2, 'e2e00000-0000-4000-8000-000000005202', null, 6000, 30),
     (company, 'e2e00000-0000-4000-8000-000000005302', supplier, 3, 'e2e00000-0000-4000-8000-000000005203', null, 24, 120),
     (company, 'e2e00000-0000-4000-8000-000000005302', supplier, 4, 'e2e00000-0000-4000-8000-000000005208', null, 2000, 40),
-    (company, 'e2e00000-0000-4000-8000-000000005302', supplier, 5, null, 'Guardanapo', null, 80);
+    (company, 'e2e00000-0000-4000-8000-000000005302', supplier, 5, null, 'Napkin', null, 80);
 
   insert into public.stock_counts (id, company_id, count_date) values (closing, company, today - 3);
   insert into public.stock_count_lines (id, company_id, count_id, item_id)

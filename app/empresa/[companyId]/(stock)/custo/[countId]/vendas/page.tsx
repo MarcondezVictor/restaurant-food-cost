@@ -20,11 +20,11 @@ export default async function SalesPage({
   const cost = `/empresa/${companyId}/custo/${countId}`;
   if (!form)
     return (
-      <Screen title="Vendas do período" back={{ label: "Voltar", href: cost }}>
+      <Screen title="Sales of the period" back={{ label: "Back", href: cost }}>
         <p>
-          Esta contagem não fecha um período, então não tem vendas para digitar.
+          This count does not close a period, so there are no sales to type.
         </p>
-        <TextLink href={cost}>Ver o custo da comida</TextLink>
+        <TextLink href={cost}>See the food cost</TextLink>
       </Screen>
     );
   return (

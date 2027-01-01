@@ -2,7 +2,7 @@
 
 // Server actions of the food cost, in the AGENTS.md section 8 order: validate
 // input, check session and role, write and confirm, revalidate, return a
-// message in Portuguese. Arguments are unknown and validated from scratch.
+// message in English. Arguments are unknown and validated from scratch.
 import { revalidatePath } from "next/cache";
 import { checkModule } from "@/lib/modules/guard";
 import { createClient } from "@/lib/supabase/server";
@@ -22,18 +22,17 @@ import {
 import type { CmvResult, SalesResult } from "./types.ts";
 
 const MODULE = "cmv.period";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
-const COUNT_NOT_FOUND = "Contagem não encontrada. Volte para a lista.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
+const COUNT_NOT_FOUND = "Stock count not found. Go back to the list.";
 const ENTRY_NOT_FOUND =
-  "Esse lançamento não está mais na lista. Atualize a tela e confira.";
+  "This entry is no longer on the list. Refresh the page and check.";
 const ITEM_NOT_FOUND =
-  "Esse insumo não está mais na lista. Volte e escolha de novo.";
+  "This ingredient is no longer on the list. Go back and choose again.";
 const NO_PERIOD =
-  "A contagem mudou, e este período não existe mais. Atualize a tela e confira.";
-const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+  "The count changed, and this period no longer exists. Refresh the page and check.";
+const TRY_AGAIN = "Could not save now. Try again.";
 const SALES_NOT_FOUND =
-  "Essas vendas já foram desfeitas. Atualize a tela e confira.";
+  "These sales were already undone. Refresh the page and check.";
 
 const failed = (message: string) => ({ status: "error", message }) as const;
 const done = (message: string) => ({ status: "ok", message }) as const;
@@ -70,11 +69,11 @@ export async function enterOutflow(input: unknown): Promise<CmvResult> {
     // 2 kg typed on a phone must not become 2 L. The database has the last word.
     if (item.baseUnit !== one.unit)
       return failed(
-        `A medida de “${name}” mudou. Atualize a tela e escreva de novo.`,
+        `The unit of “${name}” changed. Refresh the page and type it again.`,
       );
     if (item.group === null)
       return failed(
-        `Falta dizer se “${name}” é comida ou bebida. Responda em Insumos e lance de novo.`,
+        `Missing: whether “${name}” is food or beverage. Answer it in Ingredients and add it again.`,
       );
   }
 
@@ -97,15 +96,15 @@ export async function enterOutflow(input: unknown): Promise<CmvResult> {
     .select("id");
   if (error?.code === "23505") {
     revalidate(companyId);
-    return done("Isso já estava lançado.");
+    return done("This was already added.");
   }
   if (error?.message.includes("only food or beverage leaves the food cost"))
     return failed(
-      `“${name}” está como “Outra coisa”, então não entra no custo da comida.`,
+      `“${name}” is “Something else”, so it is not in the food cost.`,
     );
   if (error?.message.includes("the ingredient is already of the group"))
     return failed(
-      `“${name}” já é ${one.kind === "to_bar" ? "bebida, então já é do bar" : "comida, então já é da cozinha"}. Volte e escolha outro.`,
+      `“${name}” is already ${one.kind === "to_bar" ? "beverage, so it is already the bar's" : "food, so it is already the kitchen's"}. Go back and choose another.`,
     );
   if (error || data?.length !== 1) return failed(TRY_AGAIN);
 
@@ -147,7 +146,7 @@ async function setRemoved(
   revalidate(companyId);
   return done(
     removedAt === null
-      ? "O lançamento voltou."
+      ? "The entry is back."
       : takenOutMessage(await isAnswered(companyId, data[0].outflow_date)),
   );
 }
@@ -178,7 +177,7 @@ async function isAnswered(companyId: string, day: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// "É só isso", or "Não teve nada"
+// "That is all", or "There was nothing"
 // ---------------------------------------------------------------------------
 
 // Input of both: { companyId, countId }. Each one is the undo of the other.
@@ -204,7 +203,7 @@ export async function confirmPeriod(input: unknown): Promise<CmvResult> {
     return failed(TRY_AGAIN);
 
   revalidate(companyId);
-  return done("Período respondido.");
+  return done("Period answered.");
 }
 
 export async function askPeriodAgain(input: unknown): Promise<CmvResult> {
@@ -227,8 +226,8 @@ export async function askPeriodAgain(input: unknown): Promise<CmvResult> {
 
   revalidate(companyId);
   return data.length === 1
-    ? done("A pergunta voltou.")
-    : failed("Essa resposta já foi desfeita. Veja como ficou.");
+    ? done("The question is back.")
+    : failed("This answer was already undone. See how it is now.");
 }
 
 // ---------------------------------------------------------------------------

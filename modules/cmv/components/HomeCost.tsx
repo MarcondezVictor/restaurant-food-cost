@@ -20,6 +20,7 @@ import {
   missingPhrase,
   noPeriodPhrase,
   noValueLine,
+  OUTFLOWS,
   percentGapPhrase,
   salesDays,
   salesMeaning,
@@ -29,7 +30,7 @@ import {
 } from "../text.ts";
 import type { GroupCost, HomeCost } from "../types.ts";
 
-const LABEL = "Custo da comida";
+const LABEL = "Cost of sales";
 
 type Props = { companyId: string; home: HomeCost; today: string };
 
@@ -57,7 +58,7 @@ export function CostCard({ companyId, home, today }: Props) {
           value={null}
           meaning={noPeriodPhrase(home.hasClosed)}
         />
-        <TextLink href={`${base}/estoque`}>Ir para o estoque</TextLink>
+        <TextLink href={`${base}/estoque`}>Go to stock</TextLink>
       </>
     );
 
@@ -69,7 +70,7 @@ export function CostCard({ companyId, home, today }: Props) {
   return (
     <>
       <p>
-        De {from} a {to} · {days}
+        From {from} to {to} · {days}
       </p>
       {total.sold === null || total.soldStatus === "missing" ? (
         <NumberCard
@@ -97,11 +98,11 @@ export function CostCard({ companyId, home, today }: Props) {
       <PercentLine companyId={companyId} home={home} />
       {lines && (
         <DataTable
-          label="Por grupo"
-          meaning="O mesmo custo, separado entre comida e bebida."
+          label="By group"
+          meaning="The same cost, split between food and beverage."
           columns={[
-            { key: "group", label: "Grupo" },
-            { key: "sold", label: "Virou venda", numeric: true },
+            { key: "group", label: "Group" },
+            { key: "sold", label: "Cost of sales", numeric: true },
             ...(isSplit ? [{ key: "percent", label: CMV, numeric: true }] : []),
           ]}
           main="sold"
@@ -111,13 +112,13 @@ export function CostCard({ companyId, home, today }: Props) {
             cells: {
               group: line.label,
               sold: hasNoValue(line.cost) ? (
-                <span className="text-muted">Sem valor</span>
+                <span className="text-muted">No value</span>
               ) : (
                 signedMoney(line.cost.sold!)
               ),
               percent:
                 line.cost.percent === null ? (
-                  <span className="text-muted">Sem valor</span>
+                  <span className="text-muted">No value</span>
                 ) : (
                   formatPercent(line.cost.percent)
                 ),
@@ -127,7 +128,7 @@ export function CostCard({ companyId, home, today }: Props) {
         />
       )}
       <TextLink href={`${base}/custo/${home.countId}`}>
-        Ver o custo da comida
+        See the food cost
       </TextLink>
     </>
   );
@@ -149,8 +150,10 @@ function PercentLine({
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <strong className="text-subtitle">
-        {CMV}{" "}
-        {total.percent === null ? "sem valor" : formatPercent(total.percent)}
+        {CMV}
+        {total.percent === null
+          ? ": no value"
+          : ` ${formatPercent(total.percent)}`}
       </strong>
       <span className="text-muted">
         {gap === null && total.sales !== null
@@ -176,15 +179,15 @@ export function CostToDo({ companyId, home, today }: Props) {
       {cost.sales === null && (
         <Row href={`${href}/vendas`} end={<StatusBadge status="missing" />}>
           <RowTitle
-            title={`Digitar as vendas de ${salesDays(cost.period, today)}`}
-            line="Para ver o CMV"
+            title={`Type the sales from ${salesDays(cost.period, today)}`}
+            line="To see the food cost"
           />
         </Row>
       )}
       {crossing && (
         <Row href={href} end={<StatusBadge status="simulated" />}>
           <RowTitle
-            title="Lançar uma troca entre cozinha e bar"
+            title="Add a transfer between kitchen and bar"
             line={crossingPhrase(crossing)}
           />
         </Row>
@@ -192,8 +195,8 @@ export function CostToDo({ companyId, home, today }: Props) {
       {!cost.isConfirmed && (
         <Row href={href} end={<StatusBadge status="simulated" />}>
           <RowTitle
-            title={`Lançou tudo de ${from} a ${to}?`}
-            line="Comida da equipe, cortesia e trocas"
+            title={`Is everything from ${from} to ${to} added?`}
+            line={OUTFLOWS}
           />
         </Row>
       )}
@@ -210,15 +213,15 @@ export function TopItems({ companyId, home, today }: Props) {
   return (
     <section aria-labelledby="top-items" className="flex flex-col gap-2">
       <h2 id="top-items" className="text-subtitle font-semibold">
-        O que mais pesou
+        What weighed most
       </h2>
       <DataTable
-        label="Insumos que mais pesaram"
+        label="Ingredients that weighed most"
         meaning={topMeaning(from, to)}
         columns={[
-          { key: "name", label: "Insumo" },
-          { key: "group", label: "Grupo" },
-          { key: "consumed", label: "Saiu do estoque", numeric: true },
+          { key: "name", label: "Ingredient" },
+          { key: "group", label: "Group" },
+          { key: "consumed", label: "Used", numeric: true },
         ]}
         main="consumed"
         rows={home.top.map((one) => ({
@@ -230,7 +233,7 @@ export function TopItems({ companyId, home, today }: Props) {
             consumed: formatMoney(one.consumed),
           },
         }))}
-        empty="Nenhum insumo com valor saiu do estoque neste período."
+        empty="No ingredient with a value was used in this period."
       />
       {noValue > 0 && (
         <TextLink href={`/empresa/${companyId}/custo/${home.countId}`}>
