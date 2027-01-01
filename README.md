@@ -52,6 +52,7 @@ Each one has a short ADR in [`docs/adr/`](docs/adr/).
 - [Invoices by XML upload, no SEFAZ, no third parties](docs/adr/0003-invoices-by-xml-upload-not-sefaz.md)
 - [No real data in the public repository](docs/adr/0004-no-real-data-in-the-repository.md)
 - [Security definer functions only in the `access` schema](docs/adr/0005-security-definer-functions-in-access.md)
+- Multi-company production: ADR 0006, planned with the production setup ([#24](https://github.com/MarcondezVictor/restaurant-food-cost/issues/24))
 - [Sign-in by a 6-digit e-mail code](docs/adr/0007-sign-in-by-e-mail-code.md)
 - [Module registry and server-side module guard](docs/adr/0008-module-registry-and-guard.md)
 - [Theme tokens only, checked in CI](docs/adr/0009-theme-tokens-only.md)
