@@ -50,19 +50,19 @@ const read = (value: string | Fraction) =>
 const positive = (value: Fraction) =>
   compare(value, ZERO) < 0 ? minus(ZERO, value) : value;
 
-// "R$ 1.038,00", with a space that does not break the line.
+// "R$ 1,038.00", with a space that does not break the line.
 export function formatMoney(value: string | Fraction): string {
   const [whole, cents] = toDecimal(read(value), 2).split(".");
-  return `R$\u00a0${whole.replace(/\B(?=(\d{3})+$)/g, ".")},${cents}`;
+  return `R$\u00a0${whole.replace(/\B(?=(\d{3})+$)/g, ",")}.${cents}`;
 }
 
-// In a field, to be corrected: "1038,00".
-export const typedMoney = (decimal: string) => decimal.replace(".", ",");
+// In a field, to be corrected: "1038.00", as readMoney reads it back.
+export const typedMoney = (decimal: string) => decimal;
 
 // A price is never shown as zero when it is not.
 function formatPrice(value: Fraction): string {
   return compare(value, ZERO) > 0 && toDecimal(value, 2) === "0.00"
-    ? "menos de R$\u00a00,01"
+    ? "menos de R$\u00a00.01"
     : formatMoney(value);
 }
 
@@ -75,6 +75,10 @@ export function formatDay(day: string, today: string): string {
 }
 
 export const fullDay = (day: string) => day.split("-").reverse().join("/");
+
+// Only when the goods came on another day than the invoice date.
+export const arrivalPhrase = (arrival: string | null, today: string) =>
+  arrival === null ? null : `chegou em ${formatDay(arrival, today)}`;
 
 const THOUSAND = MEASURES.kg.factor;
 const LARGE: Record<BaseUnit, { per: string; times: Fraction }> = {
@@ -200,10 +204,7 @@ export function quantityLabel({
     return { g: "Quanto pesou", ml: "Quantos litros", un: "Quantas unidades" }[
       looseUnit!
     ];
-  const noun = nounOf(packageName);
-  return noun
-    ? `${noun.many} ${noun.plural}`
-    : `Quantidade de ${manyOf(packageName)}`;
+  return `How many ${manyOf(packageName)}`;
 }
 
 // "Entendi: R$ 288,00 cada caixa.", while the two numbers are typed.

@@ -1,4 +1,4 @@
-// "Insumo arquivado": the product is still in the list, but what it points to
+// "Ingredient archived": the product is still in the list, but what it points to
 // is not offered for new use.
 export function Mark({ children }: { children: string }) {
   return (

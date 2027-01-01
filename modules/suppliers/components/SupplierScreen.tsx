@@ -42,14 +42,14 @@ export function SupplierScreen({
     const fields = { companyId, id: supplier.id, seen: supplier.name };
     return (
       <Frame
-        title="Que nome você dá para ele?"
-        back={{ label: "Voltar", onClick: () => openStep(null) }}
+        title="What do you call this supplier?"
+        back={{ label: "Back", onClick: () => openStep(null) }}
         screen="nome"
       >
         <NameForm
           action={renameSupplier}
           fields={fields}
-          label="Nome da empresa"
+          label="Company name"
           hint={NAME_HINT}
           start={supplier.name}
           onSaved={({ message, name }) => {
@@ -68,16 +68,16 @@ export function SupplierScreen({
   return (
     <Frame
       title={supplier.name}
-      back={{ label: "Fornecedores", href: listPath }}
+      back={{ label: "Suppliers", href: listPath }}
       screen="fornecedor"
       question={false}
     >
       {products.length === 0 ? (
         <p className="text-muted">
-          Nenhum produto ainda. Coloque o que ele mais entrega.
+          No products yet. Add what they deliver most.
         </p>
       ) : (
-        <Rows label="Produtos">
+        <Rows label="Products">
           {products.map((one) => (
             <Row
               key={one.id}
@@ -90,7 +90,7 @@ export function SupplierScreen({
                   >
                     <StatusBadge status="missing" />
                     <span className="sr-only">
-                      {one.missing.replace("Falta", "")}, {one.itemName}
+                      {one.missing.replace("Missing ", "")}, {one.itemName}
                     </span>
                   </Link>
                 )
@@ -102,23 +102,23 @@ export function SupplierScreen({
           ))}
         </Rows>
       )}
-      <TextLink href={`${path}/saiu`}>Ver o que saiu da lista</TextLink>
+      <TextLink href={`${path}/saiu`}>See what left the list</TextLink>
       <div className="flex flex-wrap justify-between gap-x-4">
         <Button variant="link" onClick={() => openStep("nome")}>
-          Mudar nome
+          Change name
         </Button>
         <Button
           variant="dangerLink"
-          loadingLabel="Arquivando…"
+          loadingLabel="Archiving…"
           onClick={async () => {
             if (await archive(supplier.id)) router.replace(listPath);
           }}
         >
-          Arquivar fornecedor
+          Archive supplier
         </Button>
       </div>
       <BottomBar>
-        <ButtonLink href={`${path}/colocar`}>Colocar produto</ButtonLink>
+        <ButtonLink href={`${path}/colocar`}>Add product</ButtonLink>
       </BottomBar>
     </Frame>
   );

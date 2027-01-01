@@ -12,16 +12,16 @@ export function SupplierGone({
 }) {
   return (
     <Screen
-      title={supplier?.name ?? "Fornecedor não encontrado"}
-      back={{ label: "Fornecedores", href: listPath }}
+      title={supplier?.name ?? "Supplier not found"}
+      back={{ label: "Suppliers", href: listPath }}
     >
       <p>
         {supplier
-          ? "Este fornecedor está arquivado. Traga de volta para mexer na lista dele."
-          : "Esse link não é de um fornecedor da sua lista."}
+          ? "This supplier is archived. Bring it back to change its list."
+          : "This link is not for a supplier in your list."}
       </p>
       {supplier && (
-        <TextLink href={`${listPath}/arquivados`}>Ver arquivados</TextLink>
+        <TextLink href={`${listPath}/arquivados`}>See archived</TextLink>
       )}
     </Screen>
   );

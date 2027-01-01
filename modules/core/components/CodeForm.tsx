@@ -22,7 +22,7 @@ export function CodeForm({ email }: { email: string }) {
       <form id={form} action={action} className="flex flex-col gap-4">
         <input type="hidden" name="email" value={email} />
         <Field
-          label="Código de 6 números"
+          label="6-digit code"
           name="code"
           display="code"
           inputMode="numeric"
@@ -38,8 +38,8 @@ export function CodeForm({ email }: { email: string }) {
 
       <form action={resend} className="flex flex-col gap-2">
         <input type="hidden" name="email" value={email} />
-        <Button type="submit" variant="secondary" loadingLabel="Mandando…">
-          Mandar outro código
+        <Button type="submit" variant="secondary" loadingLabel="Sending…">
+          Send another code
         </Button>
         {resendResult.status === "error" && (
           <StatusLine tone="danger">{resendResult.message}</StatusLine>
@@ -51,9 +51,9 @@ export function CodeForm({ email }: { email: string }) {
           type="submit"
           form={form}
           loading={pending}
-          loadingLabel="Conferindo…"
+          loadingLabel="Checking…"
         >
-          Entrar
+          Sign in
         </Button>
       </BottomBar>
     </>

@@ -32,7 +32,7 @@ export const getMyMemberships = cache(async function getMyMemberships(
       companyName: row.company!.name,
       role: row.role as Membership["role"],
     }))
-    .sort((a, b) => a.companyName.localeCompare(b.companyName, "pt-BR"));
+    .sort((a, b) => a.companyName.localeCompare(b.companyName, "en"));
 });
 
 export async function getMyMembership(

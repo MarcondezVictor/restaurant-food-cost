@@ -19,8 +19,8 @@ export default async function ArchivedItemsPage({
   return (
     <ToastProvider>
       <Screen
-        title="Insumos arquivados"
-        back={{ label: "Insumos", href: `/empresa/${companyId}/insumos` }}
+        title="Archived ingredients"
+        back={{ label: "Ingredients", href: `/empresa/${companyId}/insumos` }}
       >
         <ArchivedList companyId={companyId} items={items} />
       </Screen>

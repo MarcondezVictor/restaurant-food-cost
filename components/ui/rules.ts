@@ -109,8 +109,10 @@ export function stepValue(
   return Math.min(max, Math.max(min, round6(value + delta)));
 }
 
-// What the person typed, as a number. Takes a comma or a dot ("2,5" and
-// "2.5" are 2.5). Empty or unreadable keeps the previous value; out of range
+// What the person typed, as a number, in English format (docs/glossary.md):
+// the dot is the decimal point, and a comma only separates thousands
+// ("1,234.5"). Any other comma ("2,5") is unreadable, so it never becomes
+// another number. Empty or unreadable keeps the previous value; out of range
 // is pulled back to min or max.
 export function parseQuantity(
   typed: string,
@@ -118,14 +120,15 @@ export function parseQuantity(
   min = 0,
   max = Number.POSITIVE_INFINITY,
 ): number {
-  const text = typed.trim().replace(",", ".");
-  if (text === "" || !/^-?(\d+\.?\d*|\.\d+)$/.test(text)) return previous;
-  return Math.min(max, Math.max(min, round6(Number(text))));
+  const text = typed.trim();
+  if (!/^-?(\d{1,3}(,\d{3})+|\d+)?(\.\d*)?$/.test(text) || !/\d/.test(text))
+    return previous;
+  return Math.min(max, Math.max(min, round6(Number(text.replaceAll(",", "")))));
 }
 
-// The value as it goes in the input while typing: "2,5", not "2 ½".
+// The value as it goes in the input while typing: "2.5", not "2 ½".
 export function quantityInputText(value: number): string {
-  return String(value).replace(".", ",");
+  return String(value);
 }
 
 // The quarter part of a value, or null when the value is not a whole number
@@ -141,16 +144,17 @@ export function withFraction(value: number, fraction: Fraction): number {
   return round6(Math.floor(value) + fraction);
 }
 
-// What the person reads: "2", "2 ½", "½", or "2,3" for other decimals.
+// What the person reads: "2", "2 ½", "½", or "2.3" for other decimals.
 export function formatQuantity(value: number): string {
   const fraction = fractionOf(value);
   const whole = Math.floor(value);
   if (fraction === null) {
-    return value.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+    return value.toLocaleString("en-US", { maximumFractionDigits: 3 });
   }
-  if (fraction === 0) return String(whole);
+  const wholeText = whole.toLocaleString("en-US");
+  if (fraction === 0) return wholeText;
   if (whole === 0) return FRACTION_LABELS[fraction];
-  return `${whole} ${FRACTION_LABELS[fraction]}`;
+  return `${wholeText} ${FRACTION_LABELS[fraction]}`;
 }
 
 // --- Toast: only the latest action message ----------------------------------
@@ -194,12 +198,12 @@ export function dismissToast(
 // them); here only what the screen shows.
 export { DATA_STATUSES, type DataStatus };
 
-// What the person reads. `simulated` is "Estimado" in kitchen language.
+// What the person reads (docs/glossary.md).
 export const STATUS_LABELS: Record<DataStatus, string> = {
   real: "Real",
-  informed: "Informado",
-  simulated: "Estimado",
-  missing: "Falta",
+  informed: "Entered",
+  simulated: "Estimated",
+  missing: "Missing",
 };
 
 // The badge's word and dot per status (Pumpkin kit: always a dot and a

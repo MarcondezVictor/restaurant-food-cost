@@ -18,20 +18,20 @@ export function EmailForm() {
       <Field
         // A new key after an error refills the field with what was typed.
         key={error?.fields?.email ?? ""}
-        label="Seu e-mail"
+        label="Your email"
         name="email"
         type="email"
         inputMode="email"
         autoComplete="email"
         autoCapitalize="none"
         required
-        placeholder="nome@restaurante.com.br"
+        placeholder="name@restaurant.com"
         defaultValue={error?.fields?.email}
         error={error?.message}
       />
       <BottomBar>
-        <Button type="submit" loadingLabel="Mandando…">
-          Mandar código
+        <Button type="submit" loadingLabel="Sending…">
+          Send code
         </Button>
       </BottomBar>
     </form>

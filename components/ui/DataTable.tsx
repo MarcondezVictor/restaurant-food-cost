@@ -38,7 +38,7 @@ export function DataTable<K extends string>({
   rows,
   empty,
 }: {
-  // What the lines are, read by screen readers: "Linhas da nota".
+  // What the lines are, read by screen readers: "Invoice lines".
   label: string;
   // One sentence above the table: what its numbers mean.
   meaning: string;
@@ -88,7 +88,7 @@ export function DataTable<K extends string>({
                   scope="col"
                   className={`${CELL} text-left text-label font-semibold text-muted`}
                 >
-                  Dado
+                  Status
                 </th>
               </tr>
             </thead>

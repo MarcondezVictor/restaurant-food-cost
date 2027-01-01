@@ -15,33 +15,33 @@ export function ItemsToDo({
   const list = `/empresa/${companyId}/insumos`;
   const incomplete = items.filter((item) => item.missing.length > 0);
   const countItems = (count: number) =>
-    count === 1 ? "1 insumo" : `${count} insumos`;
+    count === 1 ? "1 ingredient" : `${count} ingredients`;
 
   return (
     <>
-      <Rows label="Insumos">
+      <Rows label="Ingredients">
         {incomplete.length > 0 && (
           <Row
             href={`${list}?mostrar=falta`}
             end={<StatusBadge status="missing" />}
           >
             <RowTitle
-              title={`Completar ${countItems(incomplete.length)}`}
+              title={`Complete ${countItems(incomplete.length)}`}
               line={namesLine(incomplete.map((item) => item.name))}
             />
           </Row>
         )}
         <Row href={`${list}/novo`}>
           <RowTitle
-            title="Cadastrar insumo"
-            line="Comece pelos que você mais compra"
+            title="Add ingredient"
+            line="Start with the ones you buy most"
           />
         </Row>
       </Rows>
       <p className="text-muted">
         {items.length === 0
-          ? "Nenhum insumo ainda."
-          : `${countItems(items.length)} ${items.length === 1 ? "cadastrado" : "cadastrados"}.`}
+          ? "No ingredients yet."
+          : `${countItems(items.length)} in the list.`}
       </p>
     </>
   );

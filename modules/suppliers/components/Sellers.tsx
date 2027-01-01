@@ -12,13 +12,13 @@ export function Sellers({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-subtitle font-semibold">Quem vende</h2>
+      <h2 className="text-subtitle font-semibold">Sold by</h2>
       {sellers.length === 0 ? (
         <p className="text-muted">
-          Ninguém ainda. Para colocar, abra o fornecedor em Compras.
+          Nobody yet. To add one, open the supplier in Purchases.
         </p>
       ) : (
-        <Rows label="Quem vende">
+        <Rows label="Sold by">
           {sellers.map((one) => (
             <Row
               key={one.productId}

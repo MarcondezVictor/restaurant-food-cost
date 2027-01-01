@@ -16,8 +16,8 @@ export default async function NewSupplierPage({
 
   return (
     <Frame
-      title="Quem vende para você?"
-      back={{ label: "Fornecedores", href: list }}
+      title="Who sells to you?"
+      back={{ label: "Suppliers", href: list }}
       screen="novo"
     >
       <NewSupplier companyId={companyId} listPath={list} />

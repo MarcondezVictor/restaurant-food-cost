@@ -18,8 +18,8 @@ insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('7e570000-0000-0000-0033-000000000001', 'pgtap-outsider@restaurante-x.test', now(), 'authenticated', 'authenticated');
 
 insert into public.companies (id, name) values
-  ('7e570000-0000-0000-00aa-000000000001', 'Restaurante X'),
-  ('7e570000-0000-0000-00bb-000000000001', 'Restaurante Y');
+  ('7e570000-0000-0000-00aa-000000000001', 'Restaurant X'),
+  ('7e570000-0000-0000-00bb-000000000001', 'Restaurant Y');
 
 insert into public.memberships (company_id, user_id, role) values
   ('7e570000-0000-0000-00aa-000000000001', '7e570000-0000-0000-0011-000000000001', 'owner'),
@@ -150,8 +150,8 @@ select is(
    from information_schema.column_privileges
    where table_schema = 'public' and table_name = 'purchases'
      and grantee = 'authenticated' and privilege_type = 'UPDATE'),
-  'cancelled_at,charges,discount,freight,invoice_date,number,repeat_confirmed,state,total',
-  'the company, the supplier and the version of an invoice cannot be written'
+  'arrival_date,cancelled_at,charges,discount,freight,invoice_date,number,repeat_confirmed,state,total',
+  'the company, the supplier, the version and the day in the stock of an invoice cannot be written'
 );
 select is(
   (select string_agg(column_name, ',' order by column_name)

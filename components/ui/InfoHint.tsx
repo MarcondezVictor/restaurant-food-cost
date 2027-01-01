@@ -6,7 +6,7 @@ export function InfoHint({
   label,
   children,
 }: {
-  // What the sentence explains, read by screen readers: "custo da comida".
+  // What the sentence explains, read by screen readers: "food cost".
   label: string;
   // One sentence.
   children: React.ReactNode;
@@ -14,7 +14,7 @@ export function InfoHint({
   return (
     <details className="group relative">
       <summary
-        aria-label={`O que é ${label}?`}
+        aria-label={`What is ${label}?`}
         className="inline-flex size-tap cursor-pointer list-none items-center justify-center rounded-full border border-control text-body font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand group-open:border-fg [&::-webkit-details-marker]:hidden"
       >
         i

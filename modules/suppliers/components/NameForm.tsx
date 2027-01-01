@@ -1,6 +1,6 @@
 "use client";
 
-// One name to type and "Salvar".
+// One name to type and "Save".
 import { useActionState, useEffect, useEffectEvent, useState } from "react";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
@@ -91,7 +91,7 @@ export function NameForm({
           <StatusLine tone="ok">{posted.message}</StatusLine>
         )}
         <Button type="submit" loading={pending || sent?.status === "ok"}>
-          Salvar
+          Save
         </Button>
       </BottomBar>
     </form>

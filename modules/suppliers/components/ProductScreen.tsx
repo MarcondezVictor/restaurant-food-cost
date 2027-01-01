@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Frame } from "@/modules/items/components/Frame";
 import { openStep } from "@/modules/items/components/openStep";
 import { nameOnInvoice } from "../actions.ts";
+import { NO_INVOICE_NAME } from "../rules.ts";
 import type { Product, Supplier } from "../types.ts";
 import { Mark } from "./Mark.tsx";
 import { NameForm } from "./NameForm.tsx";
@@ -38,16 +39,16 @@ export function ProductScreen({
     const fields = { companyId, id: product.id, seen };
     return (
       <Frame
-        title="Como ele aparece na nota?"
-        back={{ label: "Voltar", onClick: () => openStep(null) }}
+        title="How is it written on the invoice?"
+        back={{ label: "Back", onClick: () => openStep(null) }}
         note={product.itemName}
         screen="nota"
       >
         <NameForm
           action={nameOnInvoice}
           fields={fields}
-          label="Nome na nota"
-          hint="Copie igual à nota, como “OVO BCO CX 360”. Se não souber, deixe em branco."
+          label="Name on the invoice"
+          hint="Copy it as it is on the invoice, like “WHITE EGGS BOX 360”. If you do not know it, leave it blank."
           start={seen}
           capitalize="characters"
           onSaved={({ message, name }) => {
@@ -71,37 +72,34 @@ export function ProductScreen({
     >
       {product.mark && <Mark>{product.mark}</Mark>}
       <div className="flex min-h-14 flex-col justify-center rounded-card border border-border bg-surface px-4 py-1.5">
-        <RowAnswer label="Chega em" answer={product.wayLabel} />
+        <RowAnswer label="Arrives in" answer={product.wayLabel} />
       </div>
-      <Rows label="Respostas">
+      <Rows label="Answers">
         {product.missing && (
           <Row
             href={`${itemPath}?passo=peso`}
             end={<StatusBadge status="missing" />}
           >
-            <RowAnswer
-              label="Sem isso não dá para saber o custo"
-              answer={product.missing}
-            />
+            <RowAnswer label="Needed for the cost" answer={product.missing} />
           </Row>
         )}
         <Row onClick={() => openStep("nota")}>
           <RowAnswer
-            label="Nome na nota"
-            answer={product.invoiceName ?? "Ainda sem nome"}
+            label="Name on the invoice"
+            answer={product.invoiceName ?? NO_INVOICE_NAME}
           />
         </Row>
       </Rows>
       <div className="flex flex-wrap justify-between gap-x-4">
-        <TextLink href={itemPath}>Abrir o insumo</TextLink>
+        <TextLink href={itemPath}>Open the ingredient</TextLink>
         <Button
           variant="dangerLink"
-          loadingLabel="Tirando…"
+          loadingLabel="Removing…"
           onClick={async () => {
             if (await remove(product.id)) router.replace(supplierPath);
           }}
         >
-          Tirar da lista
+          Remove from the list
         </Button>
       </div>
     </Frame>

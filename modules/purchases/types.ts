@@ -170,6 +170,8 @@ export type Draft = {
   readonly version: number | null;
   // null: not answered yet.
   readonly date: string | null;
+  // The day the goods arrived. null: the same day as the invoice.
+  readonly arrival: string | null;
   readonly total: string | null;
   readonly number: string | null;
   readonly freight: string;
@@ -184,6 +186,8 @@ export type ListedPurchase = {
   readonly supplierId: string;
   readonly supplierName: string;
   readonly date: string;
+  // null: the same day as the invoice.
+  readonly arrival: string | null;
   readonly total: string;
   readonly state: PurchaseState;
 };

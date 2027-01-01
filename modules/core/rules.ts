@@ -13,7 +13,7 @@ export function checkEmail(raw: unknown): Check<string> {
   if (typeof raw !== "string" || raw.trim() === "") {
     return {
       ok: false,
-      message: "Digite o e-mail, por exemplo nome@restaurante.com.br.",
+      message: "Type the email, for example name@restaurant.com.",
     };
   }
   const email = normalizeEmail(raw);
@@ -21,7 +21,7 @@ export function checkEmail(raw: unknown): Check<string> {
     return {
       ok: false,
       message:
-        "Esse e-mail parece incompleto. Confira se tem @ e o final, como nome@restaurante.com.br.",
+        "This email looks incomplete. Check it has an @ and an ending, like name@restaurant.com.",
     };
   }
   return { ok: true, value: email };
@@ -32,7 +32,7 @@ export function checkCode(raw: unknown): Check<string> {
   if (!/^\d{6}$/.test(code)) {
     return {
       ok: false,
-      message: "O código tem 6 números. Confira o e-mail e digite de novo.",
+      message: "The code has 6 digits. Check the email and type it again.",
     };
   }
   return { ok: true, value: code };
@@ -64,15 +64,16 @@ export function canInvite(role: MemberRole): boolean {
 }
 
 export function youAre(role: MemberRole): string {
-  return `você é ${ROLE_LABELS[role]}`;
+  const label = ROLE_LABELS[role];
+  return `you are ${/^[aeiou]/.test(label) ? "an" : "a"} ${label}`;
 }
 
 export function alreadyMemberMessage(role: MemberRole): string {
-  return `Esse e-mail já faz parte da equipe como ${ROLE_LABELS[role]}. O convite não muda o papel.`;
+  return `This email is already on the team as ${ROLE_LABELS[role]}. An invite does not change the role.`;
 }
 
 export const PENDING_INVITE_MESSAGE =
-  "Já existe um convite pendente para esse e-mail. Cancele o antigo na lista abaixo para mandar outro.";
+  "This email already has an open invite. Cancel it in the list below to send a new one.";
 
 // Turns a database error from the invite insert into a message that says what
 // to do. `code` and `message` come from PostgREST; `details` carries the
@@ -86,14 +87,14 @@ export function inviteErrorMessage(error: {
     if (error.message?.includes("already a member")) {
       return isMemberRole(error.details)
         ? alreadyMemberMessage(error.details)
-        : "Esse e-mail já faz parte da equipe. O convite não muda o papel.";
+        : "This email is already on the team. An invite does not change the role.";
     }
     return PENDING_INVITE_MESSAGE;
   }
   if (error.code === "42501") {
-    return "Você não pode mandar esse convite. Só o dono convida outro dono; gerente e chef não convidam.";
+    return "You cannot send this invite. Only an owner invites an owner; managers and chefs do not invite.";
   }
-  return "Não deu para salvar o convite agora. Confira a internet e tente de novo.";
+  return "The invite was not saved. Check the internet and try again.";
 }
 
 // After an invite is created, keep what is in the form when the person
@@ -110,7 +111,7 @@ export function keepTypedAfterInvite(sent: string, current: string): boolean {
 export type InviteRef = { companyId: string; inviteId: string };
 
 export const INVITE_NOT_FOUND =
-  "Convite não encontrado. Atualize a tela e tente de novo.";
+  "Invite not found. Refresh the page and try again.";
 
 // The argument of the cancel and undo actions, validated from scratch. Only
 // the two ids are read; anything else the client sends is ignored.
@@ -126,27 +127,27 @@ export function checkInviteRef(raw: unknown): Check<InviteRef> {
 }
 
 export function cancelledMessage(email: string): string {
-  return `Convite para ${email} cancelado.`;
+  return `Invite for ${email} cancelled.`;
 }
 
 export const CANNOT_CANCEL_MESSAGE =
-  "Esse convite não pode mais ser cancelado: já foi aceito, já foi cancelado, ou é de dono e só o dono cancela.";
+  "This invite can no longer be cancelled: it was accepted, already cancelled, or it is for an owner and only an owner cancels it.";
 
 // When the call itself fails on the way (no internet): the action never
 // answered, so the screen says what to check (AGENTS.md 9.5).
 export const CANCEL_OFFLINE_MESSAGE =
-  "Não deu para cancelar agora. Confira a internet e tente de novo.";
+  "Could not cancel. Check the internet and try again.";
 export const RESTORE_OFFLINE_MESSAGE =
-  "Não deu para desfazer agora. Confira a internet e veja se o convite voltou para a lista.";
+  "Could not undo. Check the internet and see if the invite is back in the list.";
 
-export const RESTORED_MESSAGE = "Convite de volta.";
+export const RESTORED_MESSAGE = "Invite is back.";
 export const RESTORE_PENDING_MESSAGE =
-  "Esse e-mail já tem um convite pendente. Não precisa desfazer.";
-export const RESTORE_MEMBER_MESSAGE = "Essa pessoa já entrou na empresa.";
+  "This email already has an open invite. No need to undo.";
+export const RESTORE_MEMBER_MESSAGE = "This person has already joined.";
 export const RESTORE_OWNER_MESSAGE =
-  "Só o dono pode trazer de volta um convite de dono.";
+  "Only an owner can bring back an owner invite.";
 export const RESTORE_NOT_CANCELLED_MESSAGE =
-  "Esse convite não foi cancelado. Não precisa desfazer.";
+  "This invite was not cancelled. No need to undo.";
 
 // The cancelled invite as read through RLS (null when the caller cannot see
 // it or it does not exist).
@@ -183,20 +184,38 @@ export function restoreErrorMessage(error: {
       : RESTORE_PENDING_MESSAGE;
   }
   if (error.code === "42501") return RESTORE_OWNER_MESSAGE;
-  return "Não deu para trazer o convite de volta agora. Confira a internet e tente de novo.";
+  return "Could not bring the invite back. Check the internet and try again.";
 }
 
-// "28/11 às 14:05", in São Paulo time.
+// Three letters, always ("Sep", never "Sept").
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+// "28 Nov, 14:05", in São Paulo time (docs/glossary.md).
 export function formatDateTime(iso: string): string {
-  const parts = new Intl.DateTimeFormat("pt-BR", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
+    day: "numeric",
+    month: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   }).formatToParts(new Date(iso));
   const get = (type: string) => parts.find((p) => p.type === type)?.value;
-  return `${get("day")}/${get("month")} às ${get("hour")}:${get("minute")}`;
+  const month = MONTHS[Number(get("month")) - 1];
+  return `${get("day")} ${month}, ${get("hour")}:${get("minute")}`;
 }
 
 export function inviteShareText(params: {
@@ -205,7 +224,7 @@ export function inviteShareText(params: {
   signInUrl: string;
 }): string {
   return (
-    `Você foi convidado para a equipe do ${params.companyName} no app de custo da comida. ` +
-    `Entre com o e-mail ${params.email} neste link: ${params.signInUrl}`
+    `You are invited to the ${params.companyName} team on the food cost app. ` +
+    `Sign in with the email ${params.email} at this link: ${params.signInUrl}`
   );
 }

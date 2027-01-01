@@ -37,22 +37,22 @@ const total = (more) =>
 test("what is out of the total comes with what the rest adds up to", () => {
   assert.equal(
     total({ noValue: 3 }),
-    "3 insumos ainda estão sem valor. Sem eles, o estoque soma R$ 17.900,00.",
+    "3 insumos ainda estão sem valor. Sem eles, o estoque soma R$ 17,900.00.",
   );
   assert.equal(
     total({ noValue: 1 }),
-    "1 insumo ainda está sem valor. Sem ele, o estoque soma R$ 17.900,00.",
+    "1 insumo ainda está sem valor. Sem ele, o estoque soma R$ 17,900.00.",
   );
   assert.equal(
     total({ notCounted: 4, estimated: 2 }),
-    "4 insumos não foram contados. Sem eles, o estoque soma R$ 17.900,00, uma parte estimada.",
+    "4 insumos não foram contados. Sem eles, o estoque soma R$ 17,900.00, uma parte estimada.",
   );
   // One amount for both: one sentence.
   assert.equal(
     total({ notCounted: 1, noValue: 1 }),
-    "1 insumo não foi contado e 1 ainda está sem valor. Sem eles, o estoque soma R$ 17.900,00.",
+    "1 insumo não foi contado e 1 ainda está sem valor. Sem eles, o estoque soma R$ 17,900.00.",
   );
-  // Nothing has a value: R$ 0,00 would look like an answer.
+  // Nothing has a value: R$ 0.00 would look like an answer.
   assert.equal(
     total({ noValue: 3, known: "0.00" }),
     "3 insumos ainda estão sem valor.",
@@ -69,7 +69,7 @@ test("the groups are always in the same order, the items with none at the end", 
   }));
   assert.deepEqual(
     inOrder(groups).map((one) => groupName(one.group)),
-    ["Comida", "Bebida", "Outros", "Sem grupo"],
+    ["Food", "Beverage", "Outros", "Sem grupo"],
   );
 });
 
@@ -104,9 +104,9 @@ test("no value first, then the estimates, then from the most expensive", () => {
 test("the quantity and the cost, as people say them", () => {
   const line = (quantity, unitCost, unit) =>
     plain(valueLine({ quantity, unitCost }, unit) ?? "-");
-  assert.equal(line("42000", "0.062", "g"), "42 kg × R$ 62,00 por quilo");
-  assert.equal(line("30", "0.95", "un"), "30 unidades × R$ 0,95 por unidade");
-  assert.equal(line("8500", null, "g"), "8,5 kg");
+  assert.equal(line("42000", "0.062", "g"), "42 kg × R$ 62.00 por quilo");
+  assert.equal(line("30", "0.95", "un"), "30 units × R$ 0.95 por unidade");
+  assert.equal(line("8500", null, "g"), "8.5 kg");
   assert.equal(line("0.000000", null, "g"), "Acabou");
   assert.equal(line(null, "0.062", "g"), "-");
 });
@@ -205,11 +205,11 @@ test("the update says what the total becomes, and what is out of it", () => {
   const phrase = (now, next) => plain(updatePhrase(now, next));
   assert.equal(
     phrase(sum("17900.00"), sum("18420.50")),
-    "O estoque vai de R$ 17.900,00 para R$ 18.420,50.",
+    "O estoque vai de R$ 17,900.00 para R$ 18,420.50.",
   );
   assert.equal(
     phrase(sum("40.00"), sum("40.00")),
-    "O estoque continua em R$ 40,00.",
+    "O estoque continua em R$ 40.00.",
   );
   // With something out of one of them, they are not the same thing.
   for (const [now, next] of [
@@ -219,19 +219,19 @@ test("the update says what the total becomes, and what is out of it", () => {
   ])
     assert.equal(
       phrase(now, next),
-      "O que dá para somar vai de R$ 182,00 para R$ 191,00.",
+      "O que dá para somar vai de R$ 182.00 para R$ 191.00.",
     );
   assert.equal(
     phrase(sum(null, "182.00"), sum(null, "182.00")),
-    "O que dá para somar continua em R$ 182,00.",
+    "O que dá para somar continua em R$ 182.00.",
   );
   assert.equal(
     plain(updatedMessage(sum("18420.50"))),
-    "Valor atualizado. O estoque vale R$ 18.420,50.",
+    "Valor atualizado. O estoque vale R$ 18,420.50.",
   );
   assert.equal(
     plain(updatedMessage(sum(null, "191.00"))),
-    "Valor atualizado. O que dá para somar é R$ 191,00.",
+    "Valor atualizado. O que dá para somar é R$ 191.00.",
   );
 });
 
@@ -240,11 +240,11 @@ test("what changed in one item, also when only the status did", () => {
     plain(changePhrase({ unitCost: then }, { unitCost, status }, "g"));
   assert.equal(
     change("0.062", "0.064"),
-    "Mudou depois que fechou: agora R$ 64,00 por quilo.",
+    "Mudou depois que fechou: agora R$ 64.00 por quilo.",
   );
   assert.equal(
     change(null, "0.0036"),
-    "Já dá para saber o custo: R$ 3,60 por quilo.",
+    "Já dá para saber o custo: R$ 3.60 por quilo.",
   );
   assert.equal(
     change("0.062", "0.062", "simulated"),
@@ -263,15 +263,15 @@ test("what changed in one item, also when only the status did", () => {
 test("the recipe of today, next to the one that is stored", () => {
   const today = (then, unitCost, status = "informed") =>
     plain(recipePhrase({ unitCost: then }, { unitCost, status }, "g"));
-  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12,00 por quilo.");
-  assert.equal(today(null, "0.012"), "Hoje daria R$ 12,00 por quilo.");
+  assert.equal(today("0.01", "0.012"), "Hoje daria R$ 12.00 por quilo.");
+  assert.equal(today(null, "0.012"), "Hoje daria R$ 12.00 por quilo.");
   assert.equal(
     today("0.012", "0.012", "simulated"),
-    "Hoje daria o mesmo, R$ 12,00 por quilo, mas estimado.",
+    "Hoje daria o mesmo, R$ 12.00 por quilo, mas estimado.",
   );
   assert.equal(
     today("0.012", "0.012"),
-    "Hoje daria o mesmo, R$ 12,00 por quilo, e sem estimativa.",
+    "Hoje daria o mesmo, R$ 12.00 por quilo, e sem estimativa.",
   );
 });
 
@@ -294,20 +294,20 @@ test("what it was worth when it closed, only when it changed", () => {
   );
   assert.equal(
     said("780", "780", { value: "180.00", known: "180.00" }),
-    "Quando fechou: R$ 780,00.",
+    "Quando fechou: R$ 780.00.",
   );
   assert.equal(said("180", "180", { value: "180.00", known: "180.00" }), null);
   assert.equal(
     said("780", "780", { value: null, known: "100.00" }),
-    "Quando fechou: R$ 780,00.",
+    "Quando fechou: R$ 780.00.",
   );
   assert.equal(
     said(null, "100", { value: null, known: "160.00" }),
-    "Quando fechou, o que dava para somar era R$ 100,00.",
+    "Quando fechou, o que dava para somar era R$ 100.00.",
   );
   assert.equal(said(null, "100", { value: null, known: "100.00" }), null);
   assert.equal(
     said(null, "100", { value: "160.00", known: "160.00" }),
-    "Quando fechou, o que dava para somar era R$ 100,00.",
+    "Quando fechou, o que dava para somar era R$ 100.00.",
   );
 });

@@ -17,8 +17,8 @@ export function ArchivedSuppliers({
   const { restore } = useArchiveSupplier(companyId);
   return (
     <BringBackList
-      label="Fornecedores arquivados"
-      empty="Nenhum fornecedor arquivado."
+      label="Archived suppliers"
+      empty="No archived suppliers."
       rows={rows}
       onRestore={restore}
     />
@@ -37,8 +37,8 @@ export function RemovedProducts({
   const { restore } = useRemoveProduct(companyId, supplierId);
   return (
     <BringBackList
-      label="O que saiu da lista"
-      empty="Nada saiu desta lista."
+      label="What left the list"
+      empty="Nothing left this list."
       rows={rows}
       onRestore={restore}
     />

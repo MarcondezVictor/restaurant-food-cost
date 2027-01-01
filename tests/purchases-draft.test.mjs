@@ -19,6 +19,7 @@ import {
 } from "../modules/purchases/draft.ts";
 import { checkLineQuantity } from "../modules/purchases/rules.ts";
 import {
+  arrivalPhrase,
   costPhrase,
   differencePhrase,
   costColumn,
@@ -51,7 +52,12 @@ const typed = (lineId, productId, quantity, value, discount = "0.00") => ({
   value,
   discount,
 });
-const paper = { date: "2026-12-15", total: "900.00", number: "1234" };
+const paper = {
+  date: "2026-12-15",
+  arrival: null,
+  total: "900.00",
+  number: "1234",
+};
 
 // Two lines of eggs and one of oil, with every question answered.
 function answered() {
@@ -130,6 +136,32 @@ test("another date asks everything again; another number or total, only about th
   }
 });
 
+test("the arrival is not on the paper: it asks nothing again, and the same day is empty", () => {
+  const later = putPaper(answered(), { ...paper, arrival: "2026-12-17" });
+  assert.equal(later.arrival, "2026-12-17");
+  assert.deepEqual(confirmed(later), [BOTH, BOTH, BOTH]);
+  assert.equal(later.repeatConfirmed, true);
+  assert.equal(isSameContent(later, answered()), false);
+  const same = putPaper(later, { ...paper, arrival: paper.date });
+  assert.equal(same.arrival, null);
+  assert.ok(isSameContent(same, answered()));
+  // The invoice date moved to the arrival: the same day now.
+  const moved = putPaper(later, {
+    ...paper,
+    date: "2026-12-17",
+    arrival: "2026-12-17",
+  });
+  assert.equal(moved.arrival, null);
+});
+
+test("a draft saved before the arrival existed is read as the same day", () => {
+  const { arrival, ...old } = answered();
+  assert.equal(arrival, null);
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(old))), answered());
+  assert.equal(readDraft({ ...old, arrival: 20261217 }), null);
+  assert.equal(readDraft({ ...old, arrival: "x".repeat(201) }), null);
+});
+
 test("a draft from outside is read only when every part has the right shape", () => {
   const draft = answered();
   assert.deepEqual(readDraft(JSON.parse(JSON.stringify(draft))), draft);
@@ -172,6 +204,14 @@ test("the action checks every answer again", () => {
   assert.match(wrong({ date: "2026-12-20" }), /ainda não chegou/);
   assert.match(wrong({ date: "2026-02-31" }), /Confira a data/);
   assert.match(wrong({ date: null }), /Confira a data/);
+  assert.equal(wrong({ arrival: "2026-12-17" }), null);
+  assert.match(wrong({ arrival: "2026-12-20" }), /ainda não chegou/);
+  assert.match(wrong({ arrival: "2027-01-17" }), /ainda não chegou/);
+  assert.match(wrong({ arrival: "2026-11-13" }), /mais de 31 dias/);
+  assert.match(
+    wrong({ arrival: "17/12" }),
+    /Confira o dia em que a mercadoria/,
+  );
   assert.match(wrong({ total: "0.00" }), /maior que zero/);
   assert.match(wrong({ number: "12345678901" }), /até 9 algarismos/);
   assert.equal(wrong({ lines: [] }), NO_LINES);
@@ -216,14 +256,17 @@ test("only the repeated number means that the invoice is already there", () => {
 
 test("the quantity of a line, in the measure it is stored in", () => {
   const read = (...args) => checkLineQuantity(...args);
-  assert.deepEqual(read("1,5", "kg"), { ok: true, value: "1500" });
+  assert.deepEqual(read("1.5", "kg"), { ok: true, value: "1500" });
+  assert.deepEqual(read("1,500", "g"), { ok: true, value: "1500" });
   assert.deepEqual(read("350", "g"), { ok: true, value: "350" });
   assert.deepEqual(read("2", null), { ok: true, value: "2" });
   for (const [text, says] of [
     ["", /quanto veio/],
     ["0", /quanto veio/],
     ["duas", /só o número/],
-    ["0,0000001", /casas demais/],
+    ["0.0000001", /casas demais/],
+    // A decimal comma is refused, never read as another number.
+    ["1,5", /só o número/],
     ["99999999999", /grande demais/],
   ])
     assert.match(read(text, null).message, says);
@@ -234,7 +277,7 @@ test("the quantity of a line, in the measure it is stored in", () => {
 const real = (value) => ({ value, status: "real" });
 const TRAY = {
   id: id(31),
-  name: "Bandeja",
+  name: "Tray",
   quantity: real("30"),
   ofPackageId: null,
 };
@@ -245,7 +288,7 @@ const eggs = (box = real("12"), packages = {}) => ({
   unitSize: { value: null, status: "missing" },
   packages: [
     TRAY,
-    { id: id(32), name: "Caixa", quantity: box, ofPackageId: TRAY.id },
+    { id: id(32), name: "Box", quantity: box, ofPackageId: TRAY.id },
   ],
   ...packages,
 });
@@ -255,7 +298,7 @@ const product = (way, wayLabel, item) =>
     item,
   );
 const boxOf = (item) =>
-  product({ packageId: id(32), looseUnit: null }, "Caixa", item);
+  product({ packageId: id(32), looseUnit: null }, "Box", item);
 const BOX = boxOf(eggs());
 const BANANA = product(
   { packageId: null, looseUnit: "g" },
@@ -265,61 +308,64 @@ const BANANA = product(
 const plain = (text) => text.replaceAll("\u00a0", " ");
 
 test("money and dates are written as on the invoice", () => {
-  assert.equal(plain(formatMoney("1038.00")), "R$ 1.038,00");
-  assert.equal(plain(formatMoney("9999999.99")), "R$ 9.999.999,99");
+  assert.equal(plain(formatMoney("1038.00")), "R$ 1,038.00");
+  assert.equal(plain(formatMoney("9999999.99")), "R$ 9,999,999.99");
   assert.equal(formatDay("2026-12-15", TODAY), "15/12");
   assert.equal(formatDay("2025-12-15", TODAY), "15/12/2025");
   assert.equal(
     plain(costPhrase(toFraction("0.036"), "g")),
-    "R$ 36,00 por quilo",
+    "R$ 36.00 por quilo",
   );
   assert.equal(
     plain(costPhrase(toFraction("0.001"), "un")),
-    "menos de R$ 0,01 por unidade",
+    "menos de R$ 0.01 por unidade",
   );
 });
 
 test("a product says what is bought, its price, and what is missing", () => {
-  assert.equal(BOX.title, "Ovo, caixa");
+  assert.equal(BOX.title, "Ovo, box");
   assert.equal(BOX.missing, null);
-  assert.equal(quantityLabel(BOX), "Quantas caixas");
+  assert.equal(quantityLabel(BOX), "How many boxes");
   assert.equal(
     plain(pricePhrase(BOX, toFraction("288"))),
-    "R$ 288,00 cada caixa",
+    "R$ 288.00 cada box",
   );
   assert.equal(quantityLabel(BANANA), "Quanto pesou");
   assert.equal(
     plain(pricePhrase(BANANA, toFraction("0.005"))),
-    "R$ 5,00 cada quilo",
+    "R$ 5.00 cada quilo",
   );
   assert.equal(BANANA.missing.step, "peso");
   const unknown = boxOf(eggs({ value: null, status: "missing" }));
   assert.equal(unknown.missing.step, `quanto-${id(32)}`);
-  assert.match(unknown.missing.sentence, /^Falta saber/);
+  assert.match(
+    unknown.missing.sentence,
+    /^Missing: how many trays come in 1 box\.$/,
+  );
 });
 
 test("a line says how much came and what it cost, net", () => {
   const summary = (...args) => plain(lineSummary(...args));
   assert.equal(
     summary(typed(1, EGG, "2", "576.00"), BOX),
-    "2 caixas · R$ 576,00",
+    "2 boxes · R$ 576.00",
   );
   assert.equal(
     summary(typed(1, EGG, "1500", "10.00", "2.50"), BANANA),
-    "1,5 kg · R$ 7,50",
+    "1.5 kg · R$ 7.50",
   );
   assert.equal(
     summary(typed(1, EGG, "1", "5.00", "5.00"), BOX),
-    "1 caixa · de graça",
+    "1 box · de graça",
   );
   assert.equal(
     summary({ quantity: null, value: "54.00", discount: "0.00" }),
-    "Não é insumo · R$ 54,00",
+    "Não é insumo · R$ 54.00",
   );
   const paid = { date: "2026-12-08", quantity: "2", total: "576.00" };
   assert.equal(
     plain(lastTime(BOX, { quantities: [], paid })),
-    "Última vez: 2 caixas por R$ 576,00.",
+    "Última vez: 2 boxes por R$ 576.00.",
   );
   assert.equal(lastTime(BOX, undefined), null);
 });
@@ -334,9 +380,9 @@ test("the sum says what is missing or left over", () => {
     );
   };
   assert.equal(phrase("0"), null);
-  assert.equal(plain(phrase("-54")), "Faltam R$ 54,00.");
-  assert.equal(plain(phrase("-1")), "Falta R$ 1,00.");
-  assert.equal(plain(phrase("0.01")), "Sobraram R$ 0,01.");
+  assert.equal(plain(phrase("-54")), "Faltam R$ 54.00.");
+  assert.equal(plain(phrase("-1")), "Falta R$ 1.00.");
+  assert.equal(plain(phrase("0.01")), "Sobraram R$ 0.01.");
 });
 
 test("the price of an item says if the freight of the invoice is in it", () => {
@@ -401,9 +447,9 @@ test("the cost of a line per kilo, litre or unit, never per package", () => {
     ...more,
   });
   // 576.00 for 720 eggs.
-  assert.equal(plain(unitCost(line(), BOX)), "R$ 0,80/un");
+  assert.equal(plain(unitCost(line(), BOX)), "R$ 0.80/un");
   // With its part of the freight.
-  assert.equal(plain(unitCost(line({ cost: "594.29" }), BOX)), "R$ 0,83/un");
+  assert.equal(plain(unitCost(line({ cost: "594.29" }), BOX)), "R$ 0.83/un");
   // 2.5 kg of bananas for R$ 15.00, stored as 2500 g.
   assert.equal(
     plain(
@@ -416,12 +462,12 @@ test("the cost of a line per kilo, litre or unit, never per package", () => {
         { baseUnit: "g" },
       ),
     ),
-    "R$ 6,00/kg",
+    "R$ 6.00/kg",
   );
   // Free, and less than a cent.
   assert.equal(
     plain(unitCost(line({ value: "24.00", discount: "24.00" }), BOX)),
-    "R$ 0,00/un",
+    "R$ 0.00/un",
   );
   assert.equal(
     plain(
@@ -434,7 +480,7 @@ test("the cost of a line per kilo, litre or unit, never per package", () => {
         BOX,
       ),
     ),
-    "menos de R$ 0,01/un",
+    "menos de R$ 0.01/un",
   );
   // Nothing to divide by: the size is not known, or it is not an item.
   const unknown = line({ base: { value: null, status: "missing" } });
@@ -493,13 +539,13 @@ test("the questions say both numbers", () => {
   };
   assert.equal(
     said(price, null),
-    "O preço de “Ovo” subiu 25%. Era R$ 288,00 cada caixa em 08/12, agora é R$ 360,00.",
+    "O preço de “Ovo” subiu 25%. Era R$ 288.00 cada box em 08/12, agora é R$ 360.00.",
   );
   const pointed = { lineId: id(11), why: "far", expected: null, price };
   const eggs = typed(11, EGG, "1", "360.00");
   assert.equal(
     plain(pointedPhrase(pointed, eggs, BOX, history(null), TODAY)),
-    "O preço de “Ovo” subiu 25%. Era R$ 288,00 cada caixa em 08/12, agora é R$ 360,00. Confira essa linha.",
+    "O preço de “Ovo” subiu 25%. Era R$ 288.00 cada box em 08/12, agora é R$ 360.00. Confira essa linha.",
   );
   const perUnit = {
     ...price,
@@ -510,7 +556,7 @@ test("the questions say both numbers", () => {
   };
   assert.equal(
     said(perUnit, "Granja Exemplo"),
-    "O preço de “Ovo” está 20% abaixo de “Granja Exemplo”. Lá foi R$ 1,00 por unidade em 08/12, aqui é R$ 0,80.",
+    "O preço de “Ovo” está 20% abaixo de “Granja Exemplo”. Lá foi R$ 1.00 por unidade em 08/12, aqui é R$ 0.80.",
   );
   const quantity = quantityPhrases(
     {
@@ -522,5 +568,11 @@ test("the questions say both numbers", () => {
     BOX,
   );
   assert.equal(quantity.title, "Veio mais “Ovo” que o normal.");
-  assert.equal(quantity.line, "O normal é 2 caixas, e aqui tem 20 caixas.");
+  assert.equal(quantity.line, "O normal é 2 boxes, e aqui tem 20 boxes.");
+});
+
+test("the arrival is said only when it is another day", () => {
+  assert.equal(arrivalPhrase(null, TODAY), null);
+  assert.equal(arrivalPhrase("2026-12-17", TODAY), "chegou em 17/12");
+  assert.equal(arrivalPhrase("2027-01-02", TODAY), "chegou em 02/01/2027");
 });

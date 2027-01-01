@@ -1,5 +1,5 @@
 // Changing one answer of a recipe (modules/recipes/changes.ts). Every number
-// is invented (Restaurante X).
+// is invented (Restaurant X).
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -74,7 +74,7 @@ const refused = (pattern, ...args) => {
 };
 
 test("a first ingredient: in base units, informed, weighed clean", () => {
-  const change = { kind: "line", itemId: SALT, quantity: typed("1,5", "kg") };
+  const change = { kind: "line", itemId: SALT, quantity: typed("1.5", "kg") };
   const recipe = apply(empty, change, sauce, item(SALT));
   assert.deepEqual(recipe.lines, [line(SALT, "1500.000000")]);
   assert.deepEqual(recipe.yield, missing);
@@ -300,10 +300,10 @@ test("a stored number opens the way people say it", () => {
   };
   assert.deepEqual(opens("8000", "ml"), ["8", "L", false]);
   assert.deepEqual(opens("600", "g", "simulated"), ["600", "g", true]);
-  assert.deepEqual(opens("1500", "g"), ["1,5", "kg", false]);
-  assert.deepEqual(opens("1500", "un"), ["1.500", "un", false]);
+  assert.deepEqual(opens("1500", "g"), ["1.5", "kg", false]);
+  assert.deepEqual(opens("1500", "un"), ["1,500", "un", false]);
   // In kilos it would lose a digit, and confirming would change it.
-  assert.deepEqual(opens("1333.333333", "g"), ["1.333,333333", "g", false]);
+  assert.deepEqual(opens("1333.333333", "g"), ["1,333.333333", "g", false]);
   assert.equal(typedBefore(missing, "g"), null);
 });
 

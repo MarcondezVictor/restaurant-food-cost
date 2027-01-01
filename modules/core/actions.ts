@@ -61,15 +61,13 @@ export async function sendCode(
     if (error.status === 429) {
       return {
         status: "error",
-        message:
-          "Você pediu códigos demais em pouco tempo. Espere 1 minuto e peça de novo.",
+        message: "Too many codes in a short time. Wait 1 minute and ask again.",
         fields,
       };
     }
     return {
       status: "error",
-      message:
-        "Não deu para mandar o código agora. Confira a internet e tente de novo.",
+      message: "The code was not sent. Check the internet and try again.",
       fields,
     };
   }
@@ -97,7 +95,7 @@ export async function verifyCode(
     return {
       status: "error",
       message:
-        "Código errado ou vencido. Use o código do último e-mail ou toque em “Mandar outro código”.",
+        "Wrong or expired code. Use the code in the latest email or tap “Send another code”.",
     };
   }
 
@@ -159,13 +157,11 @@ export async function createInvite(
   });
   const email = checkEmail(typedEmail);
   if (!isUuid(companyId)) {
-    return fail(
-      "Empresa não encontrada. Volte à tela inicial e tente de novo.",
-    );
+    return fail("Company not found. Go back home and try again.");
   }
   if (!email.ok) return fail(email.message, "email");
   if (!isMemberRole(role)) {
-    return fail("Escolha o papel da pessoa na lista.", "role");
+    return fail("Pick their role in the list.", "role");
   }
 
   const access = await checkModule("core.invites", companyId);
@@ -173,7 +169,7 @@ export async function createInvite(
 
   // Who may grant which role stays a core rule (only an owner invites an owner).
   if (!rolesInviterCanGrant(access.membership.role).includes(role)) {
-    return fail("Só o dono convida outro dono. Escolha outro papel.", "role");
+    return fail("Only an owner invites an owner. Pick another role.", "role");
   }
 
   const supabase = await createClient();
@@ -201,14 +197,14 @@ export async function createInvite(
   }
   if (!data || data.length !== 1) {
     return fail(
-      "O convite não foi salvo. Atualize a tela e confira a lista antes de tentar de novo.",
+      "The invite was not saved. Refresh the page and check the list before trying again.",
     );
   }
 
   revalidatePath(`/empresa/${companyId}/convites`);
   return {
     status: "ok",
-    message: `Convite criado: ${email.value} como ${ROLE_LABELS[role]}. Agora mande o link de entrada para essa pessoa.`,
+    message: `Invite created: ${email.value} as ${ROLE_LABELS[role]}. Now send them the sign-in link.`,
   };
 }
 
@@ -237,8 +233,7 @@ export async function revokeInvite(
   if (error) {
     return {
       status: "error",
-      message:
-        "Não deu para cancelar agora. Confira a internet e tente de novo.",
+      message: "Could not cancel. Check the internet and try again.",
     };
   }
   if (!data || data.length !== 1) {
@@ -299,7 +294,7 @@ export async function restoreInvite(
     return {
       status: "error",
       message:
-        "O convite não voltou. Atualize a tela e confira a lista antes de tentar de novo.",
+        "The invite did not come back. Refresh the page and check the list before trying again.",
     };
   }
 

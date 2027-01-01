@@ -1,5 +1,5 @@
-// Shows a data status in kitchen language (Real, Informado, Estimado,
-// Falta): a dot and the word. The word carries the meaning, the color only
+// Shows a data status in plain words (Real, Entered, Estimated,
+// Missing): a dot and the word. The word carries the meaning, the color only
 // helps (never color alone). Its colors are tested for contrast in
 // tests/design-tokens.test.mjs.
 import { STATUS_CLASSES, STATUS_LABELS, type DataStatus } from "./rules.ts";

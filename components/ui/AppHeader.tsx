@@ -8,7 +8,7 @@ export function AppHeader({
   phoneOnly = false,
 }: {
   companyName: string;
-  // "dono", "administrador", ...
+  // "owner", "admin", ...
   roleLabel: string;
   // True when the role has the side menu (tabsFor has tabs).
   phoneOnly?: boolean;

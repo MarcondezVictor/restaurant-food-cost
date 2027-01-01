@@ -2,7 +2,7 @@
 -- postgres by tests/e2e/layout.spec.ts after e2e-l-dono signed in once (that
 -- creates the account through the e-mail code).
 --
---   Restaurante T (e2e00000-...-0007): owner e2e-l-dono, 16 items (more than
+--   Restaurant T (e2e00000-...-0007): owner e2e-l-dono, 16 items (more than
 --   one screen), two of them with something missing, and one archived. Two are
 --   made in the house: a sauce with its yield in pots and an ingredient with a
 --   loss nobody knows, and portions cut from a piece. One
@@ -22,7 +22,7 @@ begin
     raise exception 'Sign in once as e2e-l-dono@restaurante-x.test before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante T')
+  insert into public.companies (id, name) values (company, 'Restaurant T')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   values (company, dono, 'owner')
@@ -56,9 +56,9 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000000712', company,
-     'e2e00000-0000-4000-8000-000000000701', 'Bandeja', 30, 'real', null),
+     'e2e00000-0000-4000-8000-000000000701', 'Tray', 30, 'real', null),
     ('e2e00000-0000-4000-8000-000000000711', company,
-     'e2e00000-0000-4000-8000-000000000701', 'Caixa', 12, 'real',
+     'e2e00000-0000-4000-8000-000000000701', 'Box', 12, 'real',
      'e2e00000-0000-4000-8000-000000000712')
   on conflict (id) do nothing;
 
@@ -72,9 +72,9 @@ begin
   insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
   values
     ('e2e00000-0000-4000-8000-000000000713', company,
-     'e2e00000-0000-4000-8000-000000000705', 'Pote', 4000, 'real'),
+     'e2e00000-0000-4000-8000-000000000705', 'Tub', 4000, 'real'),
     ('e2e00000-0000-4000-8000-000000000714', company,
-     'e2e00000-0000-4000-8000-000000000705', 'Balde de tampa azul', 9000, 'real')
+     'e2e00000-0000-4000-8000-000000000705', 'Bucket with blue lid', 9000, 'real')
   on conflict (id) do nothing;
   insert into public.recipes (id, company_id, item_id, yield_quantity, yield_status, yield_package_id, base_unit)
   values

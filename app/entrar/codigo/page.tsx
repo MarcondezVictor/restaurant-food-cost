@@ -17,12 +17,12 @@ export default async function CodePage({
 
   return (
     <Screen
-      title="Digite o código"
-      back={{ label: "Usar outro e-mail", href: SIGN_IN_PATH }}
+      title="Type the code"
+      back={{ label: "Use another email", href: SIGN_IN_PATH }}
     >
       <p className="text-muted">
-        Mandamos um código para <span className="text-fg">{email.value}</span>.
-        Ele vale por 10 minutos.
+        We sent a code to <span className="text-fg">{email.value}</span>. It is
+        valid for 10 minutes.
       </p>
       <CodeForm email={email.value} />
     </Screen>

@@ -1,7 +1,7 @@
 // Invoices, newest first, one page at a time.
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
 import { TextLink } from "@/components/ui/TextLink";
-import { formatDay, formatMoney } from "../text.ts";
+import { arrivalPhrase, formatDay, formatMoney } from "../text.ts";
 import type { ListedPurchase } from "../types.ts";
 import { ToCheck } from "./ToCheck.tsx";
 
@@ -45,7 +45,13 @@ export function PurchaseList({
             >
               <RowTitle
                 title={one.supplierName}
-                line={`${formatDay(one.date, today)} · ${formatMoney(one.total)}`}
+                line={[
+                  formatDay(one.date, today),
+                  arrivalPhrase(one.arrival, today),
+                  formatMoney(one.total),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
             </Row>
           ))}

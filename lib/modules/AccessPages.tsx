@@ -7,10 +7,10 @@ import { ACCESS_MESSAGES } from "./access.ts";
 
 export function NotMemberPage() {
   return (
-    <Screen title="Empresa não encontrada">
+    <Screen title="Company not found">
       <p>{ACCESS_MESSAGES["not-member"]}</p>
       <BottomBar>
-        <ButtonLink href="/">Voltar para o início</ButtonLink>
+        <ButtonLink href="/">Back to home</ButtonLink>
       </BottomBar>
     </Screen>
   );
@@ -18,12 +18,10 @@ export function NotMemberPage() {
 
 export function WrongRolePage({ companyId }: { companyId: string }) {
   return (
-    <Screen title="Tela sem acesso">
+    <Screen title="No access">
       <p>{ACCESS_MESSAGES["wrong-role"]}</p>
       <BottomBar>
-        <ButtonLink href={`/empresa/${companyId}`}>
-          Voltar para o início
-        </ButtonLink>
+        <ButtonLink href={`/empresa/${companyId}`}>Back to home</ButtonLink>
       </BottomBar>
     </Screen>
   );

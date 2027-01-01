@@ -1,6 +1,6 @@
 # Unit cases: bought items, preparations, portions and stock cost
 
-Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What is worth something in the stock (section 4, 6h to 6l, 9e, 9i and section 10) is calculated by the database and runs in [`r24_stock_value.test.sql`](../supabase/tests/r24_stock_value.test.sql), what a closed count keeps (section 11) in [`stored_costs.test.sql`](../supabase/tests/stored_costs.test.sql), what left the stock (section 12) in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql), and the food cost (section 13) in [`food_cost.test.sql`](../supabase/tests/food_cost.test.sql). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurante X.
+Expected results for the rules in [ADR 0012](adr/0012-preparations-portions-and-stock-cost.md). Each row is a unit test with the same number in [`tests/items-rules.test.mjs`](../tests/items-rules.test.mjs); 5a to 5c and section 7 are in [`tests/purchases-rules.test.mjs`](../tests/purchases-rules.test.mjs) and [`tests/purchases-checks.test.mjs`](../tests/purchases-checks.test.mjs), 5d, 5e and section 8 are in [`tests/inventory-rules.test.mjs`](../tests/inventory-rules.test.mjs), and section 9 is in [`tests/recipes-rules.test.mjs`](../tests/recipes-rules.test.mjs). What is worth something in the stock (section 4, 6h to 6l, 9e, 9i and section 10) is calculated by the database and runs in [`r24_stock_value.test.sql`](../supabase/tests/r24_stock_value.test.sql), what a closed count keeps (section 11) in [`stored_costs.test.sql`](../supabase/tests/stored_costs.test.sql), what left the stock (section 12) in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql), and the food cost (section 13) in [`food_cost.test.sql`](../supabase/tests/food_cost.test.sql). What the database calculates by itself (quantity of a line in base units) runs the same cases in [`r13_purchases.test.sql`](../supabase/tests/r13_purchases.test.sql) and [`r23_stock_counts.test.sql`](../supabase/tests/r23_stock_counts.test.sql). Every number is invented for Restaurant X.
 
 ## Inputs
 
@@ -187,6 +187,14 @@ Milk: 100 L bought at R$ 4.00 in September. The count of October 31 finds 20 L a
 | 10q. More than was bought, first count   | 10 L bought at R$ 4.00 in September, and 100 L on October 31                                      | 100 × 4.00                                | R$ 400.00, `simulated` and not `real`                                                                           |
 | 10r. Free goods and no invoice           | 6 L free in September and nothing else, and 20 L on October 31                                    | 20 × 5.00; 10 × 5.00                      | October R$ 100.00, not R$ 0.00, and November R$ 50.00, both `simulated`; `missing` with no purchase in November |
 
+**The day the goods arrived (#113).** A purchase is on the day it arrived, and on the invoice date when it came that day. That day decides the count it belongs to, in the average cost, in the usage (#73) and in the food cost (#72). Beef: 2 kg at R$ 40.00 on December 1, and counts on December 20 (2 kg), December 29 (3 kg) and January 5 (4 kg). Tests: `supabase/tests/purchase_arrival.test.sql`.
+
+| Case                         | Input                                                                                              | Calculation                        | Expected                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| 10x. Arrived after the count | invoice of December 28, 10 kg for R$ 500.00, arrived on December 30                                | (3 × 54.29 + 500.00) ÷ 13          | in the period that ends on January 5, not on December 29; R$ 50.99/kg on January 5           |
+| 10y. Arrived before the date | invoice of December 30, 5 kg for R$ 300.00, arrived on December 28                                 | (2 × 40.00 + 300.00) ÷ 7           | in the period that ends on December 29; R$ 54.29/kg                                          |
+| 10z. Arrival cleared later   | 10x and 10y, and the arrival of 10x cleared after December 29 closed: its price is not the average | (2 × 40.00 + 300.00 + 500.00) ÷ 17 | the count of December 29 says that the cost of 1 item changed; after the update, R$ 51.76/kg |
+
 ## 11. What a closed count keeps
 
 After closing, no number changes by itself. "Update" is the one tap that stores the costs of today, and its undo brings the former ones back.
@@ -216,7 +224,7 @@ The milk of 10a again, with the 30 L at R$ 5.00 entered only after the count of 
 
 ## 12. What left the stock
 
-For each item, between a closed count and the closed count before it: opening + purchases − closing, in the base unit. The money is that quantity × the average cost stored by the closing count. An invoice on the day of a count belongs to that count. Calculated by the database in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql).
+For each item, between a closed count and the closed count before it: opening + purchases − closing, in the base unit. The money is that quantity × the average cost stored by the closing count. An invoice that arrived on the day of a count belongs to that count (10x). Calculated by the database in [`stock_usage.test.sql`](../supabase/tests/stock_usage.test.sql).
 
 Picanha, weekly counts. 10 kg at R$ 58.00 on November 1. 30 kg at R$ 62.00 bought on November 8, and 5 kg counted that day: R$ 61.00/kg. 20 kg at R$ 70.00 on November 10 and 20 kg more on November 15, and 3 kg counted that day: R$ 69.00/kg. 10 kg more on November 16.
 
@@ -278,3 +286,21 @@ Picanha in 13e and 13f: 5 kg at R$ 60.00, one invoice line in doubt, and 3 kg at
 | 13u. Three periods in a row                 | milk, sauce, lemon and juice, with prices that change                                           | first stock + purchases − last stock                     | the same money as the three consumed                                                                                   |
 | 13v. Beverage in the kitchen                | 5 kg of sauce made with wine, tomato and charcoal                                               | —                                                        | asks for the wine to the kitchen, and not for the tomato (food) nor the charcoal ("Outra coisa")                       |
 | 13w. A preparation registered in the week   | 13h, with the juice registered after the opening count; then "Não tinha" for it                 | 20 kg − 0                                                | lemon crossed for sure, and food `simulated`, before and after the answer; with the lemon entered, R$ 0.00 and R$ 0.00 |
+
+## 14. Food cost as a percentage of the sales
+
+Percentage = sold ÷ sales, for food, for beverage and for the total. The sales are typed for a period, with no service charge and no cover charge: the total, and the food when they are split. Beverage is the rest. Calculated by the database in [`food_cost_sales.test.sql`](../supabase/tests/food_cost_sales.test.sql).
+
+Sold R$ 24,000.00 of food and R$ 4,000.00 of beverage, both `real`, in every case but 14b and 14g.
+
+| Case                             | Input                                                               | Calculation                     | Expected                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| 14a. Only the total              | sales R$ 100,000.00                                                 | 28,000.00 ÷ 100,000.00          | 28.0%, `informed`: a number typed by hand is never `real`                                   |
+| 14b. The sold is an estimate     | 14e, and nobody said that everything was entered                    | —                               | 28.0%, 30.0% and 20.0%, `simulated`                                                         |
+| 14c. No sales                    | nothing typed                                                       | —                               | `missing`, never 0%                                                                         |
+| 14d. Food and beverage, no split | 14a                                                                 | —                               | the total has 28.0%; food and beverage have their money and no percentage                   |
+| 14e. Split                       | food R$ 80,000.00, so beverage R$ 20,000.00                         | 24,000 ÷ 80,000; 4,000 ÷ 20,000 | 30.0%, 20.0%, total 28.0%                                                                   |
+| 14f. Corrected, then undone      | 14e, then only the total, R$ 112,000.00; then the correction undone | 28,000.00 ÷ 112,000.00          | 25.0%; then 28.0%, 30.0% and 20.0% again                                                    |
+| 14g. The period changes          | sales of November 8 to 15, and the count of November 8 is cancelled | —                               | the sales no longer count, and the period asks again; with the count back, they count again |
+| 14k. Sales below the cost        | sales R$ 25,000.00                                                  | 28,000.00 ÷ 25,000.00           | 112.0%, after "Está certo" on the screen                                                    |
+| 14l. No sales in a group         | food = total = R$ 100,000.00                                        | —                               | the total is 28.0% and food 24.0%; beverage has no percentage, never Infinity               |

@@ -79,12 +79,15 @@ test("a transfer leaves the group the ingredient has", () => {
 
 test("the numbers, with what to do when they are wrong", () => {
   assert.deepEqual(checkCost("180"), { ok: true, value: "180.00" });
-  assert.deepEqual(checkCost("1.038,50"), { ok: true, value: "1038.50" });
+  assert.deepEqual(checkCost("1,038.50"), { ok: true, value: "1038.50" });
   assert.equal(checkCost(" ").message, "Escreva quanto custou.");
   assert.equal(checkCost("0").message, "O valor precisa ser maior que zero.");
   assert.equal(checkCost("abc").ok, false);
-  assert.equal(checkCost("1,234").ok, false);
-  assert.deepEqual(checkAmount("1,5", "kg"), {
+  assert.equal(checkCost("1.234").ok, false);
+  // A decimal comma is refused, never read as another number.
+  assert.equal(checkCost("1,5").ok, false);
+  assert.equal(checkCost("1.038,50").ok, false);
+  assert.deepEqual(checkAmount("1.5", "kg"), {
     ok: true,
     value: "1500.000000",
   });

@@ -2,7 +2,7 @@
 -- tests/e2e/recipes.spec.ts after each person below signed in once (that
 -- creates their account through the e-mail code).
 --
---   Restaurante P (e2e00000-...-0011)
+--   Restaurant P (e2e00000-...-0011)
 --     e2e-r-dono   owner
 --     e2e-r-admin  admin
 --     e2e-r-chef   chef
@@ -11,7 +11,7 @@
 -- R$ 42,00/kg, Farinha R$ 6,00/kg, Peça de carne R$ 40,00/kg with 20% of loss,
 -- Cebola R$ 5,00/kg with a loss nobody knows, and Peixe inteiro R$ 30,00 each.
 -- Queijo was never bought. Made in the house, with no recipe: Molho branco
--- (Concha of 60 g, Pote of 4 kg), Molho de queijo, Porção de carne and Posta de
+-- (Ladle of 60 g, Tub of 4 kg), Molho de queijo, Porção de carne and Posta de
 -- peixe.
 --
 -- Running it twice changes nothing.
@@ -27,7 +27,7 @@ begin
     raise exception 'Sign in once as e2e-r-dono, e2e-r-admin and e2e-r-chef before this fixture.';
   end if;
 
-  insert into public.companies (id, name) values (company, 'Restaurante P')
+  insert into public.companies (id, name) values (company, 'Restaurant P')
   on conflict (id) do nothing;
   insert into public.memberships (company_id, user_id, role)
   select company, u.id, r.role::public.member_role
@@ -60,9 +60,9 @@ begin
   insert into public.item_packages (id, company_id, item_id, name, quantity, quantity_status)
   values
     ('e2e00000-0000-4000-8000-000000001115', company,
-     'e2e00000-0000-4000-8000-000000001107', 'Concha', 60, 'real'),
+     'e2e00000-0000-4000-8000-000000001107', 'Ladle', 60, 'real'),
     ('e2e00000-0000-4000-8000-000000001116', company,
-     'e2e00000-0000-4000-8000-000000001107', 'Pote', 4000, 'real')
+     'e2e00000-0000-4000-8000-000000001107', 'Tub', 4000, 'real')
   on conflict (id) do nothing;
 
   insert into public.suppliers (id, company_id, name)

@@ -18,7 +18,7 @@ export function useUndoName(
       const result = await action(null, form);
       return result.status === "error"
         ? { status: "error", message: result.message }
-        : { status: "ok", message: "Desfeito. O nome de antes voltou." };
+        : { status: "ok", message: "Undone. The name from before is back." };
     });
   };
 }

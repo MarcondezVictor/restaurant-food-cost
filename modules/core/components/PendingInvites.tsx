@@ -58,7 +58,7 @@ export function PendingInvites({
   }
 
   if (invites.length === 0) {
-    return <p className="text-muted">Nenhum convite esperando resposta.</p>;
+    return <p className="text-muted">No invites waiting for an answer.</p>;
   }
 
   return (
@@ -71,7 +71,7 @@ export function PendingInvites({
           <div>
             <p className="font-semibold break-all">{invite.email}</p>
             <p className="text-muted">
-              {ROLE_LABELS[invite.role]} · vale até{" "}
+              {ROLE_LABELS[invite.role]} · valid until{" "}
               {formatDateTime(invite.expiresAt)}
             </p>
           </div>
@@ -81,14 +81,14 @@ export function PendingInvites({
             rel="noreferrer"
             className={buttonClasses("secondary")}
           >
-            Mandar link pelo WhatsApp
+            Send link on WhatsApp
           </a>
           <Button
             variant="secondary"
-            loadingLabel="Cancelando…"
+            loadingLabel="Cancelling…"
             onClick={() => cancel(invite.id)}
           >
-            Cancelar convite
+            Cancel invite
           </Button>
         </li>
       ))}

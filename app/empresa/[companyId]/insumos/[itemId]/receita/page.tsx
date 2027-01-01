@@ -44,7 +44,7 @@ export default async function RecipePage({
           unitSize,
           loss,
         }))
-        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))}
+        .sort((a, b) => a.name.localeCompare(b.name, "en"))}
     />
   );
 }

@@ -1,7 +1,7 @@
 // Where things go on a screen (#57), on a common and on a small phone: the
 // main button in sight without scrolling, also with the keyboard open, and
-// nothing left behind a fixed bar, the toast with "Desfazer" included.
-// Self-contained: its own company (Restaurante T) and account (e2e-l-dono).
+// nothing left behind a fixed bar, the toast with "Undo" included.
+// Self-contained: its own company (Restaurant T) and account (e2e-l-dono).
 import { expect, test, type Page } from "@playwright/test";
 import { runFixture } from "./db.ts";
 import {
@@ -114,13 +114,13 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
   // Path, the main button if there is one, and whether it has the tab bar.
   const screens: [string, string | null, boolean][] = [
     [`/empresa/${T}`, null, true],
-    [LIST, "Cadastrar insumo", true],
-    [`${LIST}?mostrar=falta`, "Cadastrar insumo", true],
+    [LIST, "Add ingredient", true],
+    [`${LIST}?mostrar=falta`, "Add ingredient", true],
     [`${LIST}/${EGGS}`, null, true],
     [`${LIST}/arquivados`, null, true],
-    [`/empresa/${T}/convites`, "Criar convite", true],
-    [`${LIST}/novo`, "Continuar", false],
-    [`${LIST}/${EGGS}?passo=quanto-${BOX}`, "Continuar", false],
+    [`/empresa/${T}/convites`, "Create invite", true],
+    [`${LIST}/novo`, "Continue", false],
+    [`${LIST}/${EGGS}?passo=quanto-${BOX}`, "Continue", false],
     [`${LIST}/${EGGS}?passo=perda`, null, false],
     [`${LIST}/${EGGS}?passo=embalagem`, null, false],
     [`${LIST}/${EGGS}?passo=tirar-${TRAY}`, null, false],
@@ -130,20 +130,20 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${SAUCE}/receita`, "Já pus tudo", false],
     [`${SAUCE}/receita?passo=quanto-${LETTUCE}`, "Salvar", false],
     [`${SAUCE}/receita?passo=rende`, "Salvar", false],
-    [`${SAUCE}/receita/insumo-novo`, "Continuar", false],
+    [`${SAUCE}/receita/insumo-novo`, "Continue", false],
     [`${PORTION}/receita?passo=rende`, "Salvar", false],
     [`${PORTION}/receita?passo=pecas`, "Cadastrar insumo novo", false],
-    [SUPPLIERS, "Cadastrar fornecedor", true],
-    [`${SUPPLIERS}/novo`, "Salvar", false],
+    [SUPPLIERS, "Add supplier", true],
+    [`${SUPPLIERS}/novo`, "Save", false],
     [`${SUPPLIERS}/arquivados`, null, true],
-    [SUPPLIER, "Colocar produto", true],
-    [`${SUPPLIER}?passo=nome`, "Salvar", false],
+    [SUPPLIER, "Add product", true],
+    [`${SUPPLIER}?passo=nome`, "Save", false],
     [`${SUPPLIER}/saiu`, null, true],
-    [`${SUPPLIER}/colocar`, "Cadastrar insumo novo", false],
+    [`${SUPPLIER}/colocar`, "Add a new ingredient", false],
     [`${SUPPLIER}/colocar?insumo=${EGGS}`, null, false],
-    [`${SUPPLIER}/insumo-novo`, "Continuar", false],
+    [`${SUPPLIER}/insumo-novo`, "Continue", false],
     [PRODUCT, null, true],
-    [`${PRODUCT}?passo=nota`, "Salvar", false],
+    [`${PRODUCT}?passo=nota`, "Save", false],
     [PURCHASES, "Lançar nota", true],
     [`${PURCHASES}?mostrar=conferir`, "Lançar nota", true],
     [`${PURCHASES}/canceladas`, null, true],
@@ -157,8 +157,8 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${EDIT}?passo=nao-insumo`, "Pronto", false],
     [`${EDIT}?passo=extras`, "Pronto", false],
     [`${EDIT}?passo=conferir`, "Salvar para conferir", false],
-    [`${EDIT}/colocar`, "Cadastrar insumo novo", false],
-    [`${EDIT}/insumo-novo`, "Continuar", false],
+    [`${EDIT}/colocar`, "Add a new ingredient", false],
+    [`${EDIT}/insumo-novo`, "Continue", false],
     [STOCK, "Contar estoque", true],
     [`${STOCK}/${COUNT}`, null, true],
   ];
@@ -190,19 +190,19 @@ test("L-02. With the keyboard open, the field and the button are both in sight",
   );
   await page.setViewportSize(SMALL);
   await page.goto(`${LIST}/${EGGS}?passo=quanto-${BOX}`);
-  const field = page.getByLabel("Quantidade", { exact: true });
+  const field = page.getByLabel("Quantity", { exact: true });
   await expect(field).toBeFocused();
   await page.setViewportSize(KEYBOARD);
   await field.fill("10");
   await expect(field).toBeInViewport({ ratio: 1 });
-  await expect(button("Continuar")).toBeInViewport({ ratio: 1 });
+  await expect(button("Continue")).toBeInViewport({ ratio: 1 });
   await expectClear("number with keyboard");
 
   // Two fields on a line of an invoice.
   await page.setViewportSize(SMALL);
   await page.goto(`${EDIT}?passo=linha-${LINE}`);
   await expect(
-    page.getByLabel("Quantas caixas", { exact: true }),
+    page.getByLabel("How many boxes", { exact: true }),
   ).toBeFocused();
   await page.setViewportSize(KEYBOARD);
   const value = page.getByLabel("Valor da linha", { exact: true });
@@ -215,41 +215,39 @@ test("L-02. With the keyboard open, the field and the button are both in sight",
 test("L-03. The toast stays above the button and the tab bar, and covers nothing", async () => {
   await page.setViewportSize(SMALL);
   await page.goto(`${LIST}/${EGGS}`);
-  await button("Arquivar insumo").click();
-  await expectMessage(page, "“Ovo” arquivado.");
-  await button("Desfazer").click();
-  await expectMessage(page, "“Ovo” voltou.");
-  await button("Vai para o lixo Nada, usa tudo").click();
-  await button("Sim, mas não sei quanto").click();
-  await expect(button("Desfazer")).toBeVisible();
+  await button("Archive ingredient").click();
+  await expectMessage(page, "“Ovo” archived.");
+  await button("Undo").click();
+  await expectMessage(page, "“Ovo” is back.");
+  await button("Thrown away Nothing, all of it is used").click();
+  await button("Yes, but not sure how much").click();
+  await expect(button("Undo")).toBeVisible();
   await expectClear("item with toast");
 
   // On a question, above two buttons.
   await page.goto(`${LIST}/novo`);
-  await page.getByLabel("Nome", { exact: true }).fill("Suco");
-  await button("Continuar").click();
+  await page.getByLabel("Name", { exact: true }).fill("Suco");
+  await button("Continue").click();
   await page.goto(`${LIST}/novo`);
-  await button("Começar de novo").click();
-  await expectMessage(page, "Cadastro novo.");
+  await button("Start again").click();
+  await expectMessage(page, "Started again.");
   await expectClear("question with toast");
-  await button("Desfazer").click();
+  await button("Undo").click();
   await expect(
-    page.getByRole("heading", { name: "É comida ou bebida?" }),
+    page.getByRole("heading", { name: "Is it food or beverage?" }),
   ).toBeVisible();
 });
 
 test("L-04. The search has a name, and the way back returns to the same list", async () => {
   await page.goto(`${LIST}?mostrar=falta`);
-  await page
-    .getByRole("searchbox", { name: "Procurar pelo nome" })
-    .fill("alface");
+  await page.getByRole("searchbox", { name: "Search by name" }).fill("alface");
   await page.getByRole("link", { name: /^Alface/ }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Alface" }),
   ).toBeVisible();
-  await header(page).getByRole("link", { name: "Insumos" }).click();
+  await header(page).getByRole("link", { name: "Ingredients" }).click();
   await expect(page).toHaveURL(/mostrar=falta$/);
-  await expect(button("Mostrar todos")).toBeVisible();
+  await expect(button("Show all")).toBeVisible();
 });
 
 test("L-05. On the computer the side menu takes the place of the bars, by mouse and by keyboard", async () => {
@@ -262,35 +260,38 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   await expect(tabBar(page)).toBeHidden();
   await expect(header(page)).toBeHidden();
   await expect(
-    page.getByText("Restaurante T", { exact: true }).filter({ visible: true }),
+    page.getByText("Restaurant T", { exact: true }).filter({ visible: true }),
   ).toHaveCount(1);
   for (const name of [
-    "Início",
-    "Notas",
-    "Fornecedores",
-    "Contagens",
-    "Insumos",
-    "Convites",
+    "Home",
+    "Invoices",
+    "Suppliers",
+    "Stock counts",
+    "Ingredients",
+    "Invites",
   ])
     await expect(link(name)).toBeVisible();
-  await expect(link("Insumos")).toHaveAttribute("aria-current", "page");
+  await expect(link("Ingredients")).toHaveAttribute("aria-current", "page");
   await expectClear("computer list");
 
   // A click goes there and marks it.
-  await link("Fornecedores").click();
+  await link("Suppliers").click();
   await expect(page).toHaveURL(new RegExp(`${SUPPLIERS}$`));
-  await expect(link("Fornecedores")).toHaveAttribute("aria-current", "page");
-  await expect(link("Insumos")).not.toHaveAttribute("aria-current");
+  await expect(link("Suppliers")).toHaveAttribute("aria-current", "page");
+  await expect(link("Ingredients")).not.toHaveAttribute("aria-current");
 
   // A group closes and opens from the keyboard.
-  const purchases = menu.getByRole("button", { name: "Compras", exact: true });
+  const purchases = menu.getByRole("button", {
+    name: "Purchases",
+    exact: true,
+  });
   await purchases.focus();
   await page.keyboard.press("Enter");
   await expect(purchases).toHaveAttribute("aria-expanded", "false");
-  await expect(link("Notas")).toBeHidden();
+  await expect(link("Invoices")).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(purchases).toHaveAttribute("aria-expanded", "true");
-  await expect(link("Notas")).toBeVisible();
+  await expect(link("Invoices")).toBeVisible();
 
   // Collapsed from the keyboard: icons only, with their names, and it stays
   // so after a reload. The width moves; the icons stay where they were.
@@ -301,25 +302,25 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
       .locator("svg")
       .first()
       .boundingBox())!;
-  const before = await iconAt("Estoque");
+  const before = await iconAt("Stock");
   expect(
     await menu.evaluate(
       (element) => getComputedStyle(element.parentElement!).transitionProperty,
     ),
   ).toContain("width");
-  await page.getByRole("button", { name: "Recolher menu" }).focus();
+  await page.getByRole("button", { name: "Collapse menu" }).focus();
   await page.keyboard.press("Enter");
-  await expect(link("Estoque")).toBeVisible();
-  await expect.poll(async () => (await iconAt("Estoque")).x).toBe(before.x);
-  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
+  await expect(link("Stock")).toBeVisible();
+  await expect.poll(async () => (await iconAt("Stock")).x).toBe(before.x);
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
   await expect(
-    page.getByText("Restaurante T", { exact: true }).filter({ visible: true }),
+    page.getByText("Restaurant T", { exact: true }).filter({ visible: true }),
   ).toHaveCount(0);
-  for (const name of ["Início", "Compras", "Estoque", "Insumos", "Equipe"])
+  for (const name of ["Home", "Purchases", "Stock", "Ingredients", "Team"])
     await expect(link(name)).toBeVisible();
-  await expect(link("Compras")).toHaveAttribute("aria-current", "page");
+  await expect(link("Purchases")).toHaveAttribute("aria-current", "page");
   await page.reload();
-  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
   await expectClear("computer collapsed");
 
   // With reduced motion it only changes.
@@ -334,27 +335,27 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   // Before the page's scripts load, the button still works (a form).
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
   await page.reload();
-  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
   await expect(
-    page.getByRole("button", { name: "Recolher menu" }),
+    page.getByRole("button", { name: "Collapse menu" }),
   ).toBeVisible();
-  await expect(link("Fornecedores")).toBeVisible();
+  await expect(link("Suppliers")).toBeVisible();
   await page.unroute("**/_next/static/**/*.js");
 
   // The toast starts after the menu and covers nothing; the main button is
   // in sight.
   await page.goto(`${LIST}/${EGGS}`);
-  await button("Arquivar insumo").click();
-  await expectMessage(page, "“Ovo” arquivado.");
+  await button("Archive ingredient").click();
+  await expectMessage(page, "“Ovo” archived.");
   await expectClear("computer with toast");
-  await button("Desfazer").click();
-  await expectMessage(page, "“Ovo” voltou.");
+  await button("Undo").click();
+  await expectMessage(page, "“Ovo” is back.");
   await page.goto(LIST);
   await expect(
     page
       .getByRole("main")
-      .getByRole("link", { name: "Cadastrar insumo", exact: true })
-      .or(button("Cadastrar insumo")),
+      .getByRole("link", { name: "Add ingredient", exact: true })
+      .or(button("Add ingredient")),
   ).toBeInViewport({ ratio: 1 });
 });
 
@@ -412,7 +413,7 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
     table.getByRole("columnheader", { name: "Custo por kg, l ou un" }),
   ).toBeVisible();
   const status = (await table
-    .getByRole("columnheader", { name: "Dado" })
+    .getByRole("columnheader", { name: "Status" })
     .boundingBox())!;
   const room = (await page.getByRole("main").boundingBox())!;
   expect(status.x + status.width).toBeLessThanOrEqual(room.x + room.width);

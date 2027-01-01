@@ -17,9 +17,9 @@ import {
 } from "../modules/suppliers/rules.ts";
 
 test("a supplier name is cleaned, and refused when empty or too long", () => {
-  assert.deepEqual(checkSupplierName("  Feira \t de  sábado "), {
+  assert.deepEqual(checkSupplierName("  Saturday \t  market "), {
     ok: true,
-    value: "Feira de sábado",
+    value: "Saturday market",
   });
   assert.equal(checkSupplierName(" \n ").ok, false);
   assert.equal(checkSupplierName("a".repeat(120)).ok, true);
@@ -29,28 +29,28 @@ test("a supplier name is cleaned, and refused when empty or too long", () => {
 test("eight digits or more look like a phone, CPF or CNPJ", () => {
   for (const typed of [
     "91234-5678",
-    "Zé 11 91234 5678",
+    "Joe 11 91234 5678",
     "000.000.000-00",
     "00.000.000/0000-00",
   ])
-    assert.match(checkSupplierName(typed).message, /telefone, CPF ou CNPJ/);
-  assert.equal(checkSupplierName("Atacado 24 horas 12345").ok, true);
+    assert.match(checkSupplierName(typed).message, /phone, CPF or CNPJ/);
+  assert.equal(checkSupplierName("Wholesale 24 hours 12345").ok, true);
 });
 
 test("an empty invoice name means nobody knows it yet", () => {
   assert.deepEqual(checkInvoiceName("  "), { ok: true, value: null });
-  assert.deepEqual(checkInvoiceName(" OVO  BCO CX 360 "), {
+  assert.deepEqual(checkInvoiceName(" WHITE  EGGS BOX 360 "), {
     ok: true,
-    value: "OVO BCO CX 360",
+    value: "WHITE EGGS BOX 360",
   });
   assert.equal(checkInvoiceName("a".repeat(121)).ok, false);
 });
 
 test("how many products", () => {
   assert.deepEqual([0, 1, 3].map(productsLine), [
-    "Nenhum produto ainda",
-    "1 produto",
-    "3 produtos",
+    "No products yet",
+    "1 product",
+    "3 products",
   ]);
 });
 
@@ -66,18 +66,18 @@ test("an item used by the unit can also be sold by weight or by volume", () => {
 
 test("the weight of one unit is missing only when it is needed", () => {
   const banana = { baseUnit: "un", unitSizeUnit: null };
-  assert.equal(missingSize(banana, "g"), "Falta o peso de 1 unidade");
+  assert.equal(missingSize(banana, "g"), "Missing the weight of 1 unit");
   assert.equal(missingSize(banana, "un"), null);
   assert.equal(missingSize(banana, null), null);
   assert.equal(missingSize({ ...banana, unitSizeUnit: "g" }, "g"), null);
   // The size was given as a volume later: there is no density to convert.
   assert.equal(
     missingSize({ ...banana, unitSizeUnit: "ml" }, "g"),
-    "Falta o peso de 1 unidade",
+    "Missing the weight of 1 unit",
   );
   assert.equal(
     missingSize({ ...banana, unitSizeUnit: "g" }, "ml"),
-    "Falta o volume de 1 unidade",
+    "Missing the volume of 1 unit",
   );
   assert.equal(missingSize({ baseUnit: "g", unitSizeUnit: null }, "g"), null);
 });
@@ -93,7 +93,7 @@ const pack = (id, name, quantity, inside = null, archived_at = null) => ({
 const eggs = (packages, count = null) =>
   fromRow({
     id: "ovo",
-    name: "Ovo",
+    name: "Egg",
     kind: "purchased",
     item_group: "food",
     base_unit: "un",
@@ -110,41 +110,41 @@ const sold = (way, archived = false) => ({ itemId: "ovo", way, archived });
 
 test("the options are the packages and the loose ones, and what is sold is marked", () => {
   const item = eggs([
-    pack("tray", "Bandeja", 30),
-    pack("box", "Caixa", 12, "tray"),
-    pack("bag", "Saco", null),
+    pack("tray", "Tray", 30),
+    pack("box", "Box", 12, "tray"),
+    pack("bag", "Bag", null),
   ]);
   const options = waysOf(item, [
     sold({ packageId: "box", looseUnit: null }),
     sold({ packageId: "tray", looseUnit: null }, true),
     sold({ packageId: null, looseUnit: "g" }),
-    { ...sold({ packageId: "bag", looseUnit: null }), itemId: "outro" },
+    { ...sold({ packageId: "bag", looseUnit: null }), itemId: "other" },
   ]);
   assert.deepEqual(
     options.map(({ label, line, sold }) => [label, line, sold]),
     [
-      ["Caixa", "12 bandejas", true],
-      ["Bandeja", "30 unidades", false],
-      ["Saco", "Falta a quantidade", false],
-      ["Solto, por unidade", null, false],
-      ["Solto, por quilo", null, true],
+      ["Bag", "Quantity missing", false],
+      ["Box", "12 trays", true],
+      ["Tray", "30 units", false],
+      ["Loose, by the unit", null, false],
+      ["Loose, by the kilo", null, true],
     ],
   );
 });
 
 test("an archived package is not offered, even while the item still counts in it", () => {
-  const item = eggs([pack("tray", "Bandeja", 30, null, "2026-01-01")], "tray");
+  const item = eggs([pack("tray", "Tray", 30, null, "2026-01-01")], "tray");
   assert.equal(item.packages.length, 1);
   assert.deepEqual(
     waysOf(item, []).map((one) => one.label),
-    ["Solto, por unidade", "Solto, por quilo"],
+    ["Loose, by the unit", "Loose, by the kilo"],
   );
 });
 
 test("a new item arrives in its outer package, and only a real doubt is asked", () => {
   const boxed = eggs([
-    pack("tray", "Bandeja", 30),
-    pack("box", "Caixa", 12, "tray"),
+    pack("tray", "Tray", 30),
+    pack("box", "Box", 12, "tray"),
   ]);
   assert.deepEqual(wayOfNew({ baseUnit: "un", resale: false }, boxed), {
     packageId: "box",
@@ -161,13 +161,13 @@ test("a new item arrives in its outer package, and only a real doubt is asked", 
 
 const linked = {
   id: "ovo",
-  name: "Ovo",
+  name: "Egg",
   archived: false,
   baseUnit: "un",
   unitSizeUnit: null,
   packages: [
-    { id: "box", name: "Caixa", archived: false },
-    { id: "old", name: "Saco", archived: true },
+    { id: "box", name: "Box", archived: false },
+    { id: "old", name: "Bag", archived: true },
   ],
 };
 const row = (extra) => ({
@@ -183,52 +183,52 @@ const row = (extra) => ({
 
 test("a product says how it arrives, what is archived and what is missing", () => {
   const box = toProduct(
-    row({ package_id: "box", invoice_name: "OVO CX" }),
+    row({ package_id: "box", invoice_name: "EGGS BOX" }),
     linked,
   );
-  assert.equal(productLine(box), "Caixa · na nota: OVO CX");
+  assert.equal(productLine(box), "Box · on the invoice: EGGS BOX");
   assert.equal(box.mark, null);
 
   const old = toProduct(row({ package_id: "old" }), linked);
-  assert.equal(old.mark, "Embalagem arquivada");
+  assert.equal(old.mark, "Package archived");
   assert.equal(
     toProduct(row({ package_id: "old" }), { ...linked, archived: true }).mark,
-    "Insumo arquivado",
+    "Ingredient archived",
   );
 
   const byWeight = toProduct(row({ loose_unit: "g" }), linked);
   assert.equal(
     productLine(byWeight),
-    "Solto, por quilo · falta o peso de 1 unidade",
+    "Loose, by the kilo · missing the weight of 1 unit",
   );
 });
 
 test("the message for what is already in the list", () => {
   assert.equal(
-    alreadyThere("Ovo", { packageId: "box", looseUnit: null }, "Caixa"),
-    "“Ovo” em caixa já está na lista.",
+    alreadyThere("Egg", { packageId: "box", looseUnit: null }, "Box"),
+    "“Egg” by the box is already in the list.",
   );
   assert.equal(
     alreadyThere(
       "Banana",
       { packageId: null, looseUnit: "g" },
-      "Solto, por quilo",
+      "Loose, by the kilo",
     ),
-    "“Banana” solto, por quilo, já está na lista.",
+    "“Banana” loose, by the kilo, is already in the list.",
   );
 });
 
 test("who sells in a package is said before it is taken out", () => {
   assert.deepEqual(
     soldInNotes([
-      { packageId: "box", supplierName: "Atacado Exemplo" },
-      { packageId: "box", supplierName: "Feira Exemplo" },
-      { packageId: "tray", supplierName: "Feira Exemplo" },
-      { packageId: null, supplierName: "Outro" },
+      { packageId: "box", supplierName: "Sample Wholesale" },
+      { packageId: "box", supplierName: "Sample Market" },
+      { packageId: "tray", supplierName: "Sample Market" },
+      { packageId: null, supplierName: "Another" },
     ]),
     {
-      box: "Atacado Exemplo e Feira Exemplo vendem nesta embalagem: se tirar, o produto fica na lista deles marcado “Embalagem arquivada”.",
-      tray: "Feira Exemplo vende nesta embalagem: se tirar, o produto fica na lista dele marcado “Embalagem arquivada”.",
+      box: "Sample Wholesale and Sample Market sell in this package: if you remove it, the product stays in their list, marked “Package archived”.",
+      tray: "Sample Market sells in this package: if you remove it, the product stays in their list, marked “Package archived”.",
     },
   );
 });

@@ -53,12 +53,12 @@ const item = (one, name, baseUnit, packages = []) => ({
   countPackageId: packages[0]?.id ?? null,
   packages,
 });
-const milk = item(MILK, "Leite", "ml", [pack(BOTTLE, "Garrafa", "1000")]);
+const milk = item(MILK, "Leite", "ml", [pack(BOTTLE, "Bottle", "1000")]);
 const cheese = item(CHEESE, "Queijo", "g");
-const flour = item(FLOUR, "Farinha", "g", [pack(BAG, "Saco", null)]);
+const flour = item(FLOUR, "Farinha", "g", [pack(BAG, "Bag", null)]);
 const egg = item(EGG, "Ovo", "un", [
-  pack(TRAY, "Bandeja", "30"),
-  pack(BOX, "Caixa", "12", TRAY),
+  pack(TRAY, "Tray", "30"),
+  pack(BOX, "Box", "12", TRAY),
 ]);
 
 const place = (one, name, archived = false) => ({ id: one, name, archived });
@@ -392,46 +392,46 @@ test("what the phone kept is checked before it is used", () => {
 test("what was counted, in words", () => {
   assert.equal(
     answerText({ loose: "500", [BOTTLE]: "3" }, milk),
-    "3 garrafas + 500 ml",
+    "3 bottles + 500 ml",
   );
   assert.equal(
     answerText({ [TRAY]: "1", [BOX]: "2", loose: "4" }, egg),
-    "2 caixas + 1 bandeja + 4 unidades",
+    "2 boxes + 1 tray + 4 units",
   );
   assert.equal(answerText({ loose: "0" }, milk), "Acabou");
   const understood = (answer, one, text = "", unit = "g") =>
     understoodAnswer(answer, one, { text, unit });
   assert.equal(
     understood({ [BOTTLE]: "3", loose: "500" }, milk),
-    "Entendi: 3 garrafas + 500 ml = 3,5 L.",
+    "Entendi: 3 bottles + 500 ml = 3.5 L.",
   );
   assert.equal(
-    understood({ loose: "1500" }, cheese, "1,5", "kg"),
-    "Entendi: 1,5 kg = 1.500 g.",
+    understood({ loose: "1500" }, cheese, "1.5", "kg"),
+    "Read as 1.5 kg = 1,500 g.",
   );
-  assert.equal(understood({ [BAG]: "2" }, flour), "Entendi: 2 sacos.");
+  assert.equal(understood({ [BAG]: "2" }, flour), "Entendi: 2 bags.");
   assert.equal(understood({ loose: "0" }, milk), "Entendi: acabou.");
 });
 
 test("the package nobody knows the size of", () => {
-  assert.equal(unknownIn({ [BAG]: "2" }, flour.packages).name, "Saco");
+  assert.equal(unknownIn({ [BAG]: "2" }, flour.packages).name, "Bag");
   // None of it: the size does not matter.
   assert.equal(unknownIn({ [BAG]: "0" }, flour.packages), null);
   assert.equal(unknownIn({ [BOX]: "2" }, egg.packages), null);
-  const inside = [pack(TRAY, "Bandeja", null), pack(BOX, "Caixa", "12", TRAY)];
-  assert.equal(unknownIn({ [BOX]: "2" }, inside).name, "Bandeja");
+  const inside = [pack(TRAY, "Tray", null), pack(BOX, "Box", "12", TRAY)];
+  assert.equal(unknownIn({ [BOX]: "2" }, inside).name, "Tray");
 });
 
 test("the labels and the unit of each field", () => {
-  assert.equal(closedLabel("Caixa de 20"), "Caixas de 20 fechadas");
-  assert.equal(closedLabel("Saco"), "Sacos fechados");
-  assert.equal(closedLabel("Engradado"), "“Engradado”, sem abrir");
+  assert.equal(closedLabel("Box of 20"), "Closed boxes of 20");
+  assert.equal(closedLabel("Bag"), "Closed bags");
+  assert.equal(closedLabel("Crate"), "“Crate”, unopened");
   assert.equal(looseLabel("kg", false), "Quantos quilos");
   assert.equal(looseLabel("ml", true), "Aberto ou solto");
   assert.equal(looseLabel("un", true), "Unidades soltas");
   assert.deepEqual(unitsOf("g", false), ["kg", "g"]);
   assert.deepEqual(unitsOf("ml", true), ["ml", "L"]);
-  assert.deepEqual(typedAs("1500", ["kg", "g"]), { text: "1,5", unit: "kg" });
+  assert.deepEqual(typedAs("1500", ["kg", "g"]), { text: "1.5", unit: "kg" });
   assert.deepEqual(typedAs("500", ["kg", "g"]), { text: "500", unit: "g" });
   assert.deepEqual(typedAs("7", ["un"]), { text: "7", unit: "un" });
   assert.deepEqual(typedAs(undefined, ["kg", "g"]), { text: "", unit: "kg" });
@@ -522,15 +522,15 @@ test("what changed after closing, in words", () => {
   assert.equal(said({ [BOX]: "13" }), null);
   assert.equal(
     said({ [BOX]: "13" }, fix("typed_wrong", { [BOX]: "3" })),
-    "Na contagem: 13 caixas. Corrigido em 05/12, por você: 3 caixas (10 caixas a menos). Digitei errado.",
+    "Na contagem: 13 boxes. Corrigido em 05/12, por você: 3 boxes (10 boxes a menos). Digitei errado.",
   );
   assert.equal(
     said(
       { [BOX]: "13" },
       fix("counted_wrong", { [BOX]: "3" }),
-      fix("other", { [BOX]: "4" }, { note: "caixa escondida", by: "other" }),
+      fix("other", { [BOX]: "4" }, { note: "hidden box", by: "other" }),
     ),
-    "Na contagem: 13 caixas. Corrigido 2 vezes, a última em 05/12, por outra pessoa: 4 caixas (1 caixa a mais). “caixa escondida”",
+    "Na contagem: 13 boxes. Corrigido 2 vezes, a última em 05/12, por outra pessoa: 4 boxes (1 box a mais). “hidden box”",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }, { on: "2025-12-31", by: null })),
@@ -538,11 +538,11 @@ test("what changed after closing, in words", () => {
   );
   assert.equal(
     said({ [BOX]: "2" }, fix("package", { [BOX]: "2" })),
-    "Na contagem: 2 caixas. Corrigido em 05/12, por você, com a embalagem de hoje.",
+    "Na contagem: 2 boxes. Corrigido em 05/12, por você, com a embalagem de hoje.",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }), fix("typed_wrong", { loose: "8" })),
-    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 05/12, por você: 8 unidades (2 unidades a mais). Digitei errado.",
+    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 05/12, por você: 8 units (2 units a mais). Digitei errado.",
   );
 });
 
@@ -555,20 +555,20 @@ test("how much it changed, and the question of why", () => {
   // Two packages: it is said in the base unit.
   assert.equal(
     differencePhrase({ [BOX]: "1" }, { [TRAY]: "1" }, egg),
-    "330 unidades a menos",
+    "330 units a menos",
   );
   // A package nobody knows the size of cannot be compared.
   assert.equal(differencePhrase({ [BAG]: "1" }, { loose: "500" }, flour), null);
   assert.equal(
     fixQuestion({ [BOX]: "13" }, { [BOX]: "3" }, egg),
-    "Na contagem: 13 caixas. Agora: 3 caixas (10 caixas a menos).",
+    "Na contagem: 13 boxes. Agora: 3 boxes (10 boxes a menos).",
   );
   assert.equal(
     fixQuestion({ [BOX]: "13" }, null, egg),
-    "Na contagem: 13 caixas. Agora: sem contar.",
+    "Na contagem: 13 boxes. Agora: sem contar.",
   );
   assert.equal(
     fixQuestion({ [BOX]: "3" }, { [BOX]: "4" }, egg, true),
-    "Já corrigido para 3 caixas. Agora: 4 caixas (1 caixa a mais).",
+    "Já corrigido para 3 boxes. Agora: 4 boxes (1 box a mais).",
   );
 });

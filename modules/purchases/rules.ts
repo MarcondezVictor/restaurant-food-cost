@@ -43,14 +43,14 @@ export function minus(a: Fraction, b: Fraction): Fraction {
 
 const MAX_MONEY = toFraction("9999999.99")!;
 
-// "1.038,00" → "1038.00". Never rounds: the third decimal is a typing mistake.
+// "1,038.00" → "1038.00". Never rounds: the third decimal is a typing mistake.
 export function readMoney(text: string): Checked<string> {
   const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   if (!value)
-    return fail("Escreva só o valor, com vírgula nos centavos, como 576,00.");
+    return fail("Escreva só o valor, com ponto nos centavos, como 576.00.");
   if ((decimal!.split(".")[1]?.replace(/0+$/, "").length ?? 0) > 2)
-    return fail("O valor tem no máximo 2 casas depois da vírgula.");
+    return fail("O valor tem no máximo 2 casas depois do ponto.");
   if (compare(value, MAX_MONEY) > 0)
     return fail("Esse valor é grande demais. Confira os números.");
   return ok(toDecimal(value, 2));
@@ -155,6 +155,41 @@ export function checkInvoiceDate(day: unknown, today: string): Checked<string> {
     : ok(day);
 }
 
+// The goods may arrive before or after the invoice date, never more than this
+// far: the same limit as the database (purchases_arrival_date_check).
+export const ARRIVAL_DAYS = 31;
+
+const LAST_DAY = "9999-12-31";
+
+const daysBetween = (from: string, to: string) =>
+  Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
+
+// The day the goods arrived. null: the same day as the invoice, also when it
+// is typed as that day, so a later change of the invoice date takes it along.
+// `invoiceDate` was already checked.
+export function checkArrivalDate(
+  day: unknown,
+  invoiceDate: string,
+  today: string,
+): Checked<string | null> {
+  if (day === null || day === invoiceDate) return ok(null);
+  // A real day first, and only then one that has not come yet.
+  const date = checkInvoiceDate(day, LAST_DAY);
+  if (!date.ok) return fail("Confira o dia em que a mercadoria chegou.");
+  if (date.value > today)
+    return fail(
+      "Esse dia ainda não chegou. Confira quando a mercadoria chegou.",
+    );
+  return Math.abs(daysBetween(invoiceDate, date.value)) > ARRIVAL_DAYS
+    ? fail(
+        `A mercadoria chegou mais de ${ARRIVAL_DAYS} dias longe da data da nota? Confira os dois dias.`,
+      )
+    : ok(date.value);
+}
+
 const MAX_DESCRIPTION = 120;
 
 // What is not an item. Eight digits or more look like a document or a phone,
@@ -247,13 +282,13 @@ export function checkLineQuantity(
   const decimal = parseTyped(text);
   const typed = decimal === null ? null : toFraction(decimal);
   if (!typed)
-    return fail("Escreva só o número, com vírgula se precisar, como 1,5.");
+    return fail("Escreva só o número, com ponto se precisar, como 1.5.");
   if (compare(typed, ZERO) === 0)
     return fail("Escreva quanto veio. Se não veio, toque em Voltar.");
   const value = multiply(typed, MEASURES[unit ?? "un"].factor);
   const quantity = plain(value);
   if (compare(toFraction(quantity)!, value) !== 0)
-    return fail("Esse número tem casas demais depois da vírgula.");
+    return fail("Esse número tem casas demais depois do ponto.");
   return isQuantity(quantity)
     ? ok(quantity)
     : fail("Essa quantidade é grande demais. Confira os números.");

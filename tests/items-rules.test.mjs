@@ -1,5 +1,5 @@
 // The cases of docs/unit-cases.md, by number, and what happens with unknown
-// values and loops. Every number is invented (Restaurante X).
+// values and loops. Every number is invented (Restaurant X).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -495,13 +495,17 @@ test("every case of docs/unit-cases.md has a test here", () => {
   // adding up the places in r23_stock_counts.test.sql, and the value of the
   // stock in r24_stock_value.test.sql, stored_costs.test.sql and
   // count_adjustments.test.sql, what left it in stock_usage.test.sql, and the
-  // food cost in food_cost.test.sql, which must have every one of their cases.
+  // food cost in food_cost.test.sql, the day the goods arrived in
+  // purchase_arrival.test.sql, and the percentage of the sales in
+  // food_cost_sales.test.sql, which must have every one of their cases.
   const inStock =
     read("../supabase/tests/r24_stock_value.test.sql") +
     read("../supabase/tests/stored_costs.test.sql") +
     read("../supabase/tests/count_adjustments.test.sql") +
     read("../supabase/tests/stock_usage.test.sql") +
-    read("../supabase/tests/food_cost.test.sql");
+    read("../supabase/tests/food_cost.test.sql") +
+    read("../supabase/tests/purchase_arrival.test.sql") +
+    read("../supabase/tests/food_cost_sales.test.sql");
   assert.deepEqual(
     without.filter((id) => !inStock.includes(`'${id}. `)),
     ["7l", "7m", "7n", "8f"],

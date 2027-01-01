@@ -60,7 +60,7 @@ export function TabBar({ tabs }: { tabs: readonly Tab[] }) {
 
   return (
     <nav
-      aria-label="Telas"
+      aria-label="Screens"
       data-tab-bar
       className="fixed inset-x-0 bottom-0 z-10 h-16 border-t border-border bg-bg lg:hidden"
     >

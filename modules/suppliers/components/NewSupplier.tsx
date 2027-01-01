@@ -7,7 +7,7 @@ import { NameForm } from "./NameForm.tsx";
 import { useArchiveSupplier } from "./useChange.ts";
 
 export const NAME_HINT =
-  "Use o nome da empresa ou um apelido, como “Feira de sábado”. Não coloque nome de pessoa, telefone nem CNPJ.";
+  "Use the name of the company or a nickname, like “Saturday market”. No names of people, phone or CNPJ.";
 
 export function NewSupplier({
   companyId,
@@ -23,7 +23,7 @@ export function NewSupplier({
     <NameForm
       action={saveSupplier}
       fields={{ companyId }}
-      label="Nome da empresa"
+      label="Company name"
       hint={NAME_HINT}
       // What comes next is what it sells.
       onSaved={({ id, message }) => {

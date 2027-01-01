@@ -3,8 +3,8 @@
 -- (that creates their accounts through the e-mail code). Companies are not
 -- created from a screen yet, so they come from SQL.
 --
---   Restaurante X (e2e00000-...-0001): owner e2e-dono
---   Restaurante Y (e2e00000-...-0002): owner e2e-outro; e2e-dono is added as
+--   Restaurant X (e2e00000-...-0001): owner e2e-dono
+--   Restaurant Y (e2e00000-...-0002): owner e2e-outro; e2e-dono is added as
 --     owner later in the run, to show the company list
 --
 -- Running it twice changes nothing.
@@ -21,8 +21,8 @@ begin
   end if;
 
   insert into public.companies (id, name) values
-    ('e2e00000-0000-0000-0000-000000000001', 'Restaurante X'),
-    ('e2e00000-0000-0000-0000-000000000002', 'Restaurante Y')
+    ('e2e00000-0000-0000-0000-000000000001', 'Restaurant X'),
+    ('e2e00000-0000-0000-0000-000000000002', 'Restaurant Y')
   on conflict (id) do nothing;
 
   insert into public.memberships (company_id, user_id, role) values

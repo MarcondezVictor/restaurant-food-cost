@@ -20,13 +20,13 @@ The owner and the admin register each ingredient once, the way it arrives, is co
 
 ## 3. Main path
 
-1. "Insumos" → "Cadastrar insumo".
+1. "Ingredients" → "Add ingredient".
 2. One question per screen, six steps: name and group (food, beverage or other), recipe unit, how it arrives (package inside package), count unit, loss, check. A tap on an option opens the next question.
-3. "Está certo" saves the item and its packages together.
+3. "Looks right" saves the item and its packages together.
 
 An egg box with two levels takes 13 taps and 3 typed answers from the list; `tests/e2e/items.spec.ts` counts them.
 
-To complete what is missing: tap "Falta" in the list, answer, done. "Falta" opens the first question with no answer; the rest of the row opens the item. One missing number takes 2 taps and 1 typed answer, and a missing group takes 2 taps (`tests/e2e/item-changes.spec.ts`).
+To complete what is missing: tap "Missing" in the list, answer, done. "Missing" opens the first question with no answer; the rest of the row opens the item. One missing number takes 2 taps and 1 typed answer, and a missing group takes 2 taps (`tests/e2e/item-changes.spec.ts`).
 
 ### Where things go
 
@@ -38,12 +38,12 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 ### The wizard
 
 - `wizard.ts` has the questions, their order, and what each answer changes. The next question is the first one still open, so the order is never stored. The server runs the same functions again on what it receives.
-- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. From a supplier, the wizard keeps another one, per supplier (`origin` in `ItemWizard.tsx`). The two weights of the loss are kept while typed, and count as an answer only after "Continuar". Only saving needs the connection.
+- **The draft lives in the phone** (`draft.ts`), one per person and company, and is erased after saving. From a supplier, the wizard keeps another one, per supplier (`origin` in `ItemWizard.tsx`). The two weights of the loss are kept while typed, and count as an answer only after "Continue". Only saving needs the connection.
 - **The draft id becomes the item id.** `create_item` writes everything or nothing, and a second try finds the first one: same answers count as saved, other answers are refused and the stored ones are shown.
-- **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "Não, usa tudo", `informed`; "É um chute", `simulated`; "Não sei" and "Sim, mas não sei quanto", empty and `missing`.
+- **Status of each number:** typed from the package or the scale, `real`; a typed percentage or "No, all of it is used", `informed`; "It is a guess", `simulated`; "Not sure" and "Yes, but not sure how much", empty and `missing`.
 - **The group cannot be guessed:** oil is bought by volume and is food, and what is resold may be a dessert. So it is always asked, once. A draft from before the question goes back to it and keeps the other answers.
-- **"Vendo do jeito que chega"** (soda, beer, water; only for what is bought) is one answer that fills in three: by the unit, nothing thrown away, and the weight of one left unknown, so neither the weight nor the loss is asked. It lives in the draft (`resale`). The item is stored like any other one in `un`, and its screen says "Por unidade".
-- **A dot** separates thousands only before groups of three digits ("1.500" is 1500, "1.5" and "0.500" are decimals). The number understood shows up under the field. Of two weights, if one can only be a decimal ("0.900"), the dot of the other is a decimal too.
+- **"I sell it as it arrives"** (soda, beer, water; only for what is bought) is one answer that fills in three: by the unit, nothing thrown away, and the weight of one left unknown, so neither the weight nor the loss is asked. It lives in the draft (`resale`). The item is stored like any other one in `un`, and its screen says "By the unit".
+- **A dot is the decimal point, a comma only separates thousands**, in groups of three ("1,500" is 1500, "1.5" and "0.500" are decimals). A comma anywhere else ("1,5", "0,350") is refused with a message, never read as another number. The number understood shows up under the field, in the same format, so it can be typed back as it is shown.
 
 ### Changing a saved item
 
@@ -51,10 +51,10 @@ To complete what is missing: tap "Falta" in the list, answer, done. "Falta" open
 - **Confirming a number keeps its status:** 10% that was weighed stays `real` when someone types 10 again.
 - **The recipe unit** changes only while the item never had a package, no supplier ever sold it, and no count or recipe used it.
 - **One more package** goes in without its number, which locks the unit in the database; then the unit is read again, and only then the number is written. If it stops halfway, the number is missing, never wrong. It may hold the product or a package the item already has.
-- **The same package in another size** ("Caixa de outro tamanho") is named by its quantity: "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas". The name is asked only when the quantity is unknown or that name is taken.
-- **A name with the quantity in it follows the quantity:** correct "Caixa de 20" to 24 and it becomes "Caixa de 24", in the same update and with one undo (`renamedBy`). Any other name stays, and so does this one when the new name is taken; the message says why. A package that holds it keeps its own name ("Fardo de 2 caixas de 20").
-- **Taking a package out** archives it, in one tap with undo. "Embalagens tiradas" brings it back later, together with what is inside of it. The one the item is counted in, or that is inside another one, does not go: its screen says where it is used and leads there (`usesOf`). Two people at the same moment may still archive one that the other just started to use; nothing breaks, because an archived package still counts where it is used.
-- **Not here:** changing which package is inside which (take it out and register it again), and changing "Comprado" to "Feito na casa" (archive the item and register it again).
+- **The same package in another size** ("Box of another size") is named by its quantity: "Box of 20", "Box of 5 kg", "Box of 12 trays". The name is asked only when the quantity is unknown or that name is taken.
+- **A name with the quantity in it follows the quantity:** correct "Box of 20" to 24 and it becomes "Box of 24", in the same update and with one undo (`renamedBy`). Any other name stays, and so does this one when the new name is taken; the message says why. A package that holds it keeps its own name ("Case of 2 boxes of 20").
+- **Taking a package out** archives it, in one tap with undo. "Removed packages" brings it back later, together with what is inside of it. The one the item is counted in, or that is inside another one, does not go: its screen says where it is used and leads there (`usesOf`). Two people at the same moment may still archive one that the other just started to use; nothing breaks, because an archived package still counts where it is used.
+- **Not here:** changing which package is inside which (take it out and register it again), and changing "Bought" to "Made in-house" (archive the item and register it again).
 
 ## 4. Data
 
@@ -75,7 +75,7 @@ Rules that later code must know:
 `items.item_group` (#71) is where the ingredient is used the most. What is made in the house has its own group, whatever goes in it. Rules for the food cost (R25) and the closed counts (#70):
 
 - **"Other" is never in the food cost.**
-- **An empty group makes three results uncertain: food, beverage and the total.** The ingredient may be "Outra coisa", which is out of the food cost. It may be added up as food, and then the three are estimated. It is never food in silence.
+- **An empty group makes three results uncertain: food, beverage and the total.** The ingredient may be "Something else", which is out of the food cost. It may be added up as food, and then the three are estimated. It is never food in silence.
 - **The group always comes from the item, as it is today, and is never copied** to a count, an invoice line or a closed cost. Correcting it corrects the past too. A copy would split one ingredient between two groups. Example: a beer registered as food, with R$ 1,000.00 in the opening count, is corrected to beverage; R$ 500.00 more is bought and R$ 600.00 is left:
 
   |                            | Food     | Beverage                            | Total  |

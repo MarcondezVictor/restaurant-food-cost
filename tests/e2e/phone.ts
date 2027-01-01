@@ -10,8 +10,8 @@ import {
 } from "@playwright/test";
 import { clearInbox, waitForCode } from "./mailpit.ts";
 
-export const X = "e2e00000-0000-0000-0000-000000000001"; // Restaurante X
-export const Y = "e2e00000-0000-0000-0000-000000000002"; // Restaurante Y
+export const X = "e2e00000-0000-0000-0000-000000000001"; // Restaurant X
+export const Y = "e2e00000-0000-0000-0000-000000000002"; // Restaurant Y
 
 export const EMAIL = {
   dono: "e2e-dono@restaurante-x.test",
@@ -46,8 +46,8 @@ export function note(line: string) {
 export async function askForCode(page: Page, email: string): Promise<string> {
   await clearInbox(email);
   await page.goto("/entrar");
-  await page.getByLabel("Seu e-mail").fill(email);
-  await page.getByRole("button", { name: "Mandar código" }).click();
+  await page.getByLabel("Your email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
   await expect(page).toHaveURL(/\/entrar\/codigo\?email=/);
   const { code, subject } = await waitForCode(email);
   note(`mail to ${email}: "${subject}", code ${code}`);
@@ -55,8 +55,8 @@ export async function askForCode(page: Page, email: string): Promise<string> {
 }
 
 export async function typeCode(page: Page, code: string) {
-  await page.getByLabel("Código de 6 números").fill(code);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByLabel("6-digit code").fill(code);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 export async function signIn(page: Page, email: string) {
@@ -90,5 +90,5 @@ export function header(page: Page) {
 }
 
 export function tabBar(page: Page) {
-  return page.getByRole("navigation", { name: "Telas" });
+  return page.getByRole("navigation", { name: "Screens" });
 }
