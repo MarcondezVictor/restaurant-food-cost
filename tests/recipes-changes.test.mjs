@@ -182,7 +182,7 @@ test("a package that was taken out stays only where it is used", () => {
     quantity: typed("2", "un"),
     packageId: OLD_POT,
   };
-  refused(/não está mais/, empty, change, sauce, undefined);
+  refused(/no longer on this/, empty, change, sauce, undefined);
   const used = {
     ...empty,
     yield: informed("3"),
@@ -194,12 +194,12 @@ test("a package that was taken out stays only where it is used", () => {
 
 test("what cannot go in a recipe", () => {
   const change = { kind: "line", itemId: SALT, quantity: typed("1", "g") };
-  refused(/não encontrado/, empty, change, sauce, undefined);
-  refused(/dentro dele mesmo/, empty, change, sauce, item(SAUCE));
-  refused(/arquivado/, empty, change, sauce, item(SALT, { archived: true }));
-  refused(/medida mudou/, empty, change, sauce, item(SALT, { baseUnit: "un" }));
+  refused(/not found/, empty, change, sauce, undefined);
+  refused(/inside itself/, empty, change, sauce, item(SAUCE));
+  refused(/archived/, empty, change, sauce, item(SALT, { archived: true }));
+  refused(/unit changed/, empty, change, sauce, item(SALT, { baseUnit: "un" }));
   refused(
-    /comprado/,
+    /bought ingredient/,
     empty,
     { ...change, kind: "piece", yield: typed("1", "un") },
     portion,
@@ -209,7 +209,7 @@ test("what cannot go in a recipe", () => {
     ...empty,
     lines: Array.from({ length: MAX_LINES }, (_, n) => line(id(100 + n), "1")),
   };
-  refused(/até 100/, full, change, sauce, item(SALT));
+  refused(/up to 100/, full, change, sauce, item(SALT));
   // An archived one that is already there can still be corrected.
   const old = { ...empty, lines: [line(SALT, "5")] };
   apply(old, change, sauce, item(SALT, { archived: true }));

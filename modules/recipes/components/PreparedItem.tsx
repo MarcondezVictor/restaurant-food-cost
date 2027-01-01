@@ -1,7 +1,7 @@
 "use client";
 
 // The screen of something made in the house. When a package changes and the
-// yield was said in it, "Salvo." also says what the recipe makes now.
+// yield was said in it, "Saved." also says what the recipe makes now.
 import { ItemScreen } from "@/modules/items/components/ItemScreen";
 import { packageOf, readTarget } from "@/modules/items/changes";
 import type { LinkedItem, Undo } from "@/modules/items/types";

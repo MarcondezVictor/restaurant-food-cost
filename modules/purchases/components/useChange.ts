@@ -5,7 +5,7 @@ import { cancelPurchase, restorePurchase } from "../actions.ts";
 import type { PurchaseResult } from "../types.ts";
 
 const OFFLINE =
-  "Sem resposta da internet. Atualize a tela e confira a nota antes de tentar de novo.";
+  "No answer from the internet. Refresh the page and check the invoice before trying again.";
 
 // Runs a change made in one tap and says how it went, with the undo only after
 // a success.

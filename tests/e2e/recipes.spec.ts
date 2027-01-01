@@ -44,7 +44,7 @@ const PEOPLE = {
 type Person = keyof typeof PEOPLE;
 
 const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
-const UNDONE = "Desfeito. A receita de antes voltou.";
+const UNDONE = "Undone. The recipe is back as it was.";
 
 const phones = {} as Record<Person, { context: BrowserContext; page: Page }>;
 
@@ -92,10 +92,10 @@ async function type(page: Page, label: string, text: string, unit?: string) {
 // From the list of ingredients: which one, how much, and back to the list.
 async function add(page: Page, name: string, text: string, unit?: string) {
   await pick(page, new RegExp(`^${name}`));
-  await asks(page, `Quanto vai de “${name}”?`);
-  await type(page, "Quantidade", text, unit);
-  await pick(page, "Salvar");
-  await expectMessage(page, `“${name}” entrou na receita.`);
+  await asks(page, `How much “${name}” goes in?`);
+  await type(page, "Quantity", text, unit);
+  await pick(page, "Save");
+  await expectMessage(page, `“${name}” went into the recipe.`);
 }
 
 const has = (page: Page, text: string) =>
@@ -106,9 +106,9 @@ const open = async (page: Page, itemId: string, name: string) => {
   await asks(page, name);
 };
 
-// The rows of "O que falta", which lead to the answer.
+// The rows of "What is missing", which lead to the answer.
 const gaps = (page: Page) =>
-  page.getByRole("list", { name: "O que falta" }).getByRole("link");
+  page.getByRole("list", { name: "What is missing" }).getByRole("link");
 
 // "yield|package|status", and one row for each ingredient still in it.
 const recipeRow = (itemId: string) =>
@@ -142,108 +142,106 @@ test("P-01. A mixture of three ingredients, from the home: the taps, the cost an
   await expect(page.getByText("Complete 5 ingredients")).toBeVisible();
   await tap(tabBar(page).getByRole("link", { name: "Ingredients" }));
   await expect(
-    page.getByRole("link", { name: "Missing a receita, Molho branco" }),
+    page.getByRole("link", { name: "Missing the recipe, White sauce" }),
   ).toHaveAttribute("href", `${LIST}/${SAUCE}/receita`);
-  await tap(page.getByRole("link", { name: /^Molho branco/ }));
-  await has(page, "Sem custo ainda. Diga como é feito, e o app calcula.");
+  await tap(page.getByRole("link", { name: /^White sauce/ }));
+  await has(page, "No cost yet. Say how it is made, and the app works it out.");
   await expectNoSideScroll(page, "preparation with no recipe");
-  await tap(page.getByRole("link", { name: "Montar a receita" }));
-  await asks(page, "Como é feito?");
-  await pick(page, /^Misturo ingredientes/);
-  await asks(page, "O que vai em “Molho branco”?");
-  await has(page, "Água não precisa.");
+  await tap(page.getByRole("link", { name: "Build the recipe" }));
+  await asks(page, "How is it made?");
+  await pick(page, /^I mix ingredients/);
+  await asks(page, "What goes into “White sauce”?");
+  await has(page, "No need for water.");
   // Nothing in it yet, so nothing to finish. And it cannot go into itself.
-  await expect(page.getByRole("button", { name: "Já pus tudo" })).toHaveCount(
+  await expect(page.getByRole("button", { name: "That is all" })).toHaveCount(
     0,
   );
-  await expect(page.getByRole("button", { name: "Molho branco" })).toHaveCount(
+  await expect(page.getByRole("button", { name: "White sauce" })).toHaveCount(
     0,
   );
-  await add(page, "Leite", "8", "L");
-  await add(page, "Manteiga", "600");
-  await add(page, "Farinha", "600");
+  await add(page, "Milk", "8", "L");
+  await add(page, "Butter", "600");
+  await add(page, "Flour", "600");
   await expectNoSideScroll(page, "ingredients");
-  await pick(page, "Já pus tudo");
-  await asks(page, "Quanto rende?");
-  await type(page, "Quanto rende", "7.2");
+  await pick(page, "That is all");
+  await asks(page, "How much does it make?");
+  await type(page, "How much it makes", "7.2");
   await has(page, "Read as 7.2 kg = 7,200 g");
-  await pick(page, "Salvar");
-  await asks(page, "Molho branco");
+  await pick(page, "Save");
+  await asks(page, "White sauce");
   note(`a mixture of 3: ${taps} taps and ${numbers} numbers`);
   // 12, and one more for the milk, said in L.
   expect(taps).toBe(13);
   expect(numbers).toBe(4);
 
-  await has(page, "R$ 9.00 por quilo");
+  await has(page, "R$ 9.00 per kilo");
   await has(page, "Entered");
-  await has(page, "A receita inteira custa R$ 64.80 e rende 7.2 kg.");
+  await has(page, "The whole recipe costs R$ 64.80 and makes 7.2 kg.");
   const lines = page
-    .getByRole("list", { name: "O que vai na receita" })
+    .getByRole("list", { name: "What goes in the recipe" })
     .getByRole("listitem");
   await expect(lines).toHaveText([
-    /Leite.*8 L.*R\$.36\.00/,
-    /Manteiga.*600 g.*R\$.25\.20/,
-    /Farinha.*600 g.*R\$.3\.60/,
+    /Milk.*8 L.*R\$.36\.00/,
+    /Butter.*600 g.*R\$.25\.20/,
+    /Flour.*600 g.*R\$.3\.60/,
   ]);
   await expectNoSideScroll(page, "recipe");
   expect(recipeRow(SAUCE)).toEqual(["7200|-|informed"]);
   expect(lineRows(SAUCE)).toEqual([
-    "Leite|8000|informed|after|-",
-    "Manteiga|600|informed|after|-",
-    "Farinha|600|informed|after|-",
+    "Milk|8000|informed|after|-",
+    "Butter|600|informed|after|-",
+    "Flour|600|informed|after|-",
   ]);
   // The undo of the last answer came along to this screen.
   await undoButton(page).click();
   await expectMessage(page, UNDONE);
   await expect(gaps(page)).toHaveText([
-    "Falta dizer quanto rende. Sem isso não dá para saber o custo.",
+    "Missing: how much it makes. Without it, there is no cost.",
   ]);
   await gaps(page).click();
-  await type(page, "Quanto rende", "7.2");
-  await pick(page, "Salvar");
-  await has(page, "R$ 9.00 por quilo");
+  await type(page, "How much it makes", "7.2");
+  await pick(page, "Save");
+  await has(page, "R$ 9.00 per kilo");
 });
 
 test("P-02. Correcting, taking out and bringing back an ingredient, from the screen of the preparation", async () => {
   const { page } = phones.dono;
-  await open(page, SAUCE, "Molho branco");
-  await page.getByRole("link", { name: /^Leite/ }).click();
-  await asks(page, "Quanto vai de “Leite”?");
+  await open(page, SAUCE, "White sauce");
+  await page.getByRole("link", { name: /^Milk/ }).click();
+  await asks(page, "How much “Milk” goes in?");
   // It opens the way it was said.
-  await expect(page.getByLabel("Quantidade", { exact: true })).toHaveValue("8");
+  await expect(page.getByLabel("Quantity", { exact: true })).toHaveValue("8");
   await expect(
     page.getByRole("radio", { name: "L", exact: true }),
   ).toBeChecked();
   // Nothing is lost of the milk, so the cleaning is not asked.
-  await expect(page.getByText("Já limpo")).toHaveCount(0);
-  await type(page, "Quantidade", "10");
+  await expect(page.getByText("Already clean")).toHaveCount(0);
+  await type(page, "Quantity", "10");
   await page.getByRole("checkbox", { name: "It is a guess" }).check();
-  await pick(page, "Salvar");
-  await asks(page, "Molho branco");
-  await expectMessage(page, "Salvo.");
-  await has(page, "Estimado: a quantidade de “Leite” é um chute.");
+  await pick(page, "Save");
+  await asks(page, "White sauce");
+  await expectMessage(page, "Saved.");
+  await has(page, "Estimated: the quantity of “Milk” is a guess.");
   await undoButton(page).click();
   await expectMessage(page, UNDONE);
-  await has(page, "R$ 9.00 por quilo");
+  await has(page, "R$ 9.00 per kilo");
 
-  await page.getByRole("link", { name: /^Manteiga/ }).click();
-  await pick(page, "Tirar da receita");
-  await expectMessage(page, "“Manteiga” saiu da receita.");
-  await expect(page.getByRole("link", { name: /^Manteiga/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Butter/ }).click();
+  await pick(page, "Take out of the recipe");
+  await expectMessage(page, "“Butter” left the recipe.");
+  await expect(page.getByRole("link", { name: /^Butter/ })).toHaveCount(0);
   await undoButton(page).click();
   await expectMessage(page, UNDONE);
-  await expect(page.getByRole("link", { name: /^Manteiga/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Butter/ })).toBeVisible();
   expect(lineRows(SAUCE)).toHaveLength(3);
 
   // Looked for again, it opens what is already there.
-  await page.getByRole("link", { name: "Pôr outro ingrediente" }).click();
-  await page.getByRole("searchbox").fill("fari");
+  await page.getByRole("link", { name: "Add another ingredient" }).click();
+  await page.getByRole("searchbox").fill("flo");
   await page
-    .getByRole("button", { name: "Farinha Já está na receita · 600 g" })
+    .getByRole("button", { name: "Flour Already in the recipe · 600 g" })
     .click();
-  await expect(page.getByLabel("Quantidade", { exact: true })).toHaveValue(
-    "600",
-  );
+  await expect(page.getByLabel("Quantity", { exact: true })).toHaveValue("600");
   await expectNoSideScroll(page, "quantity");
 });
 
@@ -253,71 +251,76 @@ test("P-03. A portioned piece, from the home: 7 taps or less, 2 numbers, and the
   taps = 0;
   numbers = 0;
   await tap(tabBar(page).getByRole("link", { name: "Ingredients" }));
-  await tap(page.getByRole("link", { name: /^Porção de carne/ }));
-  await tap(page.getByRole("link", { name: "Montar a receita" }));
-  await pick(page, /^Corto ou porciono uma peça/);
-  await asks(page, "Qual peça você corta?");
+  await tap(page.getByRole("link", { name: /^Beef portion/ }));
+  await tap(page.getByRole("link", { name: "Build the recipe" }));
+  await pick(page, /^I cut or portion a piece/);
+  await asks(page, "Which piece do you cut?");
   // Only what is bought, and no liquid.
-  await expect(page.getByRole("button", { name: "Leite" })).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /^Molho de queijo/ }),
-  ).toHaveCount(0);
-  await pick(page, "Peça de carne");
-  await asks(page, "De quantos quilos de peça saíram quantas porções?");
-  await type(page, "Peça, antes de limpar", "10");
-  await type(page, "Porções prontas", "32");
-  await has(page, "Cada porção leva 312.5 g de peça.");
+  await expect(page.getByRole("button", { name: "Milk" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Cheese sauce/ })).toHaveCount(
+    0,
+  );
+  await pick(page, "Beef piece");
+  await asks(
+    page,
+    "How many portions came out of how many kilos of the piece?",
+  );
+  await type(page, "Piece, before cleaning", "10");
+  await type(page, "Portions ready", "32");
+  await has(page, "Each portion takes 312.5 g of the piece.");
   await has(
     page,
-    "A limpeza já está nesta conta. Não precisa pôr perda na peça por causa dela.",
+    "The cleaning is already in this count. No need to give the piece a loss for it.",
   );
   await expectNoSideScroll(page, "piece");
-  await pick(page, "Salvar");
-  await asks(page, "Porção de carne");
+  await pick(page, "Save");
+  await asks(page, "Beef portion");
   note(`a portioned piece: ${taps} taps and ${numbers} numbers`);
   expect(taps).toBeLessThanOrEqual(7);
   expect(numbers).toBe(2);
   // Not R$ 15.63: the 20% of loss of the piece is already in the 32.
-  await has(page, "R$ 12.50 por unidade");
-  expect(lineRows(PORTION)).toEqual([
-    "Peça de carne|10000|informed|before|piece",
-  ]);
+  await has(page, "R$ 12.50 per unit");
+  expect(lineRows(PORTION)).toEqual(["Beef piece|10000|informed|before|piece"]);
   expect(recipeRow(PORTION)).toEqual(["32|-|informed"]);
 
   // With the weight of one portion, the trimming can be said.
-  await page.getByRole("link", { name: "Quanto pesa 1 porção?" }).click();
+  await page
+    .getByRole("link", { name: "How much does 1 portion weigh?" })
+    .click();
   await page
     .getByLabel("Weight or volume of 1 unit", { exact: true })
     .fill("250");
   await pick(page, "Continue");
-  await has(page, "De 10 kg, 2 kg ficaram na limpeza (20%).");
+  await has(page, "Of 10 kg, 2 kg was trimmed off (20%).");
 });
 
 test("P-04. The yield of a piece opens both numbers, and they are corrected and undone together", async () => {
   const { page } = phones.dono;
-  await open(page, PORTION, "Porção de carne");
-  await page.getByRole("link", { name: "Mudar quanto rende" }).click();
-  await asks(page, "De quantos quilos de peça saíram quantas porções?");
-  const whole = page.getByLabel("Peça, antes de limpar", { exact: true });
+  await open(page, PORTION, "Beef portion");
+  await page.getByRole("link", { name: "Change how much it makes" }).click();
+  await asks(
+    page,
+    "How many portions came out of how many kilos of the piece?",
+  );
+  const whole = page.getByLabel("Piece, before cleaning", { exact: true });
   await expect(whole).toHaveValue("10");
-  await expect(page.getByLabel("Porções prontas", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Portions ready", { exact: true })).toHaveValue(
     "32",
   );
-  await type(page, "Peça, antes de limpar", "5");
-  await has(page, "As porções pesam mais que a peça. Confira os dois números.");
-  await expect(
-    page.getByRole("button", { name: "Salvar assim mesmo" }),
-  ).toBeVisible();
-  await type(page, "Peça, antes de limpar", "12");
-  await type(page, "Porções prontas", "38");
-  await pick(page, "Salvar");
-  await has(page, "R$ 12.63 por unidade");
-  expect(lineRows(PORTION)).toEqual([
-    "Peça de carne|12000|informed|before|piece",
-  ]);
+  await type(page, "Piece, before cleaning", "5");
+  await has(
+    page,
+    "The portions weigh more than the piece. Check the two numbers.",
+  );
+  await expect(page.getByRole("button", { name: "Save anyway" })).toBeVisible();
+  await type(page, "Piece, before cleaning", "12");
+  await type(page, "Portions ready", "38");
+  await pick(page, "Save");
+  await has(page, "R$ 12.63 per unit");
+  expect(lineRows(PORTION)).toEqual(["Beef piece|12000|informed|before|piece"]);
   await undoButton(page).click();
   await expectMessage(page, UNDONE);
-  await has(page, "R$ 12.50 por unidade");
+  await has(page, "R$ 12.50 per unit");
   expect(recipeRow(PORTION)).toEqual(["32|-|informed"]);
 });
 
@@ -325,118 +328,123 @@ test("P-04. The yield of a piece opens both numbers, and they are corrected and 
 // back as "after cleaning", and the portion would cost R$ 15.63.
 test("P-05. Taking the piece out and undoing brings back the same cost", async () => {
   const { page } = phones.dono;
-  await open(page, PORTION, "Porção de carne");
+  await open(page, PORTION, "Beef portion");
   // Seasoning first: the recipe goes on after the piece is out.
-  await page.getByRole("link", { name: "Pôr outro ingrediente" }).click();
-  await add(page, "Farinha", "500");
-  await pick(page, "Já pus tudo");
-  const cost = "R$ 12.59 por unidade";
+  await page.getByRole("link", { name: "Add another ingredient" }).click();
+  await add(page, "Flour", "500");
+  await pick(page, "That is all");
+  const cost = "R$ 12.59 per unit";
   await has(page, cost);
   const before = lineRows(PORTION);
   expect(before).toEqual([
-    "Peça de carne|10000|informed|before|piece",
-    "Farinha|500|informed|after|-",
+    "Beef piece|10000|informed|before|piece",
+    "Flour|500|informed|after|-",
   ]);
 
-  await page.getByRole("link", { name: /^Peça de carne/ }).click();
-  await pick(page, "Tirar da receita");
-  await expectMessage(page, "“Peça de carne” saiu da receita.");
-  expect(lineRows(PORTION)).toEqual(["Farinha|500|informed|after|-"]);
+  await page.getByRole("link", { name: /^Beef piece/ }).click();
+  await pick(page, "Take out of the recipe");
+  await expectMessage(page, "“Beef piece” left the recipe.");
+  expect(lineRows(PORTION)).toEqual(["Flour|500|informed|after|-"]);
   await undoButton(page).click();
   await expectMessage(page, UNDONE);
   await has(page, cost);
   expect(lineRows(PORTION)).toEqual(before);
   // It still knows its piece: the yield opens the two numbers.
-  await page.getByRole("link", { name: "Mudar quanto rende" }).click();
-  await asks(page, "De quantos quilos de peça saíram quantas porções?");
+  await page.getByRole("link", { name: "Change how much it makes" }).click();
+  await asks(
+    page,
+    "How many portions came out of how many kilos of the piece?",
+  );
 
   // Alone and by hand, the last one out leaves nothing, and it comes back too.
-  await open(page, PORTION, "Porção de carne");
-  for (const name of [/^Farinha/, /^Peça de carne/]) {
+  await open(page, PORTION, "Beef portion");
+  for (const name of [/^Flour/, /^Beef piece/]) {
     await page.getByRole("link", { name }).click();
-    await pick(page, "Tirar da receita");
+    await pick(page, "Take out of the recipe");
     await expect(page.getByRole("link", { name })).toHaveCount(0);
   }
   await expect(
-    page.getByRole("link", { name: "Montar a receita" }),
+    page.getByRole("link", { name: "Build the recipe" }),
   ).toBeVisible();
   await undoButton(page).click();
-  await has(page, "R$ 12.50 por unidade");
+  await has(page, "R$ 12.50 per unit");
 });
 
 test("P-06. A piece counted by unit asks how many pieces, and can be changed for another one", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${FISH_STEAK}/receita`);
-  await pick(page, /^Corto ou porciono uma peça/);
-  await pick(page, "Peixe inteiro");
-  await asks(page, "De quantas peças saíram quantas porções?");
-  await type(page, "Peças, antes de limpar", "5");
-  await type(page, "Porções prontas", "20");
-  await has(page, "De cada peça saem 4 porções.");
-  await pick(page, "Salvar");
+  await pick(page, /^I cut or portion a piece/);
+  await pick(page, "Whole fish");
+  await asks(page, "How many portions came out of how many pieces?");
+  await type(page, "Pieces, before cleaning", "5");
+  await type(page, "Portions ready", "20");
+  await has(page, "Each piece makes 4 portions.");
+  await pick(page, "Save");
   // 5 × 30.00 ÷ 20
-  await has(page, "R$ 7.50 por unidade");
+  await has(page, "R$ 7.50 per unit");
 
-  await page.getByRole("link", { name: /^Peixe inteiro/ }).click();
-  await pick(page, "Trocar a peça");
-  await pick(page, "Peça de carne");
+  await page.getByRole("link", { name: /^Whole fish/ }).click();
+  await pick(page, "Change the piece");
+  await pick(page, "Beef piece");
   // The numbers of the fish are not the ones of the meat.
   await expect(
-    page.getByLabel("Peça, antes de limpar", { exact: true }),
+    page.getByLabel("Piece, before cleaning", { exact: true }),
   ).toHaveValue("");
-  await pick(page, "Salvar");
-  await has(page, "Digite o número.");
-  await type(page, "Peça, antes de limpar", "0.8");
-  await type(page, "Porções prontas", "4");
-  await pick(page, "Salvar");
-  await has(page, "R$ 8.00 por unidade");
+  await pick(page, "Save");
+  await has(page, "Type the number.");
+  await type(page, "Piece, before cleaning", "0.8");
+  await type(page, "Portions ready", "4");
+  await pick(page, "Save");
+  await has(page, "R$ 8.00 per unit");
   expect(lineRows(FISH_STEAK)).toEqual([
-    "Peça de carne|800|informed|before|piece",
+    "Beef piece|800|informed|before|piece",
   ]);
 });
 
 test("P-07. Closed halfway: what was answered is there, the cost is missing, and each gap leads to its answer", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${CHEESE_SAUCE}/receita`);
-  await pick(page, /^Misturo ingredientes/);
-  await add(page, "Queijo", "300");
+  await pick(page, /^I mix ingredients/);
+  await add(page, "Cheese", "300");
   // Nobody knows its loss, so it is asked how it is weighed.
-  await pick(page, "Cebola");
-  await expect(page.getByRole("radio", { name: "Já limpo" })).toBeChecked();
-  await type(page, "Quantidade", "100");
-  await pick(page, "Salvar");
-  await expectMessage(page, "“Cebola” entrou na receita.");
-  await pick(page, "Manteiga");
+  await pick(page, "Onion");
+  await expect(
+    page.getByRole("radio", { name: "Already clean" }),
+  ).toBeChecked();
+  await type(page, "Quantity", "100");
+  await pick(page, "Save");
+  await expectMessage(page, "“Onion” went into the recipe.");
+  await pick(page, "Butter");
   await pick(page, "Not sure");
-  await expectMessage(page, "“Manteiga” entrou na receita.");
+  await expectMessage(page, "“Butter” went into the recipe.");
 
   await page.goto("about:blank");
   await page.goto(LIST);
   // Done before: no mark. Only the first gap of each one is in the list.
   await expect(
-    page.getByRole("link", { name: /^Missing .*, Molho branco$/ }),
+    page.getByRole("link", { name: /^Missing .*, White sauce$/ }),
   ).toHaveCount(0);
   await page
-    .getByRole("link", { name: "Missing quanto rende, Molho de queijo" })
+    .getByRole("link", { name: "Missing how much it makes, Cheese sauce" })
     .click();
-  await asks(page, "Quanto rende?");
-  await open(page, CHEESE_SAUCE, "Molho de queijo");
-  await has(page, "Ainda não dá para saber o custo.");
+  await asks(page, "How much does it make?");
+  await open(page, CHEESE_SAUCE, "Cheese sauce");
+  await has(page, "The cost is not known yet.");
   await expect(gaps(page)).toHaveText([
-    "Falta saber quanto de “Cebola” vai para o lixo.",
-    "Falta dizer quanto vai de “Manteiga”.",
-    "Falta o preço de 1 ingrediente: “Queijo”. Ele aparece quando você lançar a nota.",
-    "Falta dizer quanto rende. Sem isso não dá para saber o custo.",
+    "Missing: how much of “Onion” is thrown away.",
+    "Missing: how much “Butter” goes in.",
+    "No price yet for 1 ingredient: “Cheese”. It shows up when you add its invoice.",
+    "Missing: how much it makes. Without it, there is no cost.",
   ]);
   await expectNoSideScroll(page, "what is missing");
 
   await gaps(page).nth(2).click();
   await expect(page).toHaveURL(/\/compras\/lancar$/);
-  await open(page, CHEESE_SAUCE, "Molho de queijo");
+  await open(page, CHEESE_SAUCE, "Cheese sauce");
   await gaps(page).nth(1).click();
-  await asks(page, "Quanto vai de “Manteiga”?");
-  await type(page, "Quantidade", "50");
-  await pick(page, "Salvar");
+  await asks(page, "How much “Butter” goes in?");
+  await type(page, "Quantity", "50");
+  await pick(page, "Save");
   await expect(gaps(page)).toHaveCount(3);
   await gaps(page).nth(0).click();
   await asks(page, "Before use, is any part thrown away?");
@@ -444,30 +452,28 @@ test("P-07. Closed halfway: what was answered is there, the cost is missing, and
   await expectMessage(page, "Saved.");
   // The onion says where it goes.
   await page
-    .getByRole("list", { name: "Entra em" })
-    .getByRole("link", { name: "Molho de queijo 100 g" })
+    .getByRole("list", { name: "Goes into" })
+    .getByRole("link", { name: "Cheese sauce 100 g" })
     .click();
-  await asks(page, "Molho de queijo");
+  await asks(page, "Cheese sauce");
   await expect(gaps(page)).toHaveCount(2);
 });
 
 test("P-08. A loop is refused with the names, and nothing is saved", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${CHEESE_SAUCE}/receita`);
-  await add(page, "Molho branco", "2", "kg");
+  await add(page, "White sauce", "2", "kg");
   await page.goto(`${LIST}/${SAUCE}/receita`);
-  await pick(page, /^Molho de queijo/);
+  await pick(page, /^Cheese sauce/);
   // Its loss is leftovers: how it is weighed is not asked.
-  await expect(page.getByText("Já limpo")).toHaveCount(0);
-  await type(page, "Quantidade", "100");
-  await pick(page, "Salvar");
+  await expect(page.getByText("Already clean")).toHaveCount(0);
+  await type(page, "Quantity", "100");
+  await pick(page, "Save");
   await has(
     page,
-    "“Molho de queijo” já leva “Molho branco”. Um não pode ir dentro do outro.",
+    "“Cheese sauce” already has “White sauce”. One cannot go inside the other.",
   );
-  await expect(page.getByLabel("Quantidade", { exact: true })).toHaveValue(
-    "100",
-  );
+  await expect(page.getByLabel("Quantity", { exact: true })).toHaveValue("100");
   expect(lineRows(SAUCE)).toHaveLength(3);
 });
 
@@ -475,17 +481,17 @@ test("P-09. The yield in pots: what the app understood, and a word when the pot 
   const { page } = phones.dono;
   await page.goto(`${LIST}/${SAUCE}/receita?passo=rende&de=insumo`);
   await page.getByRole("radio", { name: "Ladles" }).check();
-  await type(page, "Quanto rende", "120");
-  await has(page, "Entendi: 120 ladles = 7.2 kg");
+  await type(page, "How much it makes", "120");
+  await has(page, "Read as 120 ladles = 7.2 kg");
   await expectNoSideScroll(page, "yield");
   await page.getByRole("radio", { name: "Tubs" }).check();
-  await type(page, "Quanto rende", "2");
-  await pick(page, "Salvar");
-  await has(page, "A receita inteira custa R$ 64.80 e rende 2 tubs (8 kg).");
+  await type(page, "How much it makes", "2");
+  await pick(page, "Save");
+  await has(page, "The whole recipe costs R$ 64.80 and makes 2 tubs (8 kg).");
   expect(recipeRow(SAUCE)).toEqual(["2|Tub|informed"]);
   await has(
     page,
-    "A receita rende nesta embalagem. Se tirar, o rendimento continua valendo.",
+    "The recipe yield is in this package. If you take it out, the yield still counts.",
   );
 
   await page.goto(`${LIST}/${SAUCE}?passo=quanto-${POT}`);
@@ -494,11 +500,11 @@ test("P-09. The yield in pots: what the app understood, and a word when the pot 
   await pick(page, "Continue");
   await expectMessage(
     page,
-    "Saved. A receita rende 2 tubs: antes 8 kg, agora 10 kg. Confira.",
+    "Saved. The recipe makes 2 tubs: before 8 kg, now 10 kg. Check it.",
   );
-  await has(page, "R$ 6.48 por quilo");
+  await has(page, "R$ 6.48 per kilo");
   await undoButton(page).click();
-  await has(page, "R$ 8.10 por quilo");
+  await has(page, "R$ 8.10 per kilo");
 
   // A yield keeps the unit, and the screen says why.
   query(
@@ -514,50 +520,48 @@ test("P-10. Two people on the same recipe: the second one is told, sees the new 
   const [first, second] = [phones.dono.page, phones.admin.page];
   for (const page of [first, second]) {
     await page.goto(`${LIST}/${SAUCE}/receita`);
-    await page.getByRole("button", { name: /^Leite/ }).click();
-    await asks(page, "Quanto vai de “Leite”?");
+    await page.getByRole("button", { name: /^Milk/ }).click();
+    await asks(page, "How much “Milk” goes in?");
   }
-  await type(first, "Quantidade", "9");
-  await pick(first, "Salvar");
-  await expectMessage(first, "Salvo.");
-  await type(second, "Quantidade", "7");
-  await pick(second, "Salvar");
+  await type(first, "Quantity", "9");
+  await pick(first, "Save");
+  await expectMessage(first, "Saved.");
+  await type(second, "Quantity", "7");
+  await pick(second, "Save");
   await expectMessage(
     second,
-    "Outra pessoa mudou esta receita. Confira e responda de novo.",
+    "Someone else changed this recipe. Check it and answer again.",
   );
-  await expect(second.getByRole("button", { name: "Leite 9 L" })).toBeVisible();
-  expect(lineRows(SAUCE)[0]).toBe("Leite|9000|informed|after|-");
+  await expect(second.getByRole("button", { name: "Milk 9 L" })).toBeVisible();
+  expect(lineRows(SAUCE)[0]).toBe("Milk|9000|informed|after|-");
 
   // An undo that is already old is refused too.
-  await second.getByRole("button", { name: "Leite 9 L" }).click();
-  await type(second, "Quantidade", "8.5");
-  await pick(second, "Salvar");
-  await expectMessage(second, "Salvo.");
+  await second.getByRole("button", { name: "Milk 9 L" }).click();
+  await type(second, "Quantity", "8.5");
+  await pick(second, "Save");
+  await expectMessage(second, "Saved.");
   await undoButton(first).click();
   await expectMessage(
     first,
-    "Outra pessoa mudou esta receita. Confira e responda de novo.",
+    "Someone else changed this recipe. Check it and answer again.",
   );
-  expect(lineRows(SAUCE)[0]).toBe("Leite|8500|informed|after|-");
+  expect(lineRows(SAUCE)[0]).toBe("Milk|8500|informed|after|-");
 });
 
 test("P-11. With no internet the answer stays on the screen; saved but with no answer back, a second try saves nothing twice", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${SAUCE}/receita?passo=quanto-${FLOUR}`);
-  await page.getByLabel("Quantidade", { exact: true }).fill("700");
+  await page.getByLabel("Quantity", { exact: true }).fill("700");
   const isAction = (url: URL) => url.pathname.endsWith("/receita");
   await page.route(isAction, (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
-  await pick(page, "Salvar");
+  await pick(page, "Save");
   const offline =
-    "Sem resposta da internet. Sua resposta continua aqui. Tente de novo quando ela voltar.";
+    "No answer from the internet. Your answer is still here. Try again when it is back.";
   await has(page, offline);
-  await expect(page.getByLabel("Quantidade", { exact: true })).toHaveValue(
-    "700",
-  );
-  expect(lineRows(SAUCE)[2]).toBe("Farinha|600|informed|after|-");
+  await expect(page.getByLabel("Quantity", { exact: true })).toHaveValue("700");
+  expect(lineRows(SAUCE)[2]).toBe("Flour|600|informed|after|-");
 
   // It gets there, and the answer is lost on the way back.
   await page.unroute(isAction);
@@ -566,28 +570,26 @@ test("P-11. With no internet the answer stays on the screen; saved but with no a
     await route.fetch();
     await route.abort();
   });
-  await pick(page, "Salvar");
+  await pick(page, "Save");
   await expect
     .poll(() => lineRows(SAUCE)[2])
-    .toBe("Farinha|700|informed|after|-");
+    .toBe("Flour|700|informed|after|-");
   await has(page, offline);
   await page.unroute(isAction);
   const version = () =>
     query(`select version from public.recipes where item_id = '${SAUCE}';`);
   const saved = version();
-  await pick(page, "Salvar");
-  await expectMessage(page, "Salvo.");
+  await pick(page, "Save");
+  await expectMessage(page, "Saved.");
   expect(version()).toEqual(saved);
 });
 
 test("P-12. A new ingredient from the recipe goes straight to how much of it, and a new preparation to its recipe", async () => {
   const { page } = phones.dono;
   await page.goto(`${LIST}/${CHEESE_SAUCE}/receita`);
-  await page.getByRole("searchbox").fill("noz moscada");
-  await page.getByRole("link", { name: "Cadastrar “noz moscada”" }).click();
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
-    "noz moscada",
-  );
+  await page.getByRole("searchbox").fill("nutmeg");
+  await page.getByRole("link", { name: "Add “nutmeg”" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("nutmeg");
   const register = async () => {
     await pick(page, /^Food/);
     await pick(page, "By weight (g or kg)");
@@ -597,15 +599,15 @@ test("P-12. A new ingredient from the recipe goes straight to how much of it, an
   await pick(page, "Loose, no package");
   await pick(page, "No, all of it is used");
   await pick(page, "Looks right");
-  await asks(page, "Quanto vai de “noz moscada”?");
-  await type(page, "Quantidade", "2");
-  await pick(page, "Salvar");
-  await expectMessage(page, "“noz moscada” entrou na receita.");
-  await header(page).getByRole("link", { name: "Molho de queijo" }).click();
-  await asks(page, "Molho de queijo");
+  await asks(page, "How much “nutmeg” goes in?");
+  await type(page, "Quantity", "2");
+  await pick(page, "Save");
+  await expectMessage(page, "“nutmeg” went into the recipe.");
+  await header(page).getByRole("link", { name: "Cheese sauce" }).click();
+  await asks(page, "Cheese sauce");
 
   await page.goto(`${LIST}/novo`);
-  await page.getByLabel("Name", { exact: true }).fill("Arroz cozido");
+  await page.getByLabel("Name", { exact: true }).fill("Cooked rice");
   await page.getByRole("radio", { name: "Made in-house" }).check();
   await pick(page, "Continue");
   await register();
@@ -617,18 +619,18 @@ test("P-12. A new ingredient from the recipe goes straight to how much of it, an
   await pick(page, "No, all of it is used");
   await pick(page, "Looks right");
   await page.getByRole("link", { name: "Build the recipe" }).click();
-  await asks(page, "Como é feito?");
+  await asks(page, "How is it made?");
 });
 
 test("P-13. Archived, an ingredient stays in the recipe with its price, and is not offered again", async () => {
   const { page } = phones.dono;
   query(`update public.items set archived_at = now() where id = '${FLOUR}';`);
-  await open(page, SAUCE, "Molho branco");
-  await has(page, "700 g · Arquivado. Continua na conta com o último preço.");
+  await open(page, SAUCE, "White sauce");
+  await has(page, "700 g · Archived. Still counted at the last price.");
   await expect(gaps(page)).toHaveCount(0);
   await page.goto(`${LIST}/${CHEESE_SAUCE}/receita`);
-  await page.getByRole("searchbox").fill("farinha");
-  await has(page, "Nenhum insumo com esse nome.");
+  await page.getByRole("searchbox").fill("flour");
+  await has(page, "No ingredient with this name.");
   query(`update public.items set archived_at = null where id = '${FLOUR}';`);
 });
 
@@ -641,22 +643,20 @@ test("P-14. The chef has no screen, and what the owner sent is refused from thei
 
   const dono = phones.dono.page;
   await dono.goto(`${LIST}/${SAUCE}/receita?passo=quanto-${MEAT}`);
-  // This one has a loss, so it is asked. Nobody changes it: "já limpo".
-  await type(dono, "Quantidade", "500");
-  const sent = await capture(dono, () => pick(dono, "Salvar"));
-  await expectMessage(dono, "“Peça de carne” entrou na receita.");
+  // This one has a loss, so it is asked. Nobody changes it: "already clean".
+  await type(dono, "Quantity", "500");
+  const sent = await capture(dono, () => pick(dono, "Save"));
+  await expectMessage(dono, "“Beef piece” went into the recipe.");
   // 0.5 × 40.00 ÷ 0.80
   await dono.goto(`${LIST}/${SAUCE}`);
-  await expect(
-    dono.getByRole("link", { name: /^Peça de carne/ }),
-  ).toBeVisible();
+  await expect(dono.getByRole("link", { name: /^Beef piece/ })).toBeVisible();
   await has(dono, "R$ 25.00");
 
   const undo = await capture(dono, async () => {
-    await dono.getByRole("link", { name: /^Peça de carne/ }).click();
-    await pick(dono, "Tirar da receita");
+    await dono.getByRole("link", { name: /^Beef piece/ }).click();
+    await pick(dono, "Take out of the recipe");
   });
-  await expectMessage(dono, "“Peça de carne” saiu da receita.");
+  await expectMessage(dono, "“Beef piece” left the recipe.");
   const before = [...lineRows(SAUCE), ...recipeRow(SAUCE)];
   for (const action of [sent, undo]) {
     const answer = await replay(phones.chef.context.request, action, []);
@@ -678,16 +678,16 @@ test("P-15. Loss answered on the onion, weighed before cleaning: the loss is not
   query(`update public.items set loss_percent = null, loss_status = 'missing'
          where id = '${ONION}';`);
   await page.goto(`${LIST}/${SAUCE}/receita`);
-  await pick(page, "Cebola");
-  await type(page, "Quantidade", "100");
-  await page.getByRole("radio", { name: "Antes de limpar" }).check();
-  await pick(page, "Salvar");
-  await expectMessage(page, "“Cebola” entrou na receita.");
-  await open(page, SAUCE, "Molho branco");
+  await pick(page, "Onion");
+  await type(page, "Quantity", "100");
+  await page.getByRole("radio", { name: "Before cleaning" }).check();
+  await pick(page, "Save");
+  await expectMessage(page, "“Onion” went into the recipe.");
+  await open(page, SAUCE, "White sauce");
   await expect(gaps(page)).toHaveCount(0);
   // Corrected, it opens with the answer that was given.
-  await page.getByRole("link", { name: /^Cebola/ }).click();
+  await page.getByRole("link", { name: /^Onion/ }).click();
   await expect(
-    page.getByRole("radio", { name: "Antes de limpar" }),
+    page.getByRole("radio", { name: "Before cleaning" }),
   ).toBeChecked();
 });

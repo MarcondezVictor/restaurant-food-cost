@@ -57,18 +57,21 @@ export function Extras({
   });
 
   return (
-    <Frame title="O que mais tem na nota?" back={back} screen="extras">
-      <AnswerForm label="Pronto" onAnswer={answer}>
+    <Frame title="What else is on the invoice?" back={back} screen="extras">
+      <AnswerForm label="Done" onAnswer={answer}>
         <p className="text-muted">
-          São divididos entre as linhas da nota, pelo valor de cada uma.
+          Shared among the lines of the invoice, by the value of each.
         </p>
-        <MoneyField label="Frete" autoFocus {...field("freight")} />
+        <MoneyField label="Freight" autoFocus {...field("freight")} />
         <MoneyField
-          label="Impostos e outras despesas"
-          hint="ST, IPI, seguro."
+          label="Taxes and other charges"
+          hint="ST, IPI, insurance."
           {...field("charges")}
         />
-        <MoneyField label="Desconto da nota inteira" {...field("discount")} />
+        <MoneyField
+          label="Discount on the whole invoice"
+          {...field("discount")}
+        />
       </AnswerForm>
     </Frame>
   );

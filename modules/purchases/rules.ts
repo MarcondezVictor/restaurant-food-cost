@@ -48,27 +48,29 @@ export function readMoney(text: string): Checked<string> {
   const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   if (!value)
-    return fail("Escreva só o valor, com ponto nos centavos, como 576.00.");
+    return fail(
+      "Type only the value, with a dot before the cents, like 576.00.",
+    );
   if ((decimal!.split(".")[1]?.replace(/0+$/, "").length ?? 0) > 2)
-    return fail("O valor tem no máximo 2 casas depois do ponto.");
+    return fail("The value has at most 2 digits after the dot.");
   if (compare(value, MAX_MONEY) > 0)
-    return fail("Esse valor é grande demais. Confira os números.");
+    return fail("This value is too large. Check the numbers.");
   return ok(toDecimal(value, 2));
 }
 
 // The total of the invoice.
 export function checkTotal(text: string): Checked<string> {
-  if (text.trim() === "") return fail("Escreva o total da nota.");
+  if (text.trim() === "") return fail("Type the invoice total.");
   const total = readMoney(text);
   if (total.ok && compare(toFraction(total.value)!, ZERO) === 0)
-    return fail("O total da nota precisa ser maior que zero.");
+    return fail("The invoice total must be more than zero.");
   return total;
 }
 
 // What a line cost: free goods are 0.
 export function checkLineValue(text: string): Checked<string> {
   return text.trim() === ""
-    ? fail("Escreva o valor da linha. Se veio de graça, escreva 0.")
+    ? fail("Type the line value. If it was free, type 0.")
     : readMoney(text);
 }
 
@@ -84,7 +86,7 @@ export function checkLineDiscount(
   const discount = checkExtra(text);
   if (!discount.ok) return discount;
   return compare(toFraction(discount.value)!, toFraction(value)!) > 0
-    ? fail("O desconto é maior que o valor da linha. Confira os dois.")
+    ? fail("The discount is more than the line value. Check both.")
     : discount;
 }
 
@@ -104,11 +106,13 @@ export function checkInvoiceNumber(text: string): Checked<string | null> {
   const typed = text.replace(/[\s.]/g, "");
   if (typed === "") return ok(null);
   if (!/^\d+$/.test(typed))
-    return fail("Escreva só os algarismos do número da nota.");
+    return fail("Type only the digits of the invoice number.");
   const number = typed.replace(/^0+/, "");
   if (number === "") return ok(null);
   return number.length > 9
-    ? fail("O número da nota tem até 9 algarismos. Esse parece outro código.")
+    ? fail(
+        "The invoice number has up to 9 digits. This looks like another code.",
+      )
     : ok(number);
 }
 
@@ -149,9 +153,9 @@ export function checkInvoiceDate(day: unknown, today: string): Checked<string> {
     date.toISOString().slice(0, 10) !== day ||
     day < FIRST_DAY
   )
-    return fail("Confira a data da nota.");
+    return fail("Check the invoice date.");
   return day > today
-    ? fail("Essa data ainda não chegou. Confira o dia na nota.")
+    ? fail("This date has not come yet. Check the day on the invoice.")
     : ok(day);
 }
 
@@ -178,14 +182,12 @@ export function checkArrivalDate(
   if (day === null || day === invoiceDate) return ok(null);
   // A real day first, and only then one that has not come yet.
   const date = checkInvoiceDate(day, LAST_DAY);
-  if (!date.ok) return fail("Confira o dia em que a mercadoria chegou.");
+  if (!date.ok) return fail("Check the day the goods arrived.");
   if (date.value > today)
-    return fail(
-      "Esse dia ainda não chegou. Confira quando a mercadoria chegou.",
-    );
+    return fail("This day has not come yet. Check when the goods arrived.");
   return Math.abs(daysBetween(invoiceDate, date.value)) > ARRIVAL_DAYS
     ? fail(
-        `A mercadoria chegou mais de ${ARRIVAL_DAYS} dias longe da data da nota? Confira os dois dias.`,
+        `The goods arrived more than ${ARRIVAL_DAYS} days away from the invoice date? Check both days.`,
       )
     : ok(date.value);
 }
@@ -197,13 +199,15 @@ const MAX_DESCRIPTION = 120;
 export function checkDescription(text: string): Checked<string> {
   const description = cleanName(text);
   if (description === "")
-    return fail("Escreva o que é, como “Produto de limpeza”.");
+    return fail("Type what it is, like “Cleaning product”.");
   if (description.length > MAX_DESCRIPTION)
     return fail(
-      `A descrição pode ter até ${MAX_DESCRIPTION} letras. Use uma menor.`,
+      `The description can have up to ${MAX_DESCRIPTION} letters. Use a shorter one.`,
     );
   return description.replace(/\D/g, "").length >= 8
-    ? fail("Isso parece telefone, CPF ou CNPJ. Escreva só o que foi comprado.")
+    ? fail(
+        "This looks like a phone, CPF or CNPJ number. Type only what was bought.",
+      )
     : ok(description);
 }
 
@@ -236,7 +240,7 @@ export type PaidLine = {
   readonly baseQuantityStatus: Input["status"];
 };
 
-// For the cost rules of items. The total of an invoice "para conferir" proved
+// For the cost rules of items. The total of an invoice "to check" proved
 // nothing yet, so its prices are informed, not real.
 export function toPurchase(line: PaidLine): Purchase {
   return {
@@ -278,20 +282,20 @@ export function checkLineQuantity(
   unit: MeasureUnit | null,
 ): Checked<string> {
   if (text.trim() === "")
-    return fail("Escreva quanto veio. Se não veio, toque em Voltar.");
+    return fail("Type how much came. If it did not come, tap Back.");
   const decimal = parseTyped(text);
   const typed = decimal === null ? null : toFraction(decimal);
   if (!typed)
-    return fail("Escreva só o número, com ponto se precisar, como 1.5.");
+    return fail("Type only the number, with a dot if needed, like 1.5.");
   if (compare(typed, ZERO) === 0)
-    return fail("Escreva quanto veio. Se não veio, toque em Voltar.");
+    return fail("Type how much came. If it did not come, tap Back.");
   const value = multiply(typed, MEASURES[unit ?? "un"].factor);
   const quantity = plain(value);
   if (compare(toFraction(quantity)!, value) !== 0)
-    return fail("Esse número tem casas demais depois do ponto.");
+    return fail("This number has too many digits after the dot.");
   return isQuantity(quantity)
     ? ok(quantity)
-    : fail("Essa quantidade é grande demais. Confira os números.");
+    : fail("This quantity is too large. Check the numbers.");
 }
 
 // One g, ml or un of a product sold loose, in base units of the item.

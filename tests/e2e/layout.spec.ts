@@ -127,12 +127,12 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${LIST}/${EGGS}?passo=embalagens-tiradas`, null, true],
     [SAUCE, null, true],
     [PORTION, null, true],
-    [`${SAUCE}/receita`, "Já pus tudo", false],
-    [`${SAUCE}/receita?passo=quanto-${LETTUCE}`, "Salvar", false],
-    [`${SAUCE}/receita?passo=rende`, "Salvar", false],
+    [`${SAUCE}/receita`, "That is all", false],
+    [`${SAUCE}/receita?passo=quanto-${LETTUCE}`, "Save", false],
+    [`${SAUCE}/receita?passo=rende`, "Save", false],
     [`${SAUCE}/receita/insumo-novo`, "Continue", false],
-    [`${PORTION}/receita?passo=rende`, "Salvar", false],
-    [`${PORTION}/receita?passo=pecas`, "Cadastrar insumo novo", false],
+    [`${PORTION}/receita?passo=rende`, "Save", false],
+    [`${PORTION}/receita?passo=pecas`, "Add a new ingredient", false],
     [SUPPLIERS, "Add supplier", true],
     [`${SUPPLIERS}/novo`, "Save", false],
     [`${SUPPLIERS}/arquivados`, null, true],
@@ -144,19 +144,19 @@ test("L-01. On both phones the main button is in sight and nothing is covered", 
     [`${SUPPLIER}/insumo-novo`, "Continue", false],
     [PRODUCT, null, true],
     [`${PRODUCT}?passo=nota`, "Save", false],
-    [PURCHASES, "Lançar nota", true],
-    [`${PURCHASES}?mostrar=conferir`, "Lançar nota", true],
+    [PURCHASES, "Add invoice", true],
+    [`${PURCHASES}?mostrar=conferir`, "Add invoice", true],
     [`${PURCHASES}/canceladas`, null, true],
-    [`${PURCHASES}/lancar`, "Cadastrar fornecedor novo", false],
-    [`${PURCHASES}/nota/${INVOICE}`, "Conferir", true],
-    [`${PURCHASES}/nota/${INVOICE}?pagina=2`, "Conferir", true],
-    [`${ENTER}/nova`, "Continuar", false],
-    [EDIT, "Conferir", false],
-    [`${EDIT}?passo=linha-${LINE}`, "Pronto", false],
+    [`${PURCHASES}/lancar`, "Add a new supplier", false],
+    [`${PURCHASES}/nota/${INVOICE}`, "Check", true],
+    [`${PURCHASES}/nota/${INVOICE}?pagina=2`, "Check", true],
+    [`${ENTER}/nova`, "Continue", false],
+    [EDIT, "Check", false],
+    [`${EDIT}?passo=linha-${LINE}`, "Done", false],
     [`${EDIT}?passo=outra`, null, false],
-    [`${EDIT}?passo=nao-insumo`, "Pronto", false],
-    [`${EDIT}?passo=extras`, "Pronto", false],
-    [`${EDIT}?passo=conferir`, "Salvar para conferir", false],
+    [`${EDIT}?passo=nao-insumo`, "Done", false],
+    [`${EDIT}?passo=extras`, "Done", false],
+    [`${EDIT}?passo=conferir`, "Save to check", false],
     [`${EDIT}/colocar`, "Add a new ingredient", false],
     [`${EDIT}/insumo-novo`, "Continue", false],
     [STOCK, "Contar estoque", true],
@@ -205,10 +205,10 @@ test("L-02. With the keyboard open, the field and the button are both in sight",
     page.getByLabel("How many boxes", { exact: true }),
   ).toBeFocused();
   await page.setViewportSize(KEYBOARD);
-  const value = page.getByLabel("Valor da linha", { exact: true });
+  const value = page.getByLabel("Line value", { exact: true });
   await value.fill("580");
   await expect(value).toBeInViewport({ ratio: 1 });
-  await expect(button("Pronto")).toBeInViewport({ ratio: 1 });
+  await expect(button("Done")).toBeInViewport({ ratio: 1 });
   await expectClear("line with keyboard");
 });
 
@@ -216,9 +216,9 @@ test("L-03. The toast stays above the button and the tab bar, and covers nothing
   await page.setViewportSize(SMALL);
   await page.goto(`${LIST}/${EGGS}`);
   await button("Archive ingredient").click();
-  await expectMessage(page, "“Ovo” archived.");
+  await expectMessage(page, "“Egg” archived.");
   await button("Undo").click();
-  await expectMessage(page, "“Ovo” is back.");
+  await expectMessage(page, "“Egg” is back.");
   await button("Thrown away Nothing, all of it is used").click();
   await button("Yes, but not sure how much").click();
   await expect(button("Undo")).toBeVisible();
@@ -346,10 +346,10 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   // in sight.
   await page.goto(`${LIST}/${EGGS}`);
   await button("Archive ingredient").click();
-  await expectMessage(page, "“Ovo” archived.");
+  await expectMessage(page, "“Egg” archived.");
   await expectClear("computer with toast");
   await button("Undo").click();
-  await expectMessage(page, "“Ovo” is back.");
+  await expectMessage(page, "“Egg” is back.");
   await page.goto(LIST);
   await expect(
     page
@@ -359,20 +359,20 @@ test("L-05. On the computer the side menu takes the place of the bars, by mouse 
   ).toBeInViewport({ ratio: 1 });
 });
 
-test("L-06. On the computer Notas and Contagens keep the list beside what was chosen in it", async () => {
+test("L-06. On the computer Invoices and Contagens keep the list beside what was chosen in it", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const supplier = /^Distribuidora de Alimentos Exemplo/;
+  const supplier = /^Example Food Distributor/;
 
   // Nothing chosen: the list is the page, with its main action at the top,
   // and room beside it says what goes there.
   await page.goto(PURCHASES);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Compras" }),
+    page.getByRole("heading", { level: 1, name: "Purchases" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Escolha uma nota na lista para ver aqui."),
+    page.getByText("Choose an invoice on the list to see it here."),
   ).toBeVisible();
-  const enter = page.getByRole("link", { name: "Lançar nota", exact: true });
+  const enter = page.getByRole("link", { name: "Add invoice", exact: true });
   await expect(enter).toHaveCount(1);
   expect((await enter.boundingBox())!.y).toBeLessThan(100);
   await expectClear("computer invoices");
@@ -380,11 +380,11 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   // A click opens the invoice beside the list, marked in it; the list stays.
   await page.getByRole("main").getByRole("link", { name: supplier }).click();
   await expect(page).toHaveURL(new RegExp(`${PURCHASES}/nota/${INVOICE}$`));
-  const invoices = page.getByRole("navigation", { name: "Compras" });
+  const invoices = page.getByRole("navigation", { name: "Purchases" });
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Distribuidora de Alimentos Exemplo",
+      name: "Example Food Distributor",
     }),
   ).toBeVisible();
   await expect(invoices.getByRole("link", { name: supplier })).toHaveAttribute(
@@ -396,7 +396,7 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   // action at the top, the cards side by side, and the lines as a table.
   const check = page
     .getByRole("main")
-    .getByRole("link", { name: "Conferir", exact: true });
+    .getByRole("link", { name: "Check", exact: true });
   await expect(check).toBeInViewport({ ratio: 1 });
   expect((await check.boundingBox())!.y).toBeLessThan(150);
   expect((await page.getByRole("main").boundingBox())!.width).toBeGreaterThan(
@@ -404,13 +404,13 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   );
   const card = (name: string) =>
     page.getByRole("heading", { level: 2, name, exact: true });
-  expect((await card("Total da nota").boundingBox())!.y).toBe(
-    (await card("Soma das linhas").boundingBox())!.y,
+  expect((await card("Invoice total").boundingBox())!.y).toBe(
+    (await card("Sum of the lines").boundingBox())!.y,
   );
   // Every column fits beside the list, the status of each line included.
-  const table = page.getByRole("table", { name: "Linhas da nota" });
+  const table = page.getByRole("table", { name: "Invoice lines" });
   await expect(
-    table.getByRole("columnheader", { name: "Custo por kg, l ou un" }),
+    table.getByRole("columnheader", { name: "Cost per kg, l or unit" }),
   ).toBeVisible();
   const status = (await table
     .getByRole("columnheader", { name: "Status" })
@@ -440,11 +440,11 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   ).toHaveCount(1);
   await page
     .getByRole("list", { name: "Contagens" })
-    .getByRole("link", { name: /^14\/12/ })
+    .getByRole("link", { name: /^14 Dec/ })
     .click();
   await expect(page).toHaveURL(new RegExp(`${STOCK}/${COUNT}$`));
   const counts = page.getByRole("navigation", { name: "Estoque" });
-  await expect(counts.getByRole("link", { name: /^14\/12/ })).toHaveAttribute(
+  await expect(counts.getByRole("link", { name: /^14 Dec/ })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -456,6 +456,6 @@ test("L-06. On the computer Notas and Contagens keep the list beside what was ch
   await page.goto(`${PURCHASES}/nota/${INVOICE}`);
   await expect(invoices).toBeHidden();
   await expect(
-    header(page).getByRole("link", { name: "Compras" }),
+    header(page).getByRole("link", { name: "Purchases" }),
   ).toBeVisible();
 });

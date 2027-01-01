@@ -40,8 +40,8 @@ export function Ingredients({
   return (
     <List
       {...props}
-      title={`O que vai em “${name}”?`}
-      hint="Água não precisa."
+      title={`What goes into “${name}”?`}
+      hint="No need for water."
       ingredients={ingredients}
       added={
         new Map(
@@ -53,11 +53,11 @@ export function Ingredients({
       }
       top={
         added.length > 0 && (
-          <Rows label="Já está na receita">
+          <Rows label="Already in the recipe">
             {added.map(({ line, item }) => (
               <Row key={line.itemId} onClick={() => props.onPick(line.itemId)}>
                 <RowTitle
-                  title={item?.name ?? "Ingrediente"}
+                  title={item?.name ?? "Ingredient"}
                   line={quantityPhrase(line.quantity, line.baseUnit)}
                 />
               </Row>
@@ -65,7 +65,7 @@ export function Ingredients({
           </Rows>
         )
       }
-      main={lines.length > 0 && <Button onClick={onDone}>Já pus tudo</Button>}
+      main={lines.length > 0 && <Button onClick={onDone}>That is all</Button>}
     />
   );
 }
@@ -78,9 +78,9 @@ export function Pieces({
   return (
     <List
       {...props}
-      title="Qual peça você corta?"
+      title="Which piece do you cut?"
       note={note}
-      hint="Escolha do jeito que ela chega, antes de limpar."
+      hint="Choose it as it arrives, before cleaning."
       // Nobody cuts a liquid.
       ingredients={ingredients.filter(
         (one) => one.kind === "purchased" && one.baseUnit !== "ml",
@@ -129,18 +129,18 @@ function List({
       )}
       {unknown && (
         <p role="status" className="text-muted">
-          Nenhum insumo com esse nome.
+          No ingredient with this name.
         </p>
       )}
       {found.length > 0 && (
-        <Rows label="Insumos">
+        <Rows label="Ingredients">
           {found.map((one) => (
             <Row key={one.id} onClick={() => onPick(one.id)}>
               <RowTitle
                 title={one.name}
                 line={
                   added.has(one.id)
-                    ? `Já está na receita · ${added.get(one.id)}`
+                    ? `Already in the recipe · ${added.get(one.id)}`
                     : one.kind === "prepared" && KIND_LABELS.prepared
                 }
               />
@@ -159,7 +159,7 @@ function List({
               : newPath
           }
         >
-          {unknown ? `Cadastrar “${name}”` : "Cadastrar insumo novo"}
+          {unknown ? `Add “${name}”` : "Add a new ingredient"}
         </ButtonLink>
       </BottomBar>
     </Frame>

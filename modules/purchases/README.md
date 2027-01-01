@@ -1,6 +1,6 @@
 # Purchase invoices
 
-Owner: repository owner. Routes: `/empresa/[companyId]/compras` (list; `?mostrar=conferir`, `?pagina=2`), `…/canceladas`, `…/nota/[purchaseId]` (a saved invoice), `…/lancar` (whose invoice it is) and `…/lancar/[supplierId]/[nota]` (the editor; `nota` is `nova`, or the id of the invoice being corrected), with `…/colocar` and `…/insumo-novo` inside. Registry id: `purchases.list`, tab "Compras".
+Owner: repository owner. Routes: `/empresa/[companyId]/compras` (list; `?mostrar=conferir`, `?pagina=2`), `…/canceladas`, `…/nota/[purchaseId]` (a saved invoice), `…/lancar` (whose invoice it is) and `…/lancar/[supplierId]/[nota]` (the editor; `nota` is `nova`, or the id of the invoice being corrected), with `…/colocar` and `…/insumo-novo` inside. Registry id: `purchases.list`, tab "Purchases".
 
 ## 1. Goal
 
@@ -20,13 +20,13 @@ Nobody deletes. Permission per person (#18) narrows who reads prices.
 
 The supplier, the paper (date, total, number, and the day the goods arrived when it was another day), the products that came, the check. `tests/e2e/purchases.spec.ts` counts a 5-line invoice from the home:
 
-| 5 lines, everything matches                     | Taps | "Next" key | Typed fields |
-| ----------------------------------------------- | ---- | ---------- | ------------ |
-| Everything typed                                | 15   | 5          | 11           |
-| "Como da última vez" for the quantity of a line | 20   | 0          | 6            |
+| 5 lines, everything matches                 | Taps | "Next" key | Typed fields |
+| ------------------------------------------- | ---- | ---------- | ------------ |
+| Everything typed                            | 15   | 5          | 11           |
+| "Like last time" for the quantity of a line | 20   | 0          | 6            |
 
 - **The draft is on the phone** (`draft.ts`, `storage.ts`): one per person, company and supplier, and another for each invoice being corrected. It is kept at every answer. Its id becomes the id of the invoice, so a lost answer and a second tap make one invoice.
-- **"Está certo" is about the numbers that were on the screen.** Another value, discount, quantity or date asks again (`putLine`, `putPaper`). The database keeps the answer as it was sent, so this lives in the draft.
+- **"Looks right" is about the numbers that were on the screen.** Another value, discount, quantity or date asks again (`putLine`, `putPaper`). The database keeps the answer as it was sent, so this lives in the draft.
 - **The server asks again.** `savePurchase` runs the checks with what is stored. If the phone said "all right" and the server has a question, nothing is saved and the question goes to the screen.
 - **A 23505 is not always a repeated invoice**: `isNumberTaken` looks at the constraint.
 - **The last price on the ingredient** comes from `getLastPrice`. It has its part of the freight, taxes and discount of the invoice, and says so. When the invoice does not add up, it says that they are still out. `items` does not import this module: the page of the ingredient puts the two together.
@@ -37,7 +37,7 @@ The supplier, the paper (date, total, number, and the day the goods arrived when
 Columns and limits: `supabase/migrations/20261222000000_r13_purchases.sql` and `20270101000000_purchase_arrival.sql`.
 
 - `purchases`: one invoice of one supplier. Date, optional number, total, and three values of the whole invoice: `freight`, `charges` (ST, IPI, insurance and other expenses) and `discount`. No person, tax number or payment data.
-- **`arrival_date`: the day the goods arrived, empty when it was the invoice date** (#113). Under "Data da nota": "Chegou no mesmo dia da nota" and one tap for another day, from 31 days before to 31 days after the invoice date, and never in the future (the day of São Paulo, as the invoice date). Typed as the invoice date, or left behind when the invoice date moves to it, it is stored empty, so a later change of the invoice date takes it along.
+- **`arrival_date`: the day the goods arrived, empty when it was the invoice date** (#113). Under "Invoice date": "Arrived on the invoice date" and one tap for another day, from 31 days before to 31 days after the invoice date, and never in the future (the day of São Paulo, as the invoice date). Typed as the invoice date, or left behind when the invoice date moves to it, it is stored empty, so a later change of the invoice date takes it along.
 - **`stock_date` is the day the invoice counts in the stock:** `coalesce(arrival_date, invoice_date)`, made by the database. The average cost, the usage of a period and the food cost read it, straight or in the view. The invoice date keeps the rest: the repeated-invoice check, the price history and the last purchase of a recipe.
 - `purchase_lines`: a product of that supplier **or** a description (what is not an item), with the value and the discount of the line.
 
@@ -50,9 +50,9 @@ Rules that later code must know:
 - **The checks use `net_total`.** They look for typing mistakes, so they compare paper with paper.
 - **`base_quantity` is written only by a trigger**, with the packages of that moment (ADR 0012, rule 7). `baseQuantity()` in `rules.ts` is the same rule, for the screen. A package corrected later changes no line. Writing the quantity again calculates it again, on purpose.
 - **A missing base quantity is filled once**, when someone answers the size of the package or of one unit. Correcting that answer later does not touch the line again.
-- **`checked` is proved by the database**: the sum matches to the cent and no line is in doubt. The taps on "Está certo" are the word of the person.
+- **`checked` is proved by the database**: the sum matches to the cent and no line is in doubt. The taps on "Looks right" are the word of the person.
 - **A line `in_doubt` does not count as a price**, nor in the history that the checks use: a line the sum points to, or one with a price or quantity question with no answer. The previous price stays. The average in the stock leaves it out and is an estimate (R24); the food cost has to decide what it does with it (R25).
-- **The other lines of an invoice "para conferir" count**, as `informed`. In a checked one they are `real`.
+- **The other lines of an invoice "to check" count**, as `informed`. In a checked one they are `real`.
 - **An invoice is saved with at least one line.** Cancelling is what takes everything out.
 - **The number is unique per supplier** among invoices that are not cancelled.
 - **The supplier of an invoice and the product of a line never change.** The wrong supplier: cancel it and enter it again.

@@ -110,24 +110,24 @@ export function Paper({
 
   return (
     <Frame
-      title="O que está escrito na nota?"
+      title="What does the invoice say?"
       back={back}
       note={supplierName}
       screen="papel"
     >
       <AnswerForm
-        label="Continuar"
+        label="Continue"
         loading={asking}
-        loadingLabel="Conferindo…"
+        loadingLabel="Checking…"
         onAnswer={answer}
       >
         <ChoiceList
-          label="Data da nota"
+          label="Invoice date"
           name="when"
           options={[
-            { value: "today", label: "Hoje" },
-            { value: "yesterday", label: "Ontem" },
-            { value: "other", label: "Outro dia" },
+            { value: "today", label: "Today" },
+            { value: "yesterday", label: "Yesterday" },
+            { value: "other", label: "Another day" },
           ]}
           value={when}
           onChange={typed(setWhen, "date")}
@@ -135,7 +135,7 @@ export function Paper({
         />
         {when === "other" && (
           <Field
-            label="Qual dia"
+            label="Which day"
             name="day"
             type="date"
             max={today}
@@ -147,7 +147,7 @@ export function Paper({
         {otherDay ? (
           <>
             <Field
-              label="Dia em que a mercadoria chegou"
+              label="Day the goods arrived"
               name="arrival"
               type="date"
               max={today}
@@ -162,29 +162,29 @@ export function Paper({
                 setErrors((old) => ({ ...old, arrival: undefined }));
               }}
             >
-              Chegou no mesmo dia da nota
+              Arrived on the invoice date
             </Button>
           </>
         ) : (
           <p className="flex flex-wrap items-center gap-x-2">
-            <span className="text-muted">Chegou no mesmo dia da nota.</span>
+            <span className="text-muted">Arrived on the invoice date.</span>
             <Button variant="link" onClick={() => setOtherDay(true)}>
-              Chegou em outro dia
+              Arrived on another day
             </Button>
           </p>
         )}
         <MoneyField
-          label="Total da nota"
+          label="Invoice total"
           name="total"
-          hint="O valor final, já com frete e desconto."
+          hint="The final value, with freight and discount."
           autoFocus
           value={total}
           onChange={typed(setTotal, "total")}
           error={errors.total}
         />
         <Field
-          label="Número da nota (se tiver)"
-          hint="Só o número. Não escreva CPF, CNPJ nem dados de pagamento."
+          label="Invoice number (if any)"
+          hint="Only the number. Do not type a CPF, CNPJ or payment data."
           name="number"
           inputMode="numeric"
           autoComplete="off"
@@ -199,7 +199,7 @@ export function Paper({
               {alreadyEntered(other, today)}
             </StatusLine>
             <TextLink href={`/empresa/${companyId}/compras/nota/${other.id}`}>
-              Abrir essa nota
+              Open that invoice
             </TextLink>
           </div>
         )}

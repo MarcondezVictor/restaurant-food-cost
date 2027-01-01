@@ -44,11 +44,16 @@ export function OtherLine({
   }
 
   return (
-    <Frame title="O que é?" back={back} note="Não é insumo" screen="nao-insumo">
-      <AnswerForm label="Pronto" onAnswer={answer}>
+    <Frame
+      title="What is it?"
+      back={back}
+      note="Not an ingredient"
+      screen="nao-insumo"
+    >
+      <AnswerForm label="Done" onAnswer={answer}>
         <Field
-          label="Descrição"
-          hint="Como “Produto de limpeza” ou “Descartáveis”. Não escreva nome de pessoa, CPF nem dados de pagamento."
+          label="Description"
+          hint="Like “Cleaning product” or “Disposables”. Do not type the name of a person, a CPF or payment data."
           name="description"
           autoComplete="off"
           autoCapitalize="sentences"
@@ -61,9 +66,9 @@ export function OtherLine({
           error={errors.description}
         />
         <MoneyField
-          label="Valor"
+          label="Value"
           name="value"
-          hint="Entra só na soma da nota. Não conta no custo da comida."
+          hint="Counts only in the invoice total. Not in the food cost."
           value={value}
           onChange={(text) => {
             setValue(text);
@@ -74,7 +79,7 @@ export function OtherLine({
         {onRemove && (
           <div className="flex justify-end">
             <Button variant="dangerLink" onClick={onRemove}>
-              Não veio
+              Did not come
             </Button>
           </div>
         )}

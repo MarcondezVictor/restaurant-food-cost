@@ -35,23 +35,22 @@ import type {
 export function recipeGap(
   recipe: { hasYield: boolean } | null,
 ): { path: string; label: string } | null {
-  if (!recipe) return { path: "/receita", label: "a receita" };
+  if (!recipe) return { path: "/receita", label: "the recipe" };
   return recipe.hasYield
     ? null
-    : { path: `/receita?passo=rende${FROM_ITEM}`, label: "quanto rende" };
+    : { path: `/receita?passo=rende${FROM_ITEM}`, label: "how much it makes" };
 }
 
 const ZERO = toFraction(0)!;
 const ONE = MEASURES.un.factor;
 const THOUSAND = MEASURES.kg.factor;
-const TWO = toFraction(2)!;
 const HUNDRED = toFraction(100)!;
 
 const round = (value: Fraction, decimals: number) =>
   toFraction(toDecimal(value, decimals))!;
 const quoted = (name: string) => `“${name}”`;
 
-// A calculated amount, with the digits a scale has: "312,5 g", "7,2 kg".
+// A calculated amount, with the digits a scale has: "312.5 g", "7.2 kg".
 function tidy(value: Fraction, unit: BaseUnit): string {
   const isLarge = unit !== "un" && compare(value, THOUSAND) >= 0;
   const rounded = round(value, isLarge ? 0 : 1);
@@ -59,14 +58,14 @@ function tidy(value: Fraction, unit: BaseUnit): string {
   return formatAmount(compare(rounded, ZERO) === 0 ? value : rounded, unit);
 }
 
-// "8 L", "600 g (chute)", "Não sei".
+// "8 L", "600 g (guess)", "Not sure".
 export function quantityPhrase(
   { value, status }: StoredNumber,
   unit: BaseUnit,
 ): string {
-  if (value === null) return "Não sei";
+  if (value === null) return "Not sure";
   const said = formatAmount(toFraction(value)!, unit);
-  return status === "simulated" ? `${said} (chute)` : said;
+  return status === "simulated" ? `${said} (guess)` : said;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,7 +75,7 @@ export function quantityPhrase(
 type Yield = Pick<RecipeContent, "yield" | "yieldPackageId">;
 type Packed = Pick<LinkedItem, "baseUnit" | "packages">;
 
-// "7,2 kg", "120 conchas (7,2 kg)". null: nobody said it.
+// "7.2 kg", "120 ladles (7.2 kg)". null: nobody said it.
 function yieldPhrase(recipe: Yield, item: Packed): string | null {
   if (recipe.yield.value === null) return null;
   const typed = toFraction(recipe.yield.value)!;
@@ -86,7 +85,7 @@ function yieldPhrase(recipe: Yield, item: Packed): string | null {
   return `${countOf(typed, inside.name)}${size ? ` (${tidy(size, item.baseUnit)})` : ""}`;
 }
 
-// "Entendi: 120 conchas = 7,2 kg", while the yield is typed in a package.
+// "Read as 120 ladles = 7.2 kg", while the yield is typed in a package.
 export function understoodYield(
   typed: Fraction,
   packageId: string,
@@ -94,7 +93,7 @@ export function understoodYield(
 ): string {
   const name = packages.find(({ id }) => id === packageId)!.name;
   const size = packageSize(packageId, packages).value;
-  return `Entendi: ${countOf(typed, name)}${size ? ` = ${tidy(multiply(typed, size), baseUnit)}` : ""}`;
+  return `Read as ${countOf(typed, name)}${size ? ` = ${tidy(multiply(typed, size), baseUnit)}` : ""}`;
 }
 
 // What the yield becomes when a package it was said in changes. A pot that was
@@ -125,12 +124,12 @@ export function yieldChanged(
   const was = sizeWith(before);
   const now = sizeWith(after);
   if (!was || !now || compare(was, now) === 0) return null;
-  return `A receita rende ${countOf(toFraction(recipe.yield.value)!, inside.name)}: antes ${tidy(was, item.baseUnit)}, agora ${tidy(now, item.baseUnit)}. Confira.`;
+  return `The recipe makes ${countOf(toFraction(recipe.yield.value)!, inside.name)}: before ${tidy(was, item.baseUnit)}, now ${tidy(now, item.baseUnit)}. Check it.`;
 }
 
 // On the screen of the preparation, before one of its packages is taken out.
 export const YIELD_PACKAGE_NOTE =
-  "A receita rende nesta embalagem. Se tirar, o rendimento continua valendo.";
+  "The recipe yield is in this package. If you take it out, the yield still counts.";
 
 // ---------------------------------------------------------------------------
 // A piece cut into portions
@@ -180,20 +179,18 @@ export function cuttingPhrases(
 
 function eachPhrase(quantity: Fraction, unit: BaseUnit, made: Fraction) {
   const each = divide(quantity, made);
-  if (unit !== "un") return `Cada porção leva ${tidy(each, unit)} de peça.`;
+  if (unit !== "un")
+    return `Each portion takes ${tidy(each, unit)} of the piece.`;
   if (compare(each, ONE) > 0)
-    return `Cada porção leva ${formatNumber(round(each, 1))} peças.`;
+    return `Each portion takes ${formatNumber(round(each, 1))} pieces.`;
   const from = round(divide(made, quantity), 1);
-  return `De cada peça ${compare(from, TWO) < 0 ? "sai" : "saem"} ${formatNumber(from)} ${compare(from, ONE) === 0 ? "porção" : "porções"}.`;
+  return `Each piece makes ${formatNumber(from)} ${compare(from, ONE) === 0 ? "portion" : "portions"}.`;
 }
 
 function trimmedPhrase(trimmed: Fraction, whole: Fraction) {
-  if (compare(trimmed, ZERO) === 0) return "Nada ficou na limpeza.";
-  // The number people read: 1,5 kg "ficou", 2 kg and 500 g "ficaram".
-  const read =
-    compare(trimmed, THOUSAND) < 0 ? trimmed : divide(trimmed, THOUSAND);
+  if (compare(trimmed, ZERO) === 0) return "Nothing was trimmed off.";
   const percent = round(multiply(divide(trimmed, whole), HUNDRED), 1);
-  return `De ${tidy(whole, "g")}, ${tidy(trimmed, "g")} ${compare(read, TWO) < 0 ? "ficou" : "ficaram"} na limpeza (${formatNumber(percent)}%).`;
+  return `Of ${tidy(whole, "g")}, ${tidy(trimmed, "g")} was trimmed off (${formatNumber(percent)}%).`;
 }
 
 // ---------------------------------------------------------------------------
@@ -250,8 +247,8 @@ export function recipeCard(input: CardInput): RecipeCard | null {
     estimated:
       cost.status === "simulated" ? whyEstimated(recipe, input, data) : null,
     whole: whole.value
-      ? `A receita inteira custa ${formatMoney(whole.value)}${makes ? ` e rende ${makes}` : ""}.`
-      : makes && `A receita inteira rende ${makes}.`,
+      ? `The whole recipe costs ${formatMoney(whole.value)}${makes ? ` and makes ${makes}` : ""}.`
+      : makes && `The whole recipe makes ${makes}.`,
     missing: cost.value ? [] : missingOf(recipe, input, data),
     lines: recipe.lines.map((line) => {
       const { name, archived } = items.get(line.itemId)!;
@@ -310,44 +307,41 @@ function missingOf(
     const { id, name, kind, loss } = items.get(line.itemId)!;
     if (line.quantity.value === null)
       ask(
-        `Falta dizer quanto vai de ${quoted(name)}.`,
+        `Missing: how much ${quoted(name)} goes in.`,
         `${own}?passo=${lineStep(line)}${FROM_ITEM}`,
       );
     if (unitCost(id, data).value === null) {
       if (kind === "prepared")
         ask(
-          `${quoted(name)} ainda não tem custo. Veja o que falta nele.`,
+          `${quoted(name)} has no cost yet. See what it is missing.`,
           pathOf(id),
         );
       else if (!purchases.get(id)?.length) unpaid.push(quoted(name));
       else {
         const gap = unmeasured.get(id);
         ask(
-          `${quoted(name)} tem nota, mas falta a medida. ${gap?.sentence ?? "Veja o que falta nele."}`,
+          `${quoted(name)} has an invoice, but no size. ${gap?.sentence ?? "See what it is missing."}`,
           gap ? `${pathOf(id)}?passo=${gap.step}` : pathOf(id),
         );
       }
     }
     if (!line.beforeCleaning && loss.value === null)
       ask(
-        `Falta saber quanto de ${quoted(name)} vai para o lixo${kind === "prepared" ? " depois de pronto" : ""}.`,
+        `Missing: how much of ${quoted(name)} is thrown away${kind === "prepared" ? " once ready" : ""}.`,
         `${pathOf(id)}?passo=perda`,
       );
   }
   if (unpaid.length > 0)
     ask(
       unpaid.length === 1
-        ? `Falta o preço de 1 ingrediente: ${unpaid[0]}. Ele aparece quando você lançar a nota.`
-        : `Falta o preço de ${unpaid.length} ingredientes: ${listOf(unpaid)}. Eles aparecem quando você lançar as notas.`,
+        ? `No price yet for 1 ingredient: ${unpaid[0]}. It shows up when you add its invoice.`
+        : `No price yet for ${unpaid.length} ingredients: ${listOf(unpaid)}. They show up when you add the invoices.`,
       `${base}/compras/lancar`,
     );
 
   const askYield = `${own}?passo=rende${FROM_ITEM}`;
   if (recipe.yield.value === null)
-    ask(
-      "Falta dizer quanto rende. Sem isso não dá para saber o custo.",
-      askYield,
-    );
+    ask("Missing: how much it makes. Without it, there is no cost.", askYield);
   else if (recipe.yieldPackageId !== null) {
     const gap = missingInside(item, recipe.yieldPackageId, "prepared");
     const empty = item.packages.find(({ id }) => id === gap?.packageId);
@@ -363,7 +357,7 @@ function missingOf(
   return missing;
 }
 
-// "Estimado: o tamanho de 1 concha e a perda de “Cebola” são chutes."
+// "Estimated: the size of 1 ladle and the loss of “Onion” are guesses."
 function whyEstimated(
   recipe: RecipeContent,
   { item, items }: CardInput,
@@ -371,24 +365,24 @@ function whyEstimated(
 ): string {
   const guesses: string[] = [];
   const costs: string[] = [];
-  if (recipe.yield.status === "simulated") guesses.push("quanto rende");
+  if (recipe.yield.status === "simulated") guesses.push("how much it makes");
   const inside = item.packages.find(({ id }) => id === recipe.yieldPackageId);
   if (inside && packageSize(inside.id, item.packages).status === "simulated")
-    guesses.push(`o tamanho de 1 ${oneOf(inside.name)}`);
+    guesses.push(`the size of 1 ${oneOf(inside.name)}`);
   for (const line of recipe.lines) {
     const { id, name, loss } = items.get(line.itemId)!;
     if (line.quantity.status === "simulated")
-      guesses.push(`a quantidade de ${quoted(name)}`);
+      guesses.push(`the quantity of ${quoted(name)}`);
     if (!line.beforeCleaning && loss.status === "simulated")
-      guesses.push(`a perda de ${quoted(name)}`);
+      guesses.push(`the loss of ${quoted(name)}`);
     if (unitCost(id, data).status === "simulated") costs.push(quoted(name));
   }
   const reasons = [
     guesses.length > 0 &&
-      `${listOf(guesses)} ${guesses.length === 1 ? "é um chute" : "são chutes"}`,
-    costs.length > 0 && `o custo de ${listOf(costs)} é estimado`,
+      `${listOf(guesses)} ${guesses.length === 1 ? "is a guess" : "are guesses"}`,
+    costs.length > 0 && `the cost of ${listOf(costs)} is estimated`,
   ].filter((one) => typeof one === "string");
-  return `Estimado: ${reasons.join(", e ")}.`;
+  return `Estimated: ${reasons.join(", and ")}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -398,5 +392,5 @@ function whyEstimated(
 // `names`: from the ingredient down to the preparation it was going into.
 export function loopPhrase(names: readonly string[]): string {
   const [first, ...rest] = names.map(quoted);
-  return `${first} já leva ${rest.join(", que leva ")}. Um não pode ir dentro do outro.`;
+  return `${first} already has ${rest.join(", which has ")}. One cannot go inside the other.`;
 }

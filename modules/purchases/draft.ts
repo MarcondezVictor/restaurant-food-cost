@@ -44,7 +44,7 @@ export const isStarted = (draft: Draft) =>
   draft.total !== null || draft.lines.length > 0;
 
 // ---------------------------------------------------------------------------
-// Answers. "Está certo" is about the numbers that were on the screen: when one
+// Answers. "Looks right" is about the numbers that were on the screen: when one
 // of them changes, it is asked again.
 // ---------------------------------------------------------------------------
 
@@ -315,10 +315,10 @@ export function whatIsWrong(
     ({ productId }) => productId === null || productIds.includes(productId),
   )
     ? null
-    : "Um produto desta nota não é deste fornecedor. Tire essa linha e coloque de novo.";
+    : "A product on this invoice is not from this supplier. Remove that line and add it again.";
 }
 
-export const NO_LINES = "Coloque pelo menos um produto que veio na nota.";
+export const NO_LINES = "Add at least one product that came on the invoice.";
 
 // The same answers, whatever the version.
 export function isSameContent(a: Draft, b: Draft): boolean {

@@ -118,10 +118,10 @@ test("the percentage has one decimal, with a dot", () => {
 test("the days to add up start the day after the opening count", () => {
   assert.equal(dayAfter("2026-12-31"), "2027-01-01");
   assert.equal(dayAfter("2028-02-28"), "2028-02-29");
-  assert.equal(salesDays(PERIOD, TODAY), "02/12 a 29/12");
+  assert.equal(salesDays(PERIOD, TODAY), "2 Dec a 29 Dec");
   assert.equal(
     salesQuestion(PERIOD, TODAY),
-    "Quanto a casa vendeu de 02/12 a 29/12?",
+    "Quanto a casa vendeu de 2 Dec a 29 Dec?",
   );
 });
 
@@ -219,6 +219,6 @@ test("the period changed while the sales were typed", () => {
       { openingId: "x", opening: "2026-12-16", closing: "2026-12-20" },
       TODAY,
     ),
-    "Os dias mudaram enquanto você digitava: agora são de 17/12 a 20/12. Confira as vendas desses dias.",
+    "Os dias mudaram enquanto você digitava: agora são de 17 Dec a 20 Dec. Confira as vendas desses dias.",
   );
 });

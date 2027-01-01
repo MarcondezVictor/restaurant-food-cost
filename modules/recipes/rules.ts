@@ -7,7 +7,7 @@ import type { StoredRecipe } from "./types.ts";
 
 const ONE: Input = { value: 1, status: "real" };
 
-// What comes out, in base units of the preparation. "120 conchas" follows the
+// What comes out, in base units of the preparation. "120 ladles" follows the
 // size of the ladle of today (ADR 0012, rule 3): a ladle nobody weighed leaves
 // no yield, and correcting it corrects the recipe. `packages` are all the ones
 // of the preparation, archived ones included.

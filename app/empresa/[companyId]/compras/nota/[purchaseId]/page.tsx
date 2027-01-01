@@ -55,7 +55,7 @@ export default async function PurchasePage({
         <PurchaseScreen
           companyId={companyId}
           purchase={purchase}
-          supplierName={supplier?.name ?? "Fornecedor"}
+          supplierName={supplier?.name ?? "Supplier"}
           products={products}
           list={`${path}${listQuery(search)}`}
         />

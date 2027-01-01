@@ -93,7 +93,7 @@ export async function getPurchases(
     purchases: rows.slice(0, PAGE).map((row) => ({
       id: row.id,
       supplierId: row.supplier_id,
-      supplierName: names.get(row.supplier_id) ?? "Fornecedor",
+      supplierName: names.get(row.supplier_id) ?? "Supplier",
       date: row.invoice_date,
       arrival: row.arrival_date,
       total: toMoney(row.total),
@@ -537,7 +537,7 @@ async function toLastPrice(
     date: paid[0].invoice_date,
     purchases: rows.map((one) => ({
       id: one.id,
-      supplierName: names.get(one.supplier_id) ?? "Fornecedor",
+      supplierName: names.get(one.supplier_id) ?? "Supplier",
       state: one.state,
       extras: extrasOf({
         freight: toMoney(one.freight),

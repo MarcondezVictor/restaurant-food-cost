@@ -19,24 +19,24 @@ export function SomethingElse({
 }) {
   const router = useRouter();
   return (
-    <Frame title="O que mais veio?" back={back} screen="outra">
+    <Frame title="What else came?" back={back} screen="outra">
       <OptionButtons
         options={[
           {
-            label: "Um insumo que já cadastrei",
-            line: "entra na lista deste fornecedor",
+            label: "An ingredient already added",
+            line: "goes on the list of this supplier",
             picked: false,
             pick: () => router.push(`${path}/colocar`),
           },
           {
-            label: "Um insumo novo",
-            line: "cadastra e volta para a nota",
+            label: "A new ingredient",
+            line: "add it and come back to the invoice",
             picked: false,
             pick: () => router.push(`${path}/insumo-novo`),
           },
           {
-            label: "Não é insumo",
-            line: "limpeza, descartáveis",
+            label: "Not an ingredient",
+            line: "cleaning, disposables",
             picked: false,
             pick: onOther,
           },
