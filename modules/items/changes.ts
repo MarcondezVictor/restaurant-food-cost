@@ -10,6 +10,7 @@ import {
   countAnswer,
   groupAnswer,
   lossAnswer,
+  NOT_SURE,
   quantityAnswer,
   quantityPhrase,
   questionOf,
@@ -22,6 +23,7 @@ import {
   formatAmount,
   formatNumber,
   isSameName,
+  lowerFirst,
   nounOf,
   oneOf,
 } from "./text.ts";
@@ -73,9 +75,9 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const fail = (message: string) => ({ ok: false, message }) as const;
 
 export const UNIT_LOCKED =
-  "Esse insumo já tem ou já teve embalagem, fornecedor, contagem ou receita, e isso foi dito nessa medida. Para trocar, arquive este insumo e cadastre de novo.";
-const UNREADABLE = "Não deu para ler essa resposta. Responda de novo.";
-const GONE = "Essa pergunta não vale mais para este insumo.";
+  "This ingredient has or had a package, a supplier, a stock count or a recipe, all in this measure. To change it, archive this ingredient and add it again.";
+const UNREADABLE = "Could not read this answer. Answer again.";
+const GONE = "This question no longer applies to this ingredient.";
 
 export function readTarget(value: unknown): Target | null {
   if (typeof value !== "string") return null;
@@ -363,27 +365,28 @@ export function rowOf(
   });
   switch (target) {
     case "nome":
-      return row("Nome");
+      return row("Name");
     case "grupo":
-      return row("É comida ou bebida");
+      return row("Food or beverage");
     case "receita":
-      return row("Como você usa");
+      return row("How you use it");
     case "peso":
       // Not a pending answer: most items never need it.
       return item.kind === "purchased" && item.unitSize?.value === null
-        ? row("Peso de 1 unidade", "Só precisa se você compra por quilo")
-        : row("Peso de 1 unidade");
+        ? row("Weight of 1 unit", "Only needed if you buy it by the kilo")
+        : row("Weight of 1 unit");
     case "contagem":
-      return row("Conta em");
+      return row("Counted in");
     case "perda": {
       const { how } = lossBefore(item.loss);
-      if (how === "unknown") return row("Vai para o lixo", "Não sei");
-      if (how === "none") return row("Vai para o lixo", "Nada, usa tudo");
-      return row("Vai para o lixo");
+      if (how === "unknown") return row("Thrown away", NOT_SURE);
+      if (how === "none")
+        return row("Thrown away", "Nothing, all of it is used");
+      return row("Thrown away");
     }
     default: {
       const one = item.packages.find(({ id }) => id === packageOf(target));
-      return row(one ? `1 ${oneOf(one.name)} tem` : "");
+      return row(one ? `1 ${oneOf(one.name)} holds` : "");
     }
   }
 }
@@ -410,15 +413,15 @@ export function missingOf(
 ): { target: Target; label: string }[] {
   const missing: { target: Target; label: string }[] = [];
   if (item.group === null)
-    missing.push({ target: "grupo", label: "se é comida ou bebida" });
+    missing.push({ target: "grupo", label: "food or beverage" });
   for (const { id, name, quantity } of item.packages)
     if (quantity.status === "missing")
       missing.push({
         target: `quanto-${id}`,
-        label: `quanto vem em 1 ${oneOf(name)}`,
+        label: `how much comes in 1 ${oneOf(name)}`,
       });
   if (item.loss.status === "missing")
-    missing.push({ target: "perda", label: "a perda" });
+    missing.push({ target: "perda", label: "the loss" });
   return missing;
 }
 
@@ -433,13 +436,13 @@ export type NewPackage = {
   quantity: StoredNumber;
 };
 
-// The packages the item has, to offer each in another size. "Caixa de 20" is
-// already a size of "Caixa", so it counts as "Caixa". "Cesta de vime" is the
+// The packages the item has, to offer each in another size. "Box of 20" is
+// already a size of "Box", so it counts as "Box". "Basket of wicker" is the
 // whole name of something.
 export function otherSizes(used: readonly string[]): string[] {
   const isUsed = (name: string) => used.some((one) => isSameName(one, name));
   const bases = used.map((name) => {
-    const [first] = cleanName(name).split(" de ");
+    const [first] = cleanName(name).split(" of ");
     return nounOf(first)?.name ?? (isUsed(first) ? first : cleanName(name));
   });
   return bases.filter(
@@ -449,7 +452,7 @@ export function otherSizes(used: readonly string[]): string[] {
 
 // What it is called until its quantity is known.
 export function otherSize(base: string): string {
-  return `${base} de outro tamanho`;
+  return `${base} of another size`;
 }
 
 function nameWithSize(
@@ -467,19 +470,19 @@ function nameWithSize(
       : nounOf(inner)
         ? countOf(value, inner)
         : `${formatNumber(value)} ${inner}`;
-  return `${base} de ${amount}`;
+  return `${base} of ${amount}`;
 }
 
-// "Caixa" of "Caixa de 20", when what follows is how much fits in it, said the
-// way nameWithSize says it. null for any other name: "Caixa menor", and also
-// "Caixa de 20 kg" of something counted by the unit.
+// "Box" of "Box of 20", when what follows is how much fits in it, said the
+// way nameWithSize says it. null for any other name: "Small box", and also
+// "Box of 20 kg" of something counted by the unit.
 function baseOfSized(
   name: string,
   inner: string | null,
   baseUnit: BaseUnit,
 ): string | null {
   const [, base, what = ""] =
-    /^(.+?) de \d[\d.]*(?:,\d+)?(?:\s?(\D.*))?$/.exec(cleanName(name)) ?? [];
+    /^(.+?) of \d[\d,]*(?:\.\d+)?(?:\s?(\D.*))?$/.exec(cleanName(name)) ?? [];
   if (base === undefined) return null;
   const sizes =
     inner !== null
@@ -488,8 +491,8 @@ function baseOfSized(
   return sizes.some((one) => isSameName(one, what)) ? base : null;
 }
 
-// The name of a package after its quantity is corrected: "Caixa de 20" with 24
-// inside is "Caixa de 24". null: the name stays, and there is nothing to say.
+// The name of a package after its quantity is corrected: "Box of 20" with 24
+// inside is "Box of 24". null: the name stays, and there is nothing to say.
 // `kept`: it should have changed and cannot.
 export function renamedBy(
   item: StoredItem,
@@ -501,15 +504,15 @@ export function renamedBy(
   if (!one || !base || quantity === null) return null;
   const name = nameWithSize(base, quantity, one.inner, item.baseUnit);
   if (name === cleanName(one.name)) return null;
-  const kept = `O nome continua “${one.name}”`;
+  const kept = `The name stays “${one.name}”`;
   if (item.packages.some((o) => o.id !== packageId && isSameName(o.name, name)))
-    return { kept: `${kept}, porque este insumo já tem “${name}”.` };
+    return { kept: `${kept}, because this ingredient already has “${name}”.` };
   return checkPackageName(name, []).ok
     ? { name }
-    : { kept: `${kept}, porque o nome com a quantidade ficou comprido.` };
+    : { kept: `${kept}, because the name with the quantity is too long.` };
 }
 
-// "Caixa de 20", "Caixa de 5 kg", "Caixa de 12 bandejas": a package like one
+// "Box of 20", "Box of 5 kg", "Box of 12 trays": a package like one
 // the item already has gets its name from how much is in it. When that is not
 // enough, `why` says to the person why they are asked for a name.
 export function sizedName(
@@ -521,20 +524,20 @@ export function sizedName(
 ): { name: string } | { why: string } {
   if (quantity.value === null)
     return {
-      why: `Este insumo já tem ${oneOf(base)}. Sem a quantidade, o app não sabe que nome dar. Escreva um, como “${base} menor”.`,
+      why: `This ingredient already has ${oneOf(base)}. Without the quantity, the app cannot name this one. Type a name, like “Small ${lowerFirst(base)}”.`,
     };
   const name = nameWithSize(base, quantity.value, inner, baseUnit);
   if (used.some((one) => isSameName(one, name)))
     return {
-      why: `Este insumo já tem ${oneOf(name)}. Escreva outro nome para esta, por exemplo com a marca ou o fornecedor.`,
+      why: `This ingredient already has ${oneOf(name)}. Type another name for this one, for example with the brand or the supplier.`,
     };
   return checkPackageName(name, []).ok
     ? { name }
-    : { why: "O nome com a quantidade ficou comprido. Escreva um menor." };
+    : { why: "The name with the quantity is too long. Type a shorter one." };
 }
 
 export function unitChanged(baseUnit: BaseUnit): string {
-  return `A medida deste insumo mudou para “${RECIPE_LABELS[baseUnit]}” enquanto você respondia. A embalagem não entrou. Cadastre de novo na medida nova.`;
+  return `The measure of this ingredient changed to “${RECIPE_LABELS[baseUnit]}” while you answered. The package was not added. Add it again in the new measure.`;
 }
 
 // The same package sent again, after the answer to the first try was lost.

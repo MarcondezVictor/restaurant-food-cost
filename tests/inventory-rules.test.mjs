@@ -128,16 +128,19 @@ test("what is typed in a field", () => {
     return result.ok ? result.value : "refused";
   };
   assert.equal(value("3", null), "3");
-  assert.equal(value("1,5", "kg"), "1500");
+  assert.equal(value("1.5", "kg"), "1500");
+  assert.equal(value("1,500", "g"), "1500");
+  // A decimal comma is refused, never read as another number.
+  assert.equal(value("1,5", "kg"), "refused");
   assert.equal(value("500", "ml"), "500");
   assert.equal(value("0", null), "0");
-  assert.equal(value("0,0", "kg"), "0");
+  assert.equal(value("0.0", "kg"), "0");
   assert.equal(value("  ", null), null);
-  assert.equal(value("1,5", null), "refused");
+  assert.equal(value("1.5", null), "refused");
   assert.equal(value("três", null), "refused");
   assert.equal(value("-1", "g"), "refused");
   assert.equal(value("NaN", "g"), "refused");
-  assert.equal(value("0,0000001", "g"), "refused");
+  assert.equal(value("0.0000001", "g"), "refused");
 });
 
 test("the limit of a number is the one of the database", () => {
@@ -147,7 +150,7 @@ test("the limit of a number is the one of the database", () => {
   });
   assert.equal(checkAmount("10000001", null).ok, false);
   assert.deepEqual(checkAmount("10000", "kg"), { ok: true, value: "10000000" });
-  assert.equal(checkAmount("10000,001", "kg").ok, false);
+  assert.equal(checkAmount("10000.001", "kg").ok, false);
 });
 
 test("a count left open: older than yesterday", () => {

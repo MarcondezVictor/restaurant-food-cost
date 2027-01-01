@@ -2,7 +2,7 @@
 
 // Server actions of the suppliers module, in the AGENTS.md section 8 order:
 // validate input, check session and role, write and confirm, revalidate,
-// return a message in Portuguese. Arguments are unknown and validated from
+// return a message in English. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
@@ -19,6 +19,7 @@ import {
   checkInvoiceName,
   checkSupplierName,
   isSameWay,
+  NO_INVOICE_NAME,
   wayOfNew,
   waysOf,
 } from "./rules.ts";
@@ -31,19 +32,18 @@ import type {
 } from "./types.ts";
 
 const MODULE = "suppliers.list";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
 const SUPPLIER_NOT_FOUND =
-  "Fornecedor não encontrado, ou já arquivado. Volte para a lista.";
+  "Supplier not found, or already archived. Go back to the list.";
 const PRODUCT_NOT_FOUND =
-  "Produto não encontrado, ou já fora da lista. Volte para o fornecedor.";
+  "Product not found, or already off the list. Go back to the supplier.";
 const UNREADABLE =
-  "Não deu para ler essa resposta. Atualize a tela e responda de novo.";
-const TRY_AGAIN = "Não deu para salvar agora. Tente de novo.";
+  "Could not read this answer. Refresh the page and answer again.";
+const TRY_AGAIN = "Could not save now. Try again.";
 const UNIT_CHANGED =
-  "A medida deste insumo mudou enquanto você respondia. O produto não entrou. Coloque de novo.";
+  "The measure of this ingredient changed while you answered. The product was not added. Add it again.";
 const changedBefore = (now: string) =>
-  `Alguém mudou esse nome antes de você. Agora está “${now}”. O seu não foi salvo.`;
+  `Someone changed this name before you. It is now “${now}”. Yours was not saved.`;
 
 const listPath = (companyId: string) =>
   `/empresa/${companyId}/compras/fornecedores`;
@@ -88,18 +88,18 @@ async function repeated(
   const active = await find(false);
   if (active)
     return {
-      message: `Você já tem “${active.name}”.`,
+      message: `You already have “${active.name}”.`,
       link: {
-        label: "Abrir esse fornecedor",
+        label: "Open this supplier",
         href: `${listPath(companyId)}/${active.id}`,
       },
     };
   const archived = await find(true);
   return archived
     ? {
-        message: `“${archived.name}” está arquivado. Traga de volta em vez de cadastrar outro.`,
+        message: `“${archived.name}” is archived. Bring it back instead of adding another.`,
         link: {
-          label: "Ver arquivados",
+          label: "See archived",
           href: `${listPath(companyId)}/arquivados`,
         },
       }
@@ -139,7 +139,7 @@ export async function saveSupplier(
   revalidate(companyId);
   return {
     status: "ok",
-    message: `“${name.value}” cadastrado.`,
+    message: `“${name.value}” added.`,
     id: data[0].id,
     name: name.value,
   };
@@ -186,7 +186,7 @@ export async function renameSupplier(
     if (!now || now.archived) return fail(SUPPLIER_NOT_FOUND);
     if (now.name !== name.value) return fail(changedBefore(now.name));
   }
-  return { status: "ok", message: "Salvo.", id, name: name.value };
+  return { status: "ok", message: "Saved.", id, name: name.value };
 }
 
 // Input of both: { companyId, supplierId }.
@@ -218,9 +218,9 @@ async function setSupplierArchived(
     .select("name");
   if (error?.code === "23505") {
     const supplier = await getSupplier(companyId, supplierId);
-    const name = supplier ? `“${supplier.name}”` : "com esse nome";
+    const name = supplier ? `“${supplier.name}”` : "supplier with this name";
     return failed(
-      `Já existe outro ${name} na lista. Arquive esse outro antes de trazer este de volta.`,
+      `There is already another ${name} in the list. Archive that one before bringing this one back.`,
     );
   }
   if (error) return failed(TRY_AGAIN);
@@ -230,7 +230,7 @@ async function setSupplierArchived(
   const { name } = data[0];
   return {
     status: "ok",
-    message: archivedAt ? `“${name}” arquivado.` : `“${name}” voltou.`,
+    message: archivedAt ? `“${name}” archived.` : `“${name}” is back.`,
   };
 }
 
@@ -276,7 +276,7 @@ export async function addProduct(input: unknown): Promise<AddProductResult> {
   };
   if (!item || item.archived || item.kind !== "purchased")
     return behind(
-      "Esse insumo saiu da lista dos comprados enquanto você respondia. Escolha outro.",
+      "This ingredient is no longer a bought one: it changed while you answered. Pick another.",
     );
   if (item.baseUnit !== baseUnit) return behind(UNIT_CHANGED);
   const option = waysOf(item, products).find((one) => isSameWay(one.way, way));
@@ -326,7 +326,7 @@ export async function addProduct(input: unknown): Promise<AddProductResult> {
   }
   return {
     status: "ok",
-    message: `“${item.name}” entrou na lista de “${supplier.name}”.`,
+    message: `“${item.name}” added to the list of “${supplier.name}”.`,
     productId,
   };
 }
@@ -353,7 +353,8 @@ export async function saveNewProduct(
   const ask = (why?: string): NewProductResult => ({
     status: "ask",
     message,
-    reason: why && `O insumo foi salvo, mas não entrou na lista. ${why}`,
+    reason:
+      why && `The ingredient was saved, but not added to the list. ${why}`,
   });
   try {
     const answers = readAnswers(sent)!;
@@ -372,7 +373,7 @@ export async function saveNewProduct(
     if (there)
       return {
         status: "added",
-        message: `“${item.name}” entrou na lista.`,
+        message: `“${item.name}” added to the list.`,
         productId: there.id,
       };
 
@@ -430,8 +431,8 @@ async function setProductArchived(
   return {
     status: "ok",
     message: archivedAt
-      ? `“${product.itemName}” saiu da lista.`
-      : `“${product.itemName}” voltou para a lista.`,
+      ? `“${product.itemName}” removed from the list.`
+      : `“${product.itemName}” is back in the list.`,
   };
 }
 
@@ -478,7 +479,7 @@ export async function nameOnInvoice(
       .is("archived_at", null);
     if (now?.length !== 1) return fail(PRODUCT_NOT_FOUND);
     if (now[0].invoice_name !== name.value)
-      return fail(changedBefore(now[0].invoice_name ?? "Ainda sem nome"));
+      return fail(changedBefore(now[0].invoice_name ?? NO_INVOICE_NAME));
   }
-  return { status: "ok", message: "Salvo.", id, name: name.value ?? "" };
+  return { status: "ok", message: "Saved.", id, name: name.value ?? "" };
 }

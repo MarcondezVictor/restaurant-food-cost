@@ -49,7 +49,7 @@ export function checkAmount(
   const decimal = parseTyped(text);
   const typed = decimal === null ? null : toFraction(decimal);
   if (!typed)
-    return fail("Escreva só o número, com vírgula se precisar, como 1,5.");
+    return fail("Escreva só o número, com ponto se precisar, como 1.5.");
   const value = multiply(typed, MEASURES[unit ?? "un"].factor);
   if (compare(value, MAX_QUANTITY) > 0)
     return fail("Essa quantidade é grande demais. Confira os números.");
@@ -60,7 +60,7 @@ export function checkAmount(
     );
   return compare(toFraction(quantity)!, value) === 0
     ? ok(quantity)
-    : fail("Esse número tem casas demais depois da vírgula.");
+    : fail("Esse número tem casas demais depois do ponto.");
 }
 
 // ---------------------------------------------------------------------------

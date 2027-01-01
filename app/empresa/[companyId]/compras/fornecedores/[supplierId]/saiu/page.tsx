@@ -27,7 +27,7 @@ export default async function RemovedProductsPage({
 
   return (
     <Screen
-      title="O que saiu da lista"
+      title="What left the list"
       back={{ label: supplier.name, href: `${list}/${supplierId}` }}
     >
       <RemovedProducts

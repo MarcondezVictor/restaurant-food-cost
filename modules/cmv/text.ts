@@ -316,9 +316,9 @@ export const maybePhrase = (one: Crossing) =>
 
 export const CMV = "CMV";
 
-// "28,4%": one decimal, stored in full.
+// "28.4%": one decimal, stored in full.
 export const formatPercent = (percent: string, decimals = 1) =>
-  `${toDecimal(toFraction(percent)!, decimals).replace(".", ",")}%`;
+  `${toDecimal(toFraction(percent)!, decimals)}%`;
 
 // The days to add up in the POS: from the day after the opening count to the
 // day of the closing count.

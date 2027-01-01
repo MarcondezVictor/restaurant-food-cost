@@ -39,13 +39,13 @@ const UNITS: Record<BaseUnit, MeasureUnit[]> = {
   un: ["un"],
 };
 
-// "1500" g as it would be typed: "1,5" kg. `unit` is null for packages.
+// "1500" g as it would be typed: "1.5" kg. `unit` is null for packages.
 function typedAs(quantity: string | null, units: readonly MeasureUnit[]) {
   const [unit = null] = units;
   const value = quantity === null ? null : toFraction(quantity);
   if (!value) return { text: "", unit };
   const text = plain(divide(value, MEASURES[unit ?? "un"].factor));
-  return { text: text.replace(".", ","), unit };
+  return { text, unit };
 }
 
 type Errors = { quantity?: string; value?: string; discount?: string };

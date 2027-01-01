@@ -60,7 +60,7 @@ export type QuestionProps = {
   keepTyping: (answers: Answers) => void;
 };
 
-// `nameOnly`: the kind is not asked. `resale`: "Vendo do jeito que chega" is
+// `nameOnly`: the kind is not asked. `resale`: "I sell it as it arrives" is
 // offered; it answers the loss too, so it is only for a new item.
 export function Question(
   props: QuestionProps & {
@@ -77,7 +77,7 @@ export function Question(
   if (step === "grupo") {
     return (
       <>
-        <p className="text-muted">Se vai nos dois, escolha onde usa mais.</p>
+        <p className="text-muted">If both, pick where you use it most.</p>
         <OptionButtons
           options={(Object.keys(GROUPS) as ItemGroup[]).map((group) => ({
             ...GROUPS[group],
@@ -115,11 +115,11 @@ export function Question(
   if (step === "peso") {
     return (
       <NumberQuestion
-        label="Peso ou volume de 1 unidade"
+        label="Weight or volume of 1 unit"
         hint={
           bought
-            ? "Olhe na embalagem ou pese uma. Serve para quando você compra por quilo."
-            : "Pese uma."
+            ? "Check the package or weigh one. It is used when you buy it by the kilo."
+            : "Weigh one."
         }
         units={SIZE_UNITS}
         before={answers.unitSize}
@@ -137,8 +137,8 @@ export function Question(
       <>
         {step === "chegada" && bought && !answers.resale && (
           <p className="text-muted">
-            O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha
-            Solto.
+            Does the weight change every time, like a bunch, a cut or a box of
+            meat? Pick Loose.
           </p>
         )}
         <PackageQuestion {...props} />
@@ -150,7 +150,7 @@ export function Question(
     const units = quantityUnits(answers, at);
     return (
       <NumberQuestion
-        label="Quantidade"
+        label="Quantity"
         hint={quantityHint(answers.kind, units[0])}
         units={units}
         before={answers.levels[at].quantity}
@@ -181,8 +181,8 @@ export function Question(
     const loss = answers.loss?.how === "percent" ? answers.loss : null;
     return (
       <NumberQuestion
-        label="Porcentagem (%)"
-        hint="Por exemplo, 10 quando 1 quilo rende 900 g."
+        label="Percentage (%)"
+        hint="For example, 10 when 1 kilo gives 900 g."
         units={["un"]}
         percent
         before={
@@ -222,7 +222,7 @@ function NameQuestion({
   return (
     <TypedQuestion onAnswer={answer}>
       <Field
-        label="Nome"
+        label="Name"
         name="name"
         autoComplete="off"
         autoCapitalize="sentences"
@@ -236,7 +236,7 @@ function NameQuestion({
       />
       {!nameOnly && (
         <ChoiceList
-          label="De onde vem"
+          label="Where it comes from"
           name="kind"
           options={(Object.keys(KIND_LABELS) as ItemKind[]).map((value) => ({
             value,
@@ -281,7 +281,7 @@ function PackageQuestion({ step, answers, go }: QuestionProps) {
   );
 }
 
-// The packages the app knows, and "Outra…" to type another name. The ones in
+// The packages the app knows, and "Other…" to type another name. The ones in
 // use are left out, or offered as another size when `onOtherSize` is there.
 export function PackagePicker({
   kind,
@@ -339,7 +339,7 @@ export function PackagePicker({
       });
     }
     options.push({
-      label: custom ? `Outra: ${custom}` : "Outra…",
+      label: custom ? `Other: ${custom}` : "Other…",
       picked: custom !== null,
       pick: () => setTyping(true),
     });
@@ -353,23 +353,23 @@ function LossQuestion({ answers, go }: QuestionProps) {
     <>
       <p className="text-muted">
         {answers.kind === "purchased"
-          ? "Casca, talo, osso, água do pacote."
-          : "O que evapora no fogo não conta aqui. Não conte a limpeza da peça: ela entra no rendimento."}
+          ? "Peel, stem, bone, water in the pack."
+          : "What evaporates on the stove does not count here. Do not count trimming the cut: it goes in the yield."}
       </p>
       <OptionButtons
         options={[
           {
-            label: "Não, usa tudo",
+            label: "No, all of it is used",
             picked: how === "none",
             pick: () => go(answerLoss(answers, "none")),
           },
           {
-            label: "Sim, sei a porcentagem",
+            label: "Yes, I know the percentage",
             picked: how === "percent",
             pick: () => go(answerLoss(answers, "percent"), "perda-porcentagem"),
           },
           {
-            label: "Vou pesar antes e depois",
+            label: "I will weigh before and after",
             picked: how === "weigh",
             pick: () => go(answerLoss(answers, "weigh"), "perda-pesar"),
           },
@@ -417,14 +417,14 @@ function WeighQuestion({ answers, go, keepTyping }: QuestionProps) {
   const fields = [
     {
       name: "before",
-      label: "Peso inteiro",
-      hint: "Use a mesma medida nos dois: g ou kg.",
+      label: "Whole weight",
+      hint: "Use the same measure in both: g or kg.",
       value: before,
       set: (text: string) => type({ before: text }),
     },
     {
       name: "after",
-      label: "Peso limpo",
+      label: "Clean weight",
       value: after,
       set: (text: string) => type({ after: text }),
     },

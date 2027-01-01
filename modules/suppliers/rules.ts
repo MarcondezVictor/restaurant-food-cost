@@ -18,15 +18,15 @@ export const MAX_NAME = 120;
 // The shortest one it looks for is a phone number with no area code.
 const DIGITS_OF_A_PHONE = 8;
 
-const tooLong = `O nome pode ter até ${MAX_NAME} letras. Use um menor.`;
+const tooLong = `The name can have up to ${MAX_NAME} letters. Use a shorter one.`;
 
 export function checkSupplierName(typed: string): Checked<string> {
   const name = cleanName(typed);
-  if (name === "") return fail("Escreva o nome do fornecedor.");
+  if (name === "") return fail("Type the name of the supplier.");
   if (name.length > MAX_NAME) return fail(tooLong);
   if (name.replace(/\D/g, "").length >= DIGITS_OF_A_PHONE)
     return fail(
-      "Isso parece telefone, CPF ou CNPJ. Escreva só o nome da empresa.",
+      "This looks like a phone, CPF or CNPJ number. Type only the name of the company.",
     );
   return { ok: true, value: name };
 }
@@ -39,18 +39,21 @@ export function checkInvoiceName(typed: string): Checked<string | null> {
 }
 
 export function productsLine(count: number): string {
-  if (count === 0) return "Nenhum produto ainda";
-  return count === 1 ? "1 produto" : `${count} produtos`;
+  if (count === 0) return "No products yet";
+  return count === 1 ? "1 product" : `${count} products`;
 }
+
+// The name on the invoice, while nobody knows it.
+export const NO_INVOICE_NAME = "No name yet";
 
 // ---------------------------------------------------------------------------
 // How it is sold
 // ---------------------------------------------------------------------------
 
 export const LOOSE_LABELS: Record<BaseUnit, string> = {
-  g: "Solto, por quilo",
-  ml: "Solto, por litro",
-  un: "Solto, por unidade",
+  g: "Loose, by the kilo",
+  ml: "Loose, by the litre",
+  un: "Loose, by the unit",
 };
 
 type Sized = Pick<LinkedItem, "baseUnit" | "unitSizeUnit">;
@@ -88,21 +91,21 @@ export function missingSize(
   if (item.baseUnit !== "un" || looseUnit === null || looseUnit === "un")
     return null;
   if (item.unitSizeUnit === looseUnit) return null;
-  return `Falta o ${looseUnit === "g" ? "peso" : "volume"} de 1 unidade`;
+  return `Missing the ${looseUnit === "g" ? "weight" : "volume"} of 1 unit`;
 }
 
-// "“Ovo” em caixa já está na lista."
+// "“Egg” by the box is already in the list."
 export function alreadyThere(itemName: string, way: Way, label: string) {
   const how =
-    way.packageId === null ? `${lowerFirst(label)},` : `em ${oneOf(label)}`;
-  return `“${itemName}” ${how} já está na lista.`;
+    way.packageId === null ? `${lowerFirst(label)},` : `by the ${oneOf(label)}`;
+  return `“${itemName}” ${how} is already in the list.`;
 }
 
-// The answers of "Como ele chega?". An archived package is not offered.
+// The answers of "How does it arrive?". An archived package is not offered.
 export type WayOption = {
   way: Way;
   label: string;
-  // "12 bandejas"
+  // "12 trays"
   line: string | null;
   // This supplier already sells it like this.
   sold: boolean;
@@ -128,7 +131,7 @@ export function waysOf(
         { packageId: one.id, looseUnit: null },
         one.name,
         one.quantity.value === null
-          ? "Falta a quantidade"
+          ? "Quantity missing"
           : quantityAnswer(one, item.baseUnit),
       ),
     );
@@ -159,12 +162,12 @@ export function toProduct(row: SupplierItemRow, item: LinkedItem): Product {
         : { packageId: row.package_id, looseUnit: null },
     wayLabel: row.loose_unit
       ? LOOSE_LABELS[row.loose_unit]
-      : (inside?.name ?? "Embalagem"),
+      : (inside?.name ?? "Package"),
     invoiceName: row.invoice_name,
     mark: item.archived
-      ? "Insumo arquivado"
+      ? "Ingredient archived"
       : inside?.archived
-        ? "Embalagem arquivada"
+        ? "Package archived"
         : null,
     missing: missingSize(item, row.loose_unit),
     archived: row.archived_at !== null,
@@ -182,7 +185,7 @@ export function soldInNotes(
   return Object.fromEntries(
     Object.entries(names).map(([packageId, who]) => [
       packageId,
-      `${namesLine(who)} ${who.length === 1 ? "vende" : "vendem"} nesta embalagem: se tirar, o produto fica na lista ${who.length === 1 ? "dele" : "deles"} marcado “Embalagem arquivada”.`,
+      `${namesLine(who)} ${who.length === 1 ? "sells" : "sell"} in this package: if you remove it, the product stays in their list, marked “Package archived”.`,
     ]),
   );
 }
@@ -191,10 +194,10 @@ export const byName = (a: Product, b: Product) =>
   a.itemName.localeCompare(b.itemName, "pt-BR") ||
   a.wayLabel.localeCompare(b.wayLabel, "pt-BR");
 
-// "Caixa · na nota: OVO BCO CX 360"
+// "Box · on the invoice: WHITE EGGS BOX 360"
 export function productLine(product: Product): string {
   const parts = [product.wayLabel];
   if (product.missing) parts.push(lowerFirst(product.missing));
-  if (product.invoiceName) parts.push(`na nota: ${product.invoiceName}`);
+  if (product.invoiceName) parts.push(`on the invoice: ${product.invoiceName}`);
   return parts.join(" · ");
 }

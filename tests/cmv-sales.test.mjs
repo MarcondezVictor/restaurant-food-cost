@@ -31,10 +31,10 @@ const plain = (text) => text && text.replaceAll("\u00a0", " ");
 const PERIOD = { openingId: "x", opening: "2026-12-01", closing: "2026-12-29" };
 
 test("the sales are read as they are typed", () => {
-  assert.deepEqual(checkSales("110.000,00"), { ok: true, value: "110000.00" });
+  assert.deepEqual(checkSales("110,000.00"), { ok: true, value: "110000.00" });
   assert.deepEqual(checkSales("110000"), { ok: true, value: "110000.00" });
-  assert.deepEqual(checkSales("0,01"), { ok: true, value: "0.01" });
-  assert.deepEqual(checkSales("100.000.000"), {
+  assert.deepEqual(checkSales("0.01"), { ok: true, value: "0.01" });
+  assert.deepEqual(checkSales("100,000,000"), {
     ok: true,
     value: "100000000.00",
   });
@@ -49,24 +49,27 @@ test("sales that cannot be saved say what to do", () => {
     ok: false,
     message: "As vendas precisam ser maiores que zero.",
   });
-  assert.equal(checkSales("100.000.000,01").ok, false);
-  assert.equal(checkSales("1,234").ok, false);
+  assert.equal(checkSales("100,000,000.01").ok, false);
+  assert.equal(checkSales("1.234").ok, false);
+  // A decimal comma is refused, never read as another number.
+  assert.equal(checkSales("110.000,00").ok, false);
+  assert.equal(checkSales("0,01").ok, false);
   assert.equal(checkSales("-5").ok, false);
   assert.equal(checkSales("NaN").ok, false);
   assert.equal(checkSales("Infinity").ok, false);
 });
 
 test("food goes from zero to the total, and beverage is the rest", () => {
-  assert.deepEqual(checkFood("88.000", "110000.00"), {
+  assert.deepEqual(checkFood("88,000", "110000.00"), {
     ok: true,
     value: "88000.00",
   });
   assert.deepEqual(checkFood("0", "110000.00"), { ok: true, value: "0.00" });
-  assert.deepEqual(checkFood("110.000,00", "110000.00"), {
+  assert.deepEqual(checkFood("110,000.00", "110000.00"), {
     ok: true,
     value: "110000.00",
   });
-  assert.deepEqual(checkFood("110.000,01", "110000.00"), {
+  assert.deepEqual(checkFood("110,000.01", "110000.00"), {
     ok: false,
     message: "A comida deu mais que o total. Confira os dois.",
   });
@@ -77,7 +80,7 @@ test("food goes from zero to the total, and beverage is the rest", () => {
 
 test("the server reads the total, the food only when it was typed, and the two days", () => {
   const days = { opening: "2026-12-01", closing: "2026-12-29" };
-  assert.deepEqual(readSalesInput({ total: "100.000", food: null, ...days }), {
+  assert.deepEqual(readSalesInput({ total: "100,000", food: null, ...days }), {
     ok: true,
     value: { total: "100000.00", food: null, ...days },
   });
@@ -105,11 +108,11 @@ test("the percentage before saving, and the cost above the sales", () => {
   );
 });
 
-test("the percentage has one decimal, with a comma", () => {
-  assert.equal(formatPercent("28.40000000000000000000"), "28,4%");
-  assert.equal(formatPercent("28"), "28,0%");
-  assert.equal(formatPercent("21.95"), "22,0%");
-  assert.equal(formatPercent("-0.5"), "-0,5%");
+test("the percentage has one decimal, with a dot", () => {
+  assert.equal(formatPercent("28.40000000000000000000"), "28.4%");
+  assert.equal(formatPercent("28"), "28.0%");
+  assert.equal(formatPercent("21.95"), "22.0%");
+  assert.equal(formatPercent("-0.5"), "-0.5%");
 });
 
 test("the days to add up start the day after the opening count", () => {
@@ -171,21 +174,21 @@ test("why there is no percentage (14c, 14d, 14l)", () => {
 test("the sales in a sentence", () => {
   assert.equal(
     plain(salesMeaning("total", "110000.00")),
-    "Vendas: R$ 110.000,00.",
+    "Vendas: R$ 110,000.00.",
   );
   assert.equal(
     plain(salesMeaning("beverage", "22000.00")),
-    "Vendas de bebida: R$ 22.000,00.",
+    "Vendas de bebida: R$ 22,000.00.",
   );
-  assert.equal(plain(restLine("22000.00")), "Bebida: R$ 22.000,00, o resto.");
+  assert.equal(plain(restLine("22000.00")), "Bebida: R$ 22,000.00, o resto.");
   assert.equal(salesLine(null), "Falta digitar. Toque para digitar.");
   assert.equal(
     plain(salesLine({ id: "x", total: "110000.00", food: null })),
-    "R$ 110.000,00, sem separar comida e bebida.",
+    "R$ 110,000.00, sem separar comida e bebida.",
   );
   assert.equal(
     plain(salesLine({ id: "x", total: "110000.00", food: "88000.00" })),
-    "R$ 110.000,00: comida R$ 88.000,00 e bebida R$ 22.000,00.",
+    "R$ 110,000.00: comida R$ 88,000.00 e bebida R$ 22,000.00.",
   );
 });
 

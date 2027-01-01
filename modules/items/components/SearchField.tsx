@@ -12,9 +12,9 @@ export function SearchField({
 }) {
   return (
     <Field
-      label="Procurar pelo nome"
+      label="Search by name"
       hideLabel
-      placeholder="Procurar pelo nome"
+      placeholder="Search by name"
       icon={
         <svg
           viewBox="0 0 24 24"

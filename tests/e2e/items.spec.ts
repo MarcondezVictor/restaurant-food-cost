@@ -1,7 +1,7 @@
 // Ingredient list and setup wizard (#53), end to end: a nested package with
-// its taps counted, "Não sei" and the mark in the list, a draft that survives
+// its taps counted, "Not sure" and the mark in the list, a draft that survives
 // closing the page, saving without internet, an answer of the server lost on
-// the way, "Corrigir", a repeated name, archive with undo, and the roles that
+// the way, "Correct", a repeated name, archive with undo, and the roles that
 // may not write. Self-contained: its own company (Restaurant V) and e2e-i-
 // accounts. Selectors by role, label and visible text; no fixed waits.
 import {
@@ -39,7 +39,7 @@ type Person = keyof typeof PEOPLE;
 
 const WRONG_ROLE = "Only the owner and admins can open this. Ask the owner.";
 const OFFLINE =
-  "Sem internet. Suas respostas estão guardadas neste celular. Toque em “Está certo” de novo quando ela voltar.";
+  "No internet. Your answers are kept on this phone. Tap “Looks right” again when it is back.";
 
 const phones = {} as Record<
   Person,
@@ -78,12 +78,12 @@ const asks = (page: Page, question: string) =>
 
 async function type(page: Page, label: string, text: string) {
   await page.getByLabel(label, { exact: true }).fill(text);
-  await pick(page, "Continuar");
+  await pick(page, "Continue");
 }
 
 const inList = (page: Page, name: string) =>
   page
-    .getByRole("list", { name: "Insumos" })
+    .getByRole("list", { name: "Ingredients" })
     .getByRole("listitem")
     .filter({ has: page.getByText(name, { exact: true }) });
 
@@ -106,17 +106,17 @@ function stored(name: string): string[] {
     order by i.created_at;`);
 }
 
-const FOOD = "Comida carne, arroz, tempero";
-const BEVERAGE = "Bebida refrigerante, cerveja, suco";
+const FOOD = "Food meat, rice, seasoning";
+const BEVERAGE = "Beverage soda, beer, juice";
 
 // Bought by weight, loose, nothing thrown away: the shortest item.
 async function answerLoose(page: Page, name: string) {
-  await type(page, "Nome", name);
+  await type(page, "Name", name);
   await pick(page, FOOD);
-  await pick(page, "Por peso (g ou kg)");
-  await pick(page, "Solto, sem embalagem");
-  await pick(page, "Não, usa tudo");
-  await asks(page, `Confira: ${name}`);
+  await pick(page, "By weight (g or kg)");
+  await pick(page, "Loose, no package");
+  await pick(page, "No, all of it is used");
+  await asks(page, `Check: ${name}`);
 }
 
 // --- steps ------------------------------------------------------------------
@@ -129,10 +129,10 @@ test("I-01. Everyone signs in; the owner opens an empty list from the tab", asyn
   const { page } = phones.dono;
   await page.goto("/");
   await tabBar(page).getByRole("link", { name: "Ingredients" }).click();
-  await asks(page, "Insumos");
+  await asks(page, "Ingredients");
   await expectMessage(
     page,
-    "Nenhum insumo ainda. Comece pelos que você mais compra.",
+    "No ingredients yet. Start with the ones you buy most.",
   );
   await expectNoSideScroll(page, "items-empty");
 });
@@ -140,91 +140,89 @@ test("I-01. Everyone signs in; the owner opens an empty list from the tab", asyn
 test("I-02. A box of eggs, package inside package, with the taps counted", async () => {
   const { page } = phones.dono;
   taps = 0;
-  await tap(page.getByRole("link", { name: "Cadastrar insumo" }));
-  await asks(page, "Que insumo é esse?");
-  await expect(page.getByText("1 de 6", { exact: true })).toBeVisible();
+  await tap(page.getByRole("link", { name: "Add ingredient" }));
+  await asks(page, "What ingredient is it?");
+  await expect(page.getByText("1 of 6", { exact: true })).toBeVisible();
   // The question has the whole screen.
   await expect(tabBar(page)).toBeHidden();
-  await type(page, "Nome", "  Ovo   branco ");
-  await asks(page, "É comida ou bebida?");
-  await expect(page.getByText("1 de 6", { exact: true })).toBeVisible();
+  await type(page, "Name", "  White   egg ");
+  await asks(page, "Is it food or beverage?");
+  await expect(page.getByText("1 of 6", { exact: true })).toBeVisible();
   await expectNoSideScroll(page, "items-group");
   await pick(page, FOOD);
-  await asks(page, "Como você usa?");
-  await pick(page, "Por unidade");
-  await asks(page, "Quanto pesa uma unidade?");
-  await pick(page, "Não sei");
-  await asks(page, "Como ele chega?");
+  await asks(page, "How do you use it?");
+  await pick(page, "By the unit");
+  await asks(page, "How much does 1 unit weigh?");
+  await pick(page, "Not sure");
+  await asks(page, "How does it arrive?");
   await expectNoSideScroll(page, "items-arrives");
-  await pick(page, "Caixa");
-  await asks(page, "O que vem dentro de 1 caixa?");
+  await pick(page, "Box");
+  await asks(page, "What comes inside 1 box?");
   // A package already in this item is not offered again.
-  await expect(option(page, "Caixa")).toHaveCount(0);
-  await pick(page, "Bandeja");
-  await asks(page, "Quantas bandejas vêm em 1 caixa?");
-  await type(page, "Quantidade", "12");
-  await asks(page, "O que vem dentro de 1 bandeja?");
-  await pick(page, "O produto direto");
-  await asks(page, "Quantas unidades vêm em 1 bandeja?");
-  await type(page, "Quantidade", "30");
-  await asks(page, "Na contagem do estoque, você conta em quê?");
-  await pick(page, "Bandeja");
-  await asks(page, "Antes de usar, vai alguma parte para o lixo?");
-  await pick(page, "Não, usa tudo");
-  await asks(page, "Confira: Ovo branco");
-  await expect(
-    page.getByText("1 caixa = 12 bandejas = 360 unidades."),
-  ).toBeVisible();
+  await expect(option(page, "Box")).toHaveCount(0);
+  await pick(page, "Tray");
+  await asks(page, "How many trays come in 1 box?");
+  await type(page, "Quantity", "12");
+  await asks(page, "What comes inside 1 tray?");
+  await pick(page, "The product itself");
+  await asks(page, "How many units come in 1 tray?");
+  await type(page, "Quantity", "30");
+  await asks(page, "In the stock count, what do you count it in?");
+  await pick(page, "Tray");
+  await asks(page, "Before use, is any part thrown away?");
+  await pick(page, "No, all of it is used");
+  await asks(page, "Check: White egg");
+  await expect(page.getByText("1 box = 12 trays = 360 units.")).toBeVisible();
   await expectNoSideScroll(page, "items-check");
-  await pick(page, "Está certo");
-  await expectMessage(page, "“Ovo branco” cadastrado.");
+  await pick(page, "Looks right");
+  await expectMessage(page, "“White egg” added.");
   note(`egg box with two levels: ${taps} taps and 3 typed answers`);
   expect(taps).toBe(13);
-  expect(stored("Ovo branco")).toEqual(["active|un|0|informed|2|Bandeja"]);
-  expect(groupOf("Ovo branco")).toEqual(["food"]);
+  expect(stored("White egg")).toEqual(["active|un|0|informed|2|Tray"]);
+  expect(groupOf("White egg")).toEqual(["food"]);
 
-  await page.getByRole("link", { name: "Ver a lista" }).click();
+  await page.getByRole("link", { name: "See the list" }).click();
   await expect(
-    inList(page, "Ovo branco").getByText("Conta em bandeja"),
+    inList(page, "White egg").getByText("Counted by tray"),
   ).toBeVisible();
   // The weight of one egg is optional: nothing is marked as missing.
   await expect(
-    inList(page, "Ovo branco").getByText(/Falta|Missing/),
+    inList(page, "White egg").getByText(/Falta|Missing/),
   ).toHaveCount(0);
 });
 
-test("I-03. Não sei: saved empty, as missing, and marked in the list", async () => {
+test("I-03. Not sure: saved empty, as missing, and marked in the list", async () => {
   const { page } = phones.dono;
   await page.goto(NEW);
-  await type(page, "Nome", "Alface");
+  await type(page, "Name", "Lettuce");
   await pick(page, FOOD);
-  await pick(page, "Por peso (g ou kg)");
-  await pick(page, "Outra…");
-  await type(page, "Nome da embalagem", "Engradado");
-  await pick(page, "O produto direto");
-  await asks(page, "Quanto vem em 1 “Engradado”?");
+  await pick(page, "By weight (g or kg)");
+  await pick(page, "Other…");
+  await type(page, "Package name", "Crate");
+  await pick(page, "The product itself");
+  await asks(page, "How much comes in 1 “Crate”?");
   await expectMessage(
     page,
-    "Olhe na embalagem. Se muda toda vez, volte e escolha Solto.",
+    "Check the package. If it changes every time, go back and pick Loose.",
   );
-  await pick(page, "Não sei");
-  await pick(page, "Engradado");
-  await pick(page, "Sim, mas não sei quanto");
-  await asks(page, "Confira: Alface");
-  await pick(page, "Está certo");
-  await expectMessage(page, "“Alface” cadastrado.");
-  expect(stored("Alface")).toEqual(["active|g|-|missing|1|Engradado"]);
+  await pick(page, "Not sure");
+  await pick(page, "Crate");
+  await pick(page, "Yes, but not sure how much");
+  await asks(page, "Check: Lettuce");
+  await pick(page, "Looks right");
+  await expectMessage(page, "“Lettuce” added.");
+  expect(stored("Lettuce")).toEqual(["active|g|-|missing|1|Crate"]);
 
-  await page.getByRole("link", { name: "Ver a lista" }).click();
-  const item = inList(page, "Alface");
+  await page.getByRole("link", { name: "See the list" }).click();
+  const item = inList(page, "Lettuce");
   // One mark per item; it opens the first question with no answer.
   await expect(
-    item.getByRole("link", { name: "Missing quanto vem em 1 “Engradado”" }),
+    item.getByRole("link", { name: "Missing how much comes in 1 “Crate”" }),
   ).toBeVisible();
   await expectNoSideScroll(page, "items-list");
 
-  await page.getByLabel("Procurar pelo nome").fill("ALFÁCE");
-  await expect(inList(page, "Ovo branco")).toHaveCount(0);
+  await page.getByLabel("Search by name").fill("LÉTTUCE");
+  await expect(inList(page, "White egg")).toHaveCount(0);
   await expect(item).toBeVisible();
 });
 
@@ -232,74 +230,74 @@ test("I-04. The answers survive closing the page, and back goes to the question 
   const { context } = phones.dono;
   const first = await context.newPage();
   await first.goto(NEW);
-  await type(first, "Nome", "Queijo");
+  await type(first, "Name", "Cheese");
   await pick(first, FOOD);
-  await pick(first, "Por peso (g ou kg)");
-  await pick(first, "Pacote");
-  await asks(first, "O que vem dentro de 1 pacote?");
+  await pick(first, "By weight (g or kg)");
+  await pick(first, "Pack");
+  await asks(first, "What comes inside 1 pack?");
   await first.goBack();
-  await asks(first, "Como ele chega?");
-  await expect(option(first, "Pacote")).toHaveAttribute("aria-pressed", "true");
+  await asks(first, "How does it arrive?");
+  await expect(option(first, "Pack")).toHaveAttribute("aria-pressed", "true");
   await first.close();
 
   const { page } = phones.dono;
   await page.goto(NEW);
-  await expectMessage(page, "Continuando o cadastro de “Queijo”.");
-  await asks(page, "O que vem dentro de 1 pacote?");
+  await expectMessage(page, "Going on with “Cheese”.");
+  await asks(page, "What comes inside 1 pack?");
 
   // Starting again can be undone.
-  await pick(page, "Começar de novo");
-  await asks(page, "Que insumo é esse?");
-  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
+  await pick(page, "Start again");
+  await asks(page, "What ingredient is it?");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
   await pick(page, "Undo");
-  await asks(page, "O que vem dentro de 1 pacote?");
+  await asks(page, "What comes inside 1 pack?");
 
   // What the app understood shows up under the number.
-  await pick(page, "O produto direto");
+  await pick(page, "The product itself");
   await page.getByRole("radio", { name: "g", exact: true }).check();
-  await page.getByLabel("Quantidade", { exact: true }).fill("1.500");
-  await expect(page.getByText("1.500 g", { exact: false })).toBeVisible();
-  await pick(page, "Continuar");
-  await pick(page, "Pacote");
-  await pick(page, "Vou pesar antes e depois");
-  await page.getByLabel("Peso inteiro", { exact: true }).fill("2");
-  await type(page, "Peso limpo", "1,9");
-  await expectMessage(page, "5% vai para o lixo.");
+  await page.getByLabel("Quantity", { exact: true }).fill("1,500");
+  await expect(page.getByText("1,500 g", { exact: false })).toBeVisible();
+  await pick(page, "Continue");
+  await pick(page, "Pack");
+  await pick(page, "I will weigh before and after");
+  await page.getByLabel("Whole weight", { exact: true }).fill("2");
+  await type(page, "Clean weight", "1.9");
+  await expectMessage(page, "5% is thrown away.");
 });
 
-test("I-05. Corrigir changes one answer and keeps the others", async () => {
+test("I-05. Correct changes one answer and keeps the others", async () => {
   const { page } = phones.dono;
-  await pick(page, "Corrigir");
-  await asks(page, "O que você quer corrigir?");
+  await pick(page, "Correct");
+  await asks(page, "What do you want to correct?");
   await expectNoSideScroll(page, "items-correct");
   await page
-    .getByRole("button", { name: "Antes de usar, vai alguma parte" })
+    .getByRole("button", { name: "Before use, is any part thrown away?" })
     .click();
-  await pick(page, "Sim, sei a porcentagem");
-  await page.getByLabel("Porcentagem (%)", { exact: true }).fill("3");
-  await page.getByRole("checkbox", { name: "É um chute" }).check();
-  await pick(page, "Continuar");
-  await asks(page, "Confira: Queijo");
-  await expect(page.getByText("3% vai para o lixo.")).toBeVisible();
-  await expect(page.getByText("1 pacote = 1,5 kg.")).toBeVisible();
+  await pick(page, "Yes, I know the percentage");
+  await page.getByLabel("Percentage (%)", { exact: true }).fill("3");
+  await page.getByRole("checkbox", { name: "It is a guess" }).check();
+  await pick(page, "Continue");
+  await asks(page, "Check: Cheese");
+  await expect(page.getByText("3% is thrown away.")).toBeVisible();
+  await expect(page.getByText("1 pack = 1.5 kg.")).toBeVisible();
 });
 
 test("I-06. Saving without internet keeps the answers; a second try saves once", async () => {
   const { context, page } = phones.dono;
   await context.setOffline(true);
-  await pick(page, "Está certo");
+  await pick(page, "Looks right");
   await expectMessage(page, OFFLINE);
-  expect(stored("Queijo")).toEqual([]);
+  expect(stored("Cheese")).toEqual([]);
   await context.setOffline(false);
-  await pick(page, "Está certo");
-  await expectMessage(page, "“Queijo” cadastrado.");
-  expect(stored("Queijo")).toEqual(["active|g|3|simulated|1|Pacote"]);
+  await pick(page, "Looks right");
+  await expectMessage(page, "“Cheese” added.");
+  expect(stored("Cheese")).toEqual(["active|g|3|simulated|1|Pack"]);
 });
 
 test("I-07. Saved but the answer was lost: new answers are not taken as saved", async () => {
   const { page } = phones.dono;
-  await pick(page, "Cadastrar outro");
-  await answerLoose(page, "Cebola");
+  await pick(page, "Add another");
+  await answerLoose(page, "Onion");
 
   // The server gets the request and saves; the phone never hears back.
   await page.route(`**${NEW}*`, async (route) => {
@@ -307,69 +305,69 @@ test("I-07. Saved but the answer was lost: new answers are not taken as saved", 
     await route.fetch();
     await route.abort();
   });
-  await pick(page, "Está certo");
+  await pick(page, "Looks right");
   await expectMessage(page, OFFLINE);
-  expect(stored("Cebola")).toEqual(["active|g|0|informed|0|-"]);
+  expect(stored("Onion")).toEqual(["active|g|0|informed|0|-"]);
   await page.unroute(`**${NEW}*`);
 
-  await pick(page, "Corrigir");
+  await pick(page, "Correct");
   await page
-    .getByRole("button", { name: "Antes de usar, vai alguma parte" })
+    .getByRole("button", { name: "Before use, is any part thrown away?" })
     .click();
-  await pick(page, "Sim, sei a porcentagem");
-  await type(page, "Porcentagem (%)", "10");
-  await pick(page, "Está certo");
-  await asks(page, "Esse já estava salvo");
+  await pick(page, "Yes, I know the percentage");
+  await type(page, "Percentage (%)", "10");
+  await pick(page, "Looks right");
+  await asks(page, "This was already saved");
   await expectMessage(
     page,
-    "“Cebola” já tinha sido salvo com as respostas de antes. A correção não entrou.",
+    "“Onion” was already saved with the answers from before. The correction was not saved.",
   );
-  await expectMessage(page, "Usa tudo, nada vai para o lixo.");
-  await expect(page.getByText("“Cebola” cadastrado.")).toHaveCount(0);
+  await expectMessage(page, "All of it is used, nothing is thrown away.");
+  await expect(page.getByText("“Onion” added.")).toHaveCount(0);
   await expectNoSideScroll(page, "items-already-saved");
-  expect(stored("Cebola")).toEqual(["active|g|0|informed|0|-"]);
+  expect(stored("Onion")).toEqual(["active|g|0|informed|0|-"]);
 });
 
 test("I-08. A repeated name is said at the first question", async () => {
   const { page } = phones.dono;
-  await pick(page, "Cadastrar outro");
-  await type(page, "Nome", " ovo  BRANCO ");
+  await pick(page, "Add another");
+  await type(page, "Name", " white  EGG ");
   await expectMessage(
     page,
-    "Você já tem “Ovo branco” na lista. Use outro nome, por exemplo com a marca ou o tipo.",
+    "You already have “White egg” in the list. Use another name, for example with the brand or the type.",
   );
-  await asks(page, "Que insumo é esse?");
+  await asks(page, "What ingredient is it?");
 });
 
 test("I-09. Archive in one tap, undo, and undo with the name taken", async () => {
   const { page } = phones.dono;
-  await header(page).getByRole("link", { name: "Insumos" }).click();
-  await inList(page, "Cebola").getByRole("link").click();
-  await asks(page, "Cebola");
-  const archive = option(page, "Arquivar insumo");
+  await header(page).getByRole("link", { name: "Ingredients" }).click();
+  await inList(page, "Onion").getByRole("link").click();
+  await asks(page, "Onion");
+  const archive = option(page, "Archive ingredient");
   await archive.click();
-  await expectMessage(page, "“Cebola” arquivado.");
+  await expectMessage(page, "“Onion” archived.");
   // The item stays on the screen, as archived, with the undo.
   await expectMessage(
     page,
-    "Este insumo está arquivado. Traga de volta para mudar uma resposta.",
+    "This ingredient is archived. Bring it back to change an answer.",
   );
   await pick(page, "Undo");
   await expect(archive).toBeVisible();
-  expect(stored("Cebola")).toEqual(["active|g|0|informed|0|-"]);
+  expect(stored("Onion")).toEqual(["active|g|0|informed|0|-"]);
 
   await archive.click();
-  await expectMessage(page, "“Cebola” arquivado.");
+  await expectMessage(page, "“Onion” archived.");
   // Meanwhile someone else registers the same name.
   query(`insert into public.items
       (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
-    values ('${V}', 'Cebola', 'purchased', 'food', 'g', 0, 'informed');`);
+    values ('${V}', 'Onion', 'purchased', 'food', 'g', 0, 'informed');`);
   await pick(page, "Undo");
   await expectMessage(
     page,
-    "Já existe outro “Cebola” na lista. Arquive esse outro antes de trazer este de volta.",
+    "There is already another “Onion” in the list. Archive that one before bringing this one back.",
   );
-  expect(stored("Cebola").sort()).toEqual([
+  expect(stored("Onion").sort()).toEqual([
     "active|g|0|informed|0|-",
     "archived|g|0|informed|0|-",
   ]);
@@ -383,24 +381,24 @@ test("I-10. Manager and chef cannot open the screens or write through the action
     for (const path of [LIST, NEW]) {
       await page.goto(path);
       await expectMessage(page, WRONG_ROLE);
-      await expect(page.getByText("Ovo branco")).toHaveCount(0);
+      await expect(page.getByText("White egg")).toHaveCount(0);
     }
   }
 
   const { page, api } = phones.dono;
   await page.goto(NEW);
-  await answerLoose(page, "Tomate");
-  const save = await capture(page, () => pick(page, "Está certo"));
-  await expectMessage(page, "“Tomate” cadastrado.");
-  const [tomate] = query(
-    `select id from public.items where company_id = '${V}' and name = 'Tomate';`,
+  await answerLoose(page, "Tomato");
+  const save = await capture(page, () => pick(page, "Looks right"));
+  await expectMessage(page, "“Tomato” added.");
+  const [tomato] = query(
+    `select id from public.items where company_id = '${V}' and name = 'Tomato';`,
   );
-  await page.getByRole("link", { name: "Ver a lista" }).click();
-  await inList(page, "Tomate").getByRole("link").click();
-  const archive = await capture(page, () => pick(page, "Arquivar insumo"));
-  await expectMessage(page, "“Tomate” arquivado.");
+  await page.getByRole("link", { name: "See the list" }).click();
+  await inList(page, "Tomato").getByRole("link").click();
+  const archive = await capture(page, () => pick(page, "Archive ingredient"));
+  await expectMessage(page, "“Tomato” archived.");
   const restore = await capture(page, () => pick(page, "Undo"));
-  await expectMessage(page, "“Tomate” voltou.");
+  await expectMessage(page, "“Tomato” is back.");
 
   const people = [
     { who: "gerente", api: phones.gerente.api },
@@ -415,154 +413,152 @@ test("I-10. Manager and chef cannot open the screens or write through the action
     refused(
       await replay(one.api, save, [
         [
-          field("id", tomate),
+          field("id", tomato),
           field("id", `e2e00000-0000-4000-8000-00000000000${at}`),
         ],
-        [field("name", "Tomate"), field("name", `Tomate ${one.who}`)],
+        [field("name", "Tomato"), field("name", `Tomato ${one.who}`)],
       ]),
     );
-    expect(stored(`Tomate ${one.who}`), one.who).toEqual([]);
+    expect(stored(`Tomato ${one.who}`), one.who).toEqual([]);
     refused(await replay(one.api, archive, []));
-    expect(stored("Tomate")[0], one.who).toMatch(/^active/);
+    expect(stored("Tomato")[0], one.who).toMatch(/^active/);
     note(`${one.who}: save and archive refused`);
   }
 
   // The same request works for the owner, so the refusals above are about
   // the role. Then only the undo is left to refuse.
-  expect((await replay(api, archive, [])).text).toContain("arquivado");
+  expect((await replay(api, archive, [])).text).toContain("archived");
   for (const one of people) {
     await replay(one.api, restore, []);
-    expect(stored("Tomate")[0], one.who).toMatch(/^archived/);
+    expect(stored("Tomato")[0], one.who).toMatch(/^archived/);
   }
 });
 
 test("I-11. The second tap of a double tap does not answer the next question", async () => {
   const { page } = phones.dono;
   await page.goto(NEW);
-  await type(page, "Nome", "Suco");
+  await type(page, "Name", "Juice");
   await pick(page, BEVERAGE);
-  await pick(page, "Por volume (ml ou L)");
+  await pick(page, "By volume (ml or L)");
   await expectMessage(
     page,
-    "O peso muda toda vez, como cacho, peça ou caixa de carne? Escolha Solto.",
+    "Does the weight change every time, like a bunch, a cut or a box of meat? Pick Loose.",
   );
-  await pick(page, "Caixa");
-  // On a short screen "Garrafa" sits where "Não sei" will be.
+  await pick(page, "Box");
+  // On a short screen "Bottle" sits where "Not sure" will be.
   const full = page.viewportSize()!;
-  await page.setViewportSize({ ...full, height: 570 });
+  await page.setViewportSize({ ...full, height: 550 });
   // The delay counts twice between the two clicks: 60, 120 and 200 ms.
   for (const delay of [30, 60, 100]) {
-    await asks(page, "O que vem dentro de 1 caixa?");
-    const tapped = (await option(page, "Garrafa").boundingBox())!;
-    await option(page, "Garrafa").click({ clickCount: 2, delay });
+    await asks(page, "What comes inside 1 box?");
+    const tapped = (await option(page, "Bottle").boundingBox())!;
+    await option(page, "Bottle").click({ clickCount: 2, delay });
     // Enabled again: the wait is over and the second tap changed nothing.
-    await expect(option(page, "Não sei")).toBeEnabled();
-    await asks(page, "Quantas garrafas vêm em 1 caixa?");
-    // The test means something only while the tap lands on "Não sei".
-    const unknown = (await option(page, "Não sei").boundingBox())!;
+    await expect(option(page, "Not sure")).toBeEnabled();
+    await asks(page, "How many bottles come in 1 box?");
+    // The test means something only while the tap lands on "Not sure".
+    const unknown = (await option(page, "Not sure").boundingBox())!;
     const y = tapped.y + tapped.height / 2;
     expect(y).toBeGreaterThan(unknown.y);
     expect(y).toBeLessThan(unknown.y + unknown.height);
-    await pick(page, "Voltar");
+    await pick(page, "Back");
   }
   await page.setViewportSize(full);
   await page.goto(NEW);
-  await pick(page, "Começar de novo");
-  await asks(page, "Que insumo é esse?");
+  await pick(page, "Start again");
+  await asks(page, "What ingredient is it?");
 });
 
-test("I-12. Weighing: the first weight survives closing the page, and dots are read together", async () => {
+test("I-12. Weighing: the first weight survives closing the page, and a dot is the decimal point", async () => {
   const { page } = phones.dono;
-  await answerLoose(page, "Carne");
-  await pick(page, "Corrigir");
+  await answerLoose(page, "Beef");
+  await pick(page, "Correct");
   await page
-    .getByRole("button", { name: "Antes de usar, vai alguma parte" })
+    .getByRole("button", { name: "Before use, is any part thrown away?" })
     .click();
-  await pick(page, "Vou pesar antes e depois");
-  await page.getByLabel("Peso inteiro", { exact: true }).fill("1.500");
+  await pick(page, "I will weigh before and after");
+  await page.getByLabel("Whole weight", { exact: true }).fill("1.500");
   await page.goto(NEW);
-  await asks(page, "Pese antes e depois de limpar.");
-  await expect(page.getByLabel("Peso inteiro", { exact: true })).toHaveValue(
+  await asks(page, "Weigh it before and after cleaning.");
+  await expect(page.getByLabel("Whole weight", { exact: true })).toHaveValue(
     "1.500",
   );
-  await page.getByLabel("Peso limpo", { exact: true }).fill("0.900");
-  await expectMessage(page, "Entendi: 1,5");
-  await expectMessage(page, "Entendi: 0,9");
+  await page.getByLabel("Clean weight", { exact: true }).fill("0.900");
+  await expectMessage(page, "Read as 1.5");
+  await expectMessage(page, "Read as 0.9");
   await expectNoSideScroll(page, "items-weigh");
-  await pick(page, "Continuar");
-  await expectMessage(page, "40% vai para o lixo.");
+  await pick(page, "Continue");
+  await expectMessage(page, "40% is thrown away.");
 
   // Made in house is another question about loss: only that one is asked.
-  await pick(page, "Corrigir");
-  await page.getByRole("button", { name: "Que insumo é esse?" }).click();
-  await page.getByRole("radio", { name: "Feito na casa" }).check();
-  await pick(page, "Continuar");
-  await asks(page, "Depois de pronto, vai alguma parte para o lixo?");
-  await pick(page, "Não, usa tudo");
-  await asks(page, "Confira: Carne");
+  await pick(page, "Correct");
+  await page.getByRole("button", { name: "What ingredient is it?" }).click();
+  await page.getByRole("radio", { name: "Made in-house" }).check();
+  await pick(page, "Continue");
+  await asks(page, "Once ready, is any part thrown away?");
+  await pick(page, "No, all of it is used");
+  await asks(page, "Check: Beef");
 });
 
 test("I-13. Sold as it arrives: no weight and no loss asked, and changing it leaves nothing behind", async () => {
   const { page } = phones.dono;
-  const RESALE = "Vendo do jeito que chega lata, garrafa";
+  const RESALE = "I sell it as it arrives can, bottle";
   await page.goto(NEW);
-  await pick(page, "Começar de novo");
+  await pick(page, "Start again");
   // What is made in the house is not resold.
-  await page.getByLabel("Nome", { exact: true }).fill("Refrigerante");
-  await page.getByRole("radio", { name: "Feito na casa" }).check();
-  await pick(page, "Continuar");
+  await page.getByLabel("Name", { exact: true }).fill("Soda");
+  await page.getByRole("radio", { name: "Made in-house" }).check();
+  await pick(page, "Continue");
   await pick(page, BEVERAGE);
-  await asks(page, "Como você usa?");
-  await expect(option(page, "Por unidade")).toBeVisible();
+  await asks(page, "How do you use it?");
+  await expect(option(page, "By the unit")).toBeVisible();
   await expect(option(page, RESALE)).toHaveCount(0);
-  await header(page).getByRole("button", { name: "Voltar" }).click();
-  await asks(page, "É comida ou bebida?");
-  await header(page).getByRole("button", { name: "Voltar" }).click();
-  await page.getByRole("radio", { name: "Comprado" }).check();
-  await pick(page, "Continuar");
+  await header(page).getByRole("button", { name: "Back" }).click();
+  await asks(page, "Is it food or beverage?");
+  await header(page).getByRole("button", { name: "Back" }).click();
+  await page.getByRole("radio", { name: "Bought" }).check();
+  await pick(page, "Continue");
 
   // By the unit with a weight, then back and changed.
-  await pick(page, "Por unidade");
-  await type(page, "Peso ou volume de 1 unidade", "350");
-  await asks(page, "Como ele chega?");
-  await header(page).getByRole("button", { name: "Voltar" }).click();
-  await asks(page, "Quanto pesa uma unidade?");
-  await header(page).getByRole("button", { name: "Voltar" }).click();
+  await pick(page, "By the unit");
+  await type(page, "Weight or volume of 1 unit", "350");
+  await asks(page, "How does it arrive?");
+  await header(page).getByRole("button", { name: "Back" }).click();
+  await asks(page, "How much does 1 unit weigh?");
+  await header(page).getByRole("button", { name: "Back" }).click();
   await pick(page, RESALE);
-  await asks(page, "Como ele chega?");
-  await pick(page, "Fardo");
-  await pick(page, "O produto direto");
-  await type(page, "Quantidade", "12");
-  await pick(page, "Unidade");
-  await asks(page, "Confira: Refrigerante");
-  await expect(page.getByText("1 fardo = 12 unidades.")).toBeVisible();
-  await expect(page.getByText("É bebida.")).toBeVisible();
+  await asks(page, "How does it arrive?");
+  await pick(page, "Case");
+  await pick(page, "The product itself");
+  await type(page, "Quantity", "12");
+  await pick(page, "Unit");
+  await asks(page, "Check: Soda");
+  await expect(page.getByText("1 case = 12 units.")).toBeVisible();
+  await expect(page.getByText("It is a beverage.")).toBeVisible();
 
-  // "Corrigir" has no weight and no loss.
-  await pick(page, "Corrigir");
-  const answers = page.getByRole("list", { name: "Respostas" });
-  await expect(answers).toContainText("Vendo do jeito que chega");
-  await expect(answers).not.toContainText("Quanto pesa uma unidade?");
-  await expect(answers).not.toContainText("lixo");
-  await header(page).getByRole("button", { name: "Voltar" }).click();
-  await pick(page, "Está certo");
-  await expectMessage(page, "“Refrigerante” cadastrado.");
-  expect(stored("Refrigerante")).toEqual(["active|un|0|informed|1|-"]);
-  expect(groupOf("Refrigerante")).toEqual(["beverage"]);
+  // "Correct" has no weight and no loss.
+  await pick(page, "Correct");
+  const answers = page.getByRole("list", { name: "Answers" });
+  await expect(answers).toContainText("I sell it as it arrives");
+  await expect(answers).not.toContainText("How much does 1 unit weigh?");
+  await expect(answers).not.toContainText("thrown away");
+  await header(page).getByRole("button", { name: "Back" }).click();
+  await pick(page, "Looks right");
+  await expectMessage(page, "“Soda” added.");
+  expect(stored("Soda")).toEqual(["active|un|0|informed|1|-"]);
+  expect(groupOf("Soda")).toEqual(["beverage"]);
   expect(
     query(
-      `select coalesce(unit_size::text, '-'), unit_size_status from public.items where company_id = '${V}' and name = 'Refrigerante'`,
+      `select coalesce(unit_size::text, '-'), unit_size_status from public.items where company_id = '${V}' and name = 'Soda'`,
     ),
   ).toEqual(["-|missing"]);
 
-  await page.getByRole("link", { name: "Ver a lista" }).click();
+  await page.getByRole("link", { name: "See the list" }).click();
+  await expect(inList(page, "Soda").getByText(/Falta|Missing/)).toHaveCount(0);
+  await inList(page, "Soda").getByRole("link").click();
+  await asks(page, "Soda");
   await expect(
-    inList(page, "Refrigerante").getByText(/Falta|Missing/),
-  ).toHaveCount(0);
-  await inList(page, "Refrigerante").getByRole("link").click();
-  await asks(page, "Refrigerante");
-  await expect(
-    option(page, "Peso de 1 unidade Só precisa se você compra por quilo"),
+    option(page, "Weight of 1 unit Only needed if you buy it by the kilo"),
   ).toBeVisible();
   await expectNoSideScroll(page, "resale item");
 });

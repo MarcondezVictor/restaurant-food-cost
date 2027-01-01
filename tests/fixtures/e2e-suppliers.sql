@@ -30,11 +30,11 @@ begin
     loss_percent, loss_status
   )
   values
-    ('e2e00000-0000-4000-8000-000000000801', company, 'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000801', company, 'Egg', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
     ('e2e00000-0000-4000-8000-000000000802', company, 'Banana', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000803', company, 'Cogumelo', 'purchased', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000804', company, 'Molho da casa', 'prepared', 'food', 'g', null, 0, 'informed'),
-    ('e2e00000-0000-4000-8000-000000000805', company, 'Azeite', 'purchased', 'food', 'g', null, 0, 'informed')
+    ('e2e00000-0000-4000-8000-000000000803', company, 'Mushroom', 'purchased', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000804', company, 'House sauce', 'prepared', 'food', 'g', null, 0, 'informed'),
+    ('e2e00000-0000-4000-8000-000000000805', company, 'Olive oil', 'purchased', 'food', 'g', null, 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (
@@ -42,9 +42,9 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000000811', company,
-     'e2e00000-0000-4000-8000-000000000801', 'Bandeja', 30, 'real', null),
+     'e2e00000-0000-4000-8000-000000000801', 'Tray', 30, 'real', null),
     ('e2e00000-0000-4000-8000-000000000812', company,
-     'e2e00000-0000-4000-8000-000000000801', 'Caixa', 12, 'real',
+     'e2e00000-0000-4000-8000-000000000801', 'Box', 12, 'real',
      'e2e00000-0000-4000-8000-000000000811')
   on conflict (id) do nothing;
 end;

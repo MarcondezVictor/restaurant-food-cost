@@ -53,7 +53,7 @@ const bought = (quantity, netTotal) => [
   { date: "2026-03-10", quantity: real(quantity), netTotal: real(netTotal) },
 ];
 
-const LADLE = pack("ladle", "Concha", real("60"));
+const LADLE = pack("ladle", "Ladle", real("60"));
 const SAUCE = {
   yield: informed("7200"),
   yieldPackageId: null,
@@ -106,18 +106,18 @@ const says = (shown) =>
 
 test("a whole recipe: the cost, the sentence and each ingredient", () => {
   const shown = card("sauce");
-  assert.equal(plain(shown.cost), "R$ 9,00 por quilo");
+  assert.equal(plain(shown.cost), "R$ 9.00 por quilo");
   assert.equal(shown.status, "informed");
   assert.equal(
     plain(shown.whole),
-    "A receita inteira custa R$ 64,80 e rende 7,2 kg.",
+    "A receita inteira custa R$ 64.80 e rende 7.2 kg.",
   );
   assert.deepEqual(
     shown.lines.map((one) => [one.name, one.quantity, plain(one.cost)]),
     [
-      ["Leite", "8 L", "R$ 36,00"],
-      ["Manteiga", "600 g", "R$ 25,20"],
-      ["Farinha", "600 g", "R$ 3,60"],
+      ["Leite", "8 L", "R$ 36.00"],
+      ["Manteiga", "600 g", "R$ 25.20"],
+      ["Farinha", "600 g", "R$ 3.60"],
     ],
   );
   assert.deepEqual(
@@ -138,7 +138,7 @@ test("the card shows the cost before the loss of the preparation itself", () => 
   for (const loss of [missing, informed("10")]) {
     const sauce = item("sauce", "Molho branco", { kind: "prepared", loss });
     const shown = card("sauce", { items: { sauce } });
-    assert.equal(plain(shown.cost), "R$ 9,00 por quilo");
+    assert.equal(plain(shown.cost), "R$ 9.00 por quilo");
   }
 });
 
@@ -158,14 +158,14 @@ test("a yield in a package says its size, and why it is estimated", () => {
   assert.equal(shown.status, "simulated");
   assert.equal(
     plain(shown.whole),
-    "A receita inteira custa R$ 64,80 e rende 120 conchas (7,2 kg).",
+    "A receita inteira custa R$ 64.80 e rende 120 ladles (7.2 kg).",
   );
-  assert.equal(shown.estimated, "Estimado: o tamanho de 1 concha é um chute.");
+  assert.equal(shown.estimated, "Estimado: o tamanho de 1 ladle é um chute.");
   const unknown = card("sauce", { recipes, items: { sauce: sauce(missing) } });
   assert.equal(unknown.cost, null);
   assert.deepEqual(says(unknown), [
     [
-      "Falta saber quanto cabe em 1 concha.",
+      "Missing: how much fits in 1 ladle.",
       "/empresa/x/insumos/sauce?passo=quanto-ladle",
     ],
   ]);
@@ -230,7 +230,7 @@ test("each thing that is missing has its sentence and its answer", () => {
 
   const noYield = { yield: missing, baseUnit: null };
   const shown = card("sauce", recipe(SAUCE.lines, noYield));
-  assert.equal(plain(shown.whole), "A receita inteira custa R$ 64,80.");
+  assert.equal(plain(shown.whole), "A receita inteira custa R$ 64.80.");
   assert.deepEqual(says(shown), [
     [
       "Falta dizer quanto rende. Sem isso não dá para saber o custo.",
@@ -250,9 +250,9 @@ test("no price: one ingredient, or several in one sentence", () => {
   // What is known is still shown; the total is not.
   assert.deepEqual(
     one.lines.map((each) => plain(each.cost)),
-    ["R$ 36,00", null, "R$ 3,60"],
+    ["R$ 36.00", null, "R$ 3.60"],
   );
-  assert.equal(one.whole, "A receita inteira rende 7,2 kg.");
+  assert.equal(one.whole, "A receita inteira rende 7.2 kg.");
   const two = card("sauce", { purchases: { butter: [], milk: [] } });
   assert.equal(
     two.missing[0].sentence,
@@ -355,8 +355,8 @@ const PORTIONS = {
 
 test("portions: the trimming once, and what each one takes", () => {
   const shown = card("portion", { recipes: { portion: PORTIONS } });
-  assert.equal(plain(shown.cost), "R$ 12,50 por unidade");
-  assert.deepEqual(shown.cutting, ["Cada porção leva 312,5 g de peça."]);
+  assert.equal(plain(shown.cost), "R$ 12.50 por unidade");
+  assert.deepEqual(shown.cutting, ["Cada porção leva 312.5 g de peça."]);
   assert.equal(shown.weighPortion, true);
   assert.equal(shown.lines[0].step, "peca-piece");
 
@@ -370,7 +370,7 @@ test("portions: the trimming once, and what each one takes", () => {
     items: { portion },
   });
   assert.deepEqual(weighed.cutting, [
-    "Cada porção leva 312,5 g de peça.",
+    "Cada porção leva 312.5 g de peça.",
     "De 10 kg, 2 kg ficaram na limpeza (20%).",
   ]);
   assert.equal(weighed.weighPortion, false);
@@ -386,7 +386,7 @@ test("the sentences of a piece, in every way it is counted", () => {
 
   // Kept by weight: there is no portion to talk about.
   assert.deepEqual(cut(by("g"), 10_000, by("g"), 8_500).sentences, [
-    "De 10 kg, 1,5 kg ficou na limpeza (15%).",
+    "De 10 kg, 1.5 kg ficou na limpeza (15%).",
   ]);
   assert.deepEqual(cut(by("g"), 1_000, by("g"), 1_000).sentences, [
     "Nada ficou na limpeza.",
@@ -394,7 +394,7 @@ test("the sentences of a piece, in every way it is counted", () => {
   // The portions weigh more: brine, or a mistake.
   const heavier = cut(by("g"), 5_000, by("un", 250), 32);
   assert.equal(heavier.heavier, true);
-  assert.deepEqual(heavier.sentences, ["Cada porção leva 156,3 g de peça."]);
+  assert.deepEqual(heavier.sentences, ["Cada porção leva 156.3 g de peça."]);
   // A whole fish, or a cheese, counted by unit.
   assert.deepEqual(cut(by("un"), 5, by("un"), 20).sentences, [
     "De cada peça saem 4 porções.",
@@ -403,7 +403,7 @@ test("the sentences of a piece, in every way it is counted", () => {
     "De cada peça sai 1 porção.",
   ]);
   assert.deepEqual(cut(by("un"), 5, by("un"), 2).sentences, [
-    "Cada porção leva 2,5 peças.",
+    "Cada porção leva 2.5 peças.",
   ]);
   const unknown = cut(by("un"), 5, by("g"), 8_000);
   assert.deepEqual(unknown, {
@@ -417,13 +417,13 @@ test("the sentences of a piece, in every way it is counted", () => {
 });
 
 test("a package of the yield changes: what it was and what it is", () => {
-  const POT = pack("pot", "Pote", real("4000"));
-  const BOX = pack("box", "Caixa", real("2"), { ofPackageId: "pot" });
+  const POT = pack("pot", "Tub", real("4000"));
+  const BOX = pack("box", "Box", real("2"), { ofPackageId: "pot" });
   const sauce = { baseUnit: "g", packages: [POT, BOX, LADLE] };
   const pots = { yield: informed("2"), yieldPackageId: "pot" };
   assert.equal(
     yieldChanged(pots, sauce, "pot", "4000", "5000"),
-    "A receita rende 2 potes: antes 8 kg, agora 10 kg. Confira.",
+    "A receita rende 2 tubs: antes 8 kg, agora 10 kg. Confira.",
   );
   // Also when it is inside the one that was said.
   assert.equal(
@@ -434,7 +434,7 @@ test("a package of the yield changes: what it was and what it is", () => {
       "4000",
       "5000",
     ),
-    "A receita rende 2 caixas: antes 16 kg, agora 20 kg. Confira.",
+    "A receita rende 2 boxes: antes 16 kg, agora 20 kg. Confira.",
   );
   // Another package, the same size, or no size before: nothing to say.
   assert.equal(yieldChanged(pots, sauce, "ladle", "60", "70"), null);
@@ -460,7 +460,7 @@ test("small sentences", () => {
       baseUnit: "g",
       packages: [LADLE],
     }),
-    "Entendi: 120 conchas = 7,2 kg",
+    "Entendi: 120 ladles = 7.2 kg",
   );
   assert.equal(
     loopPhrase(["Molho de queijo", "Molho branco"]),

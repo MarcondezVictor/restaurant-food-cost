@@ -21,14 +21,14 @@ export default async function ItemsPage({
 
   return (
     <ToastProvider>
-      <Screen title="Insumos">
+      <Screen title="Ingredients">
         <ItemList companyId={companyId} items={items} />
         <TextLink href={`/empresa/${companyId}/insumos/arquivados`}>
-          Ver arquivados
+          See archived
         </TextLink>
         <BottomBar>
           <ButtonLink href={`/empresa/${companyId}/insumos/novo`}>
-            Cadastrar insumo
+            Add ingredient
           </ButtonLink>
         </BottomBar>
       </Screen>

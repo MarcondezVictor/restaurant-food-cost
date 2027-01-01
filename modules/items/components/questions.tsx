@@ -8,6 +8,7 @@ import { BottomBar } from "@/components/ui/BottomBar";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
+import { NOT_SURE } from "../summary.ts";
 import { understood } from "../text.ts";
 import type { MeasureUnit } from "../types.ts";
 import { MAX_TYPED, type Checked, type NumberAnswer } from "../wizard.ts";
@@ -31,7 +32,7 @@ export type Option = {
   label: string;
   picked: boolean;
   pick: () => void;
-  // Under the label: "12 bandejas".
+  // Under the label: "12 trays".
   line?: string | null;
   // Shown, but it cannot be picked. `line` says why.
   off?: boolean;
@@ -74,7 +75,7 @@ export function OptionButtons({ options }: { options: readonly Option[] }) {
 // screen. `more` comes after the main one.
 export function TypedQuestion({
   onAnswer,
-  label = "Continuar",
+  label = "Continue",
   disabled,
   more,
   children,
@@ -120,7 +121,7 @@ export function Understood({ text }: { text: string }) {
 export type TypedNumber = { text: string; unit: MeasureUnit; guess: boolean };
 
 // Everything but the field waits for useArmed(): a second tap here could save
-// "Não sei", mark a guess or change the unit without the person noticing.
+// "Not sure", mark a guess or change the unit without the person noticing.
 export function NumberQuestion({
   label,
   hint,
@@ -144,13 +145,13 @@ export function NumberQuestion({
   // The answer given before, if any.
   before: NumberAnswer | null;
   check: (text: string, unit: MeasureUnit) => Checked<unknown>;
-  // What the main button says, when it is not "Continuar".
+  // What the main button says, when it is not "Continue".
   save?: string;
   // What the app understood, when it is more than the number.
   read?: (text: string, unit: MeasureUnit | "%") => string;
   // May return a promise: taps are ignored until it settles.
   onAnswer: (typed: TypedNumber) => unknown;
-  // Without it there is no "Não sei" here.
+  // Without it there is no "Not sure" here.
   onUnknown?: () => unknown;
   // One more thing to say about this number.
   children?: React.ReactNode;
@@ -177,7 +178,7 @@ export function NumberQuestion({
       more={
         onUnknown && (
           <Button variant="secondary" disabled={!armed} onClick={onUnknown}>
-            Não sei
+            {NOT_SURE}
           </Button>
         )
       }
@@ -200,7 +201,7 @@ export function NumberQuestion({
         beside={
           units.length > 1 ? (
             <Segmented
-              label="Medida"
+              label="Measure"
               name="unit"
               options={units.map((one) => ({ value: one, label: one }))}
               value={unit}
@@ -215,7 +216,7 @@ export function NumberQuestion({
       <Understood text={read(text, percent ? "%" : unit)} />
       {/* Off at the start: the question says where to look. */}
       <Checkbox
-        label="É um chute"
+        label="It is a guess"
         checked={guess}
         onChange={setGuess}
         disabled={!armed}
@@ -225,7 +226,7 @@ export function NumberQuestion({
   );
 }
 
-// The name of a package: one that is not in the list ("Outra…"), or one that
+// The name of a package: one that is not in the list ("Other…"), or one that
 // the app could not name (`hint` says why).
 export function PackageNameQuestion({
   before = "",
@@ -252,7 +253,7 @@ export function PackageNameQuestion({
     <TypedQuestion onAnswer={answer}>
       {hint && <p className="text-muted">{hint}</p>}
       <Field
-        label="Nome da embalagem"
+        label="Package name"
         name="package"
         autoComplete="off"
         autoCapitalize="sentences"

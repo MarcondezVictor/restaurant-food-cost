@@ -61,7 +61,7 @@ export function AnotherPackage({
   // The unit on the screen when the questions started: the number is said in
   // it, even if the item changes meanwhile.
   const [baseUnit] = useState(item.baseUnit);
-  const back = { label: "Voltar", onClick: () => openStep(null) };
+  const back = { label: "Back", onClick: () => openStep(null) };
   const bought = item.kind === "purchased";
   const used = item.packages.map((one) => one.name);
 
@@ -74,13 +74,13 @@ export function AnotherPackage({
   }
 
   if (name === undefined || step === WHICH) {
-    const other = used.length > 0 ? "outra " : "";
+    const other = used.length > 0 ? "other " : "";
     return (
       <Frame
         title={
           bought
-            ? `Em que ${other}embalagem ele chega?`
-            : `Em que ${other}embalagem você guarda?`
+            ? `In what ${other}package does it arrive?`
+            : `In what ${other}package do you keep it?`
         }
         back={back}
         note={item.name}
@@ -99,7 +99,7 @@ export function AnotherPackage({
   if (step === INSIDE) {
     return (
       <Frame
-        title={`O que ${bought ? "vem" : "vai"} dentro de 1 ${oneOf(name)}?`}
+        title={`What ${bought ? "comes" : "goes"} inside 1 ${oneOf(name)}?`}
         back={back}
         note={item.name}
         screen={INSIDE}
@@ -126,7 +126,7 @@ export function AnotherPackage({
   if (step === NAME && unnamed) {
     return (
       <Frame
-        title="Que nome você dá para essa embalagem?"
+        title="What do you call this package?"
         back={back}
         note={item.name}
         screen={NAME}
@@ -167,7 +167,7 @@ export function AnotherPackage({
       message={message}
     >
       <NumberQuestion
-        label="Quantidade"
+        label="Quantity"
         hint={quantityHint(item.kind, units[0], true)}
         units={units}
         before={null}

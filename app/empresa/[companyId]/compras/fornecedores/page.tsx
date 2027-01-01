@@ -21,13 +21,13 @@ export default async function SuppliersPage({
 
   return (
     <Screen
-      title="Fornecedores"
-      back={{ label: "Compras", href: `/empresa/${companyId}/compras` }}
+      title="Suppliers"
+      back={{ label: "Purchases", href: `/empresa/${companyId}/compras` }}
     >
       <SupplierList listPath={list} suppliers={suppliers} />
-      <TextLink href={`${list}/arquivados`}>Ver arquivados</TextLink>
+      <TextLink href={`${list}/arquivados`}>See archived</TextLink>
       <BottomBar>
-        <ButtonLink href={`${list}/novo`}>Cadastrar fornecedor</ButtonLink>
+        <ButtonLink href={`${list}/novo`}>Add supplier</ButtonLink>
       </BottomBar>
     </Screen>
   );

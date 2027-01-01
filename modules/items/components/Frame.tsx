@@ -84,7 +84,7 @@ export function Frame({
     <>
       <BackHeader
         back={back}
-        note={step ? `${step} de ${STEPS.length}` : note}
+        note={step ? `${step} of ${STEPS.length}` : note}
       />
       <main data-question={question || undefined} className={MAIN}>
         {step && (

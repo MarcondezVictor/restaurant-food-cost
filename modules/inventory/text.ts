@@ -123,12 +123,10 @@ export function answerText(
   return parts.length === 0 ? "Acabou" : parts.join(" + ");
 }
 
-// The label of the field for closed packages: "Caixas fechadas".
+// The label of the field for closed packages: "Closed boxes".
 export function closedLabel(name: string): string {
   const noun = nounOf(name);
-  if (!noun) return `“${name}”, sem abrir`;
-  const plural = noun.plural[0].toUpperCase() + noun.plural.slice(1);
-  return `${plural} ${noun.many === "Quantas" ? "fechadas" : "fechados"}`;
+  return noun ? `Closed ${noun.plural}` : `“${name}”, unopened`;
 }
 
 const HOW_MANY: Record<MeasureUnit, string> = {
@@ -170,7 +168,7 @@ export function typedAs(
       ? large
       : units.find((one) => one !== large)!;
   return {
-    text: plain(divide(value, MEASURES[unit].factor)).replace(".", ","),
+    text: plain(divide(value, MEASURES[unit].factor)),
     unit,
   };
 }

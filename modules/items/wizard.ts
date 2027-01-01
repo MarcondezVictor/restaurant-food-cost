@@ -15,11 +15,11 @@ import { MEASURES } from "./rules.ts";
 import {
   cleanName,
   isSameName,
+  lowerFirst,
   MAX_ITEM_NAME,
   MAX_PACKAGE_NAME,
   nounOf,
   oneOf,
-  parsePair,
   parseTyped,
 } from "./text.ts";
 import type { BaseUnit, ItemGroup, ItemKind, MeasureUnit } from "./types.ts";
@@ -35,10 +35,10 @@ export type NumberAnswer =
   | { readonly known: false }
   | {
       readonly known: true;
-      // As the person typed it ("1,5").
+      // As the person typed it ("1.5").
       readonly text: string;
       readonly unit: MeasureUnit;
-      // "É um chute".
+      // "It is a guess".
       readonly guess: boolean;
     };
 
@@ -55,7 +55,7 @@ export type LossAnswer =
       readonly how: "weigh";
       readonly before: string | null;
       readonly after: string | null;
-      // Kept while the person types; an answer only after "Continuar".
+      // Kept while the person types; an answer only after "Continue".
       readonly done: boolean;
     };
 
@@ -276,7 +276,7 @@ function questions(a: Answers): Question[] {
 }
 
 // Where to go after any answer: the first question still open, or the check.
-// After "Corrigir" only what lost its answer is asked again.
+// After "Correct" only what lost its answer is asked again.
 export function nextStep(answers: Answers): Step {
   return (
     questions(answers).find((question) => !question.answered)?.step ??
@@ -329,7 +329,7 @@ export function answerBaseUnit(a: Answers, baseUnit: BaseUnit): Answers {
   };
 }
 
-// "Vendo do jeito que chega": see `resale` above.
+// "I sell it as it arrives": see `resale` above.
 export function answerResale(a: Answers): Answers {
   return {
     ...answerBaseUnit(a, "un"),
@@ -452,23 +452,20 @@ const HUNDRED = toFraction(100)!;
 const MAX_LOSS = toFraction(90)!;
 const MAX_VALUE = toFraction(1_000_000)!;
 
-const NUMBER_EMPTY = "Digite o número ou toque em “Não sei”.";
+const NUMBER_EMPTY = "Type the number or tap “Not sure”.";
 const NUMBER_UNREADABLE =
-  "Não entendi esse número. Use só números e uma vírgula, por exemplo 1,5.";
-const NUMBER_ZERO = "O número precisa ser maior que zero.";
-const LOSS_RANGE = "A perda vai de 0 a 90%. Confira o número.";
+  "That is not a number. Use digits and a dot for decimals, like 1.5.";
+const NUMBER_ZERO = "The number must be more than zero.";
+const LOSS_RANGE = "The loss goes from 0 to 90%. Check the number.";
 const LIMIT: Record<BaseUnit, string> = {
-  g: "1.000 kg",
-  ml: "1.000 L",
-  un: "1.000.000",
+  g: "1,000 kg",
+  ml: "1,000 L",
+  un: "1,000,000",
 };
 
-function readTyped(
-  text: string,
-  empty = NUMBER_EMPTY,
-  decimal = parseTyped(text),
-): Checked<Fraction> {
+function readTyped(text: string, empty = NUMBER_EMPTY): Checked<Fraction> {
   if (text.trim() === "") return fail(empty);
+  const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   return value ? { ok: true, value } : fail(NUMBER_UNREADABLE);
 }
@@ -486,7 +483,7 @@ export function checkQuantity(
   if (Number(toDecimal(value, 6)) === 0) return fail(NUMBER_ZERO);
   if (compare(value, MAX_VALUE) > 0)
     return fail(
-      `Esse número é grande demais: o máximo é ${LIMIT[base]}. Confira se o ponto ou a vírgula está no lugar certo.`,
+      `This number is too large: the most is ${LIMIT[base]}. Check the dot and the commas.`,
     );
   return { ok: true, value };
 }
@@ -494,7 +491,7 @@ export function checkQuantity(
 export function checkPercent(text: string): Checked<Fraction> {
   const typed = readTyped(
     text,
-    "Digite o número. Se não souber, volte e toque em “Sim, mas não sei quanto”.",
+    "Type the number. If you do not know it, go back and tap “Yes, but not sure how much”.",
   );
   if (!typed.ok) return typed;
   return compare(typed.value, MAX_LOSS) <= 0 ? typed : fail(LOSS_RANGE);
@@ -507,18 +504,17 @@ export function checkWeighing(
   after: string,
 ): { ok: true; value: Fraction } | (Failed & { field: "before" | "after" }) {
   const empty =
-    "Digite os dois pesos. Se não pesou, volte e toque em “Sim, mas não sei quanto”.";
-  const [first, second] = parsePair(before, after);
-  const whole = readTyped(before, empty, first);
+    "Type both weights. If you did not weigh it, go back and tap “Yes, but not sure how much”.";
+  const whole = readTyped(before, empty);
   if (!whole.ok) return { ...whole, field: "before" };
   if (compare(whole.value, ZERO) === 0)
     return { ...fail(NUMBER_ZERO), field: "before" };
-  const clean = readTyped(after, empty, second);
+  const clean = readTyped(after, empty);
   if (!clean.ok) return { ...clean, field: "after" };
   if (compare(clean.value, whole.value) > 0)
     return {
       ...fail(
-        "O peso limpo não pode ser maior que o peso inteiro. Confira os dois.",
+        "The clean weight cannot be more than the whole weight. Check both.",
       ),
       field: "after",
     };
@@ -533,7 +529,7 @@ export function checkWeighing(
 }
 
 export function nameInUse(name: string): string {
-  return `Você já tem “${name}” na lista. Use outro nome, por exemplo com a marca ou o tipo.`;
+  return `You already have “${name}” in the list. Use another name, for example with the brand or the type.`;
 }
 
 // `taken`: the names of the active items.
@@ -542,9 +538,11 @@ export function checkItemName(
   taken: readonly string[],
 ): Checked<string> {
   const name = cleanName(typed);
-  if (name === "") return fail("Escreva o nome do insumo.");
+  if (name === "") return fail("Type the name of the ingredient.");
   if (name.length > MAX_ITEM_NAME)
-    return fail(`O nome pode ter até ${MAX_ITEM_NAME} letras. Use um menor.`);
+    return fail(
+      `The name can have up to ${MAX_ITEM_NAME} letters. Use a shorter one.`,
+    );
   const same = taken.find((one) => isSameName(one, name));
   return same === undefined
     ? { ok: true, value: name }
@@ -557,16 +555,16 @@ export function checkPackageName(
   used: readonly string[],
 ): Checked<string> {
   const name = cleanName(typed);
-  if (name === "") return fail("Escreva o nome da embalagem.");
+  if (name === "") return fail("Type the name of the package.");
   if (name.length > MAX_PACKAGE_NAME)
     return fail(
-      `O nome pode ter até ${MAX_PACKAGE_NAME} letras. Use um menor.`,
+      `The name can have up to ${MAX_PACKAGE_NAME} letters. Use a shorter one.`,
     );
   const same = used.find((one) => isSameName(one, name));
   return same === undefined
     ? { ok: true, value: nounOf(name)?.name ?? name }
     : fail(
-        `Você já usou ${oneOf(same)} neste insumo. Dê outro nome, por exemplo “${cleanName(same)} menor”.`,
+        `This ingredient already has ${oneOf(same)}. Use another name, for example “Small ${lowerFirst(cleanName(same))}”.`,
       );
 }
 
@@ -598,7 +596,7 @@ export type NewItem = {
 };
 
 const INCOMPLETE =
-  "Falta responder alguma pergunta. Toque em “Corrigir” e confira as respostas.";
+  "A question has no answer yet. Tap “Correct” and check the answers.";
 
 // The question tells the person to look, count or weigh, so a typed number
 // is "real" unless it is a guess.

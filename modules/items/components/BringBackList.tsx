@@ -34,10 +34,10 @@ export function BringBackList({
           <div className="shrink-0">
             <Button
               variant="link"
-              loadingLabel="Trazendo…"
+              loadingLabel="Bringing back…"
               onClick={() => onRestore(one.id)}
             >
-              Trazer de volta
+              Bring back
               <span className="sr-only">
                 {" "}
                 {one.name}, {one.line}

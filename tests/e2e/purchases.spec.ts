@@ -126,11 +126,11 @@ const stored = (where = "true") =>
     group by p.id order by p.created_at`);
 
 const FIVE = [
-  ["Ovo, caixa", "2", "576,00"],
-  ["Farinha, saco", "3", "90,00"],
-  ["Leite, fardo", "2", "108,00"],
-  ["Cogumelo, solto", "1,5", "54,00"],
-  ["Manteiga, solto", "5", "210,00"],
+  ["Ovo, box", "2", "576.00"],
+  ["Farinha, bag", "3", "90.00"],
+  ["Leite, case", "2", "108.00"],
+  ["Cogumelo, loose", "1.5", "54.00"],
+  ["Manteiga, loose", "5", "210.00"],
 ] as const;
 
 // Another freight, on a saved invoice.
@@ -156,20 +156,20 @@ test("N-01. Five lines, everything typed: 15 taps and 11 fields", async () => {
   await tap(link("Atacado Exemplo"));
   await asks("O que está escrito na nota?");
   await expect(page.getByRole("radio", { name: "Hoje" })).toBeChecked();
-  await type(field("Total da nota"), "1.038,00");
+  await type(field("Total da nota"), "1,038.00");
   await tap(button("Continuar"));
   for (const [product, quantity, value] of FIVE)
     await came(product, quantity, value);
-  await has("Somou R$ 1.038,00 de R$ 1.038,00");
+  await has("Somou R$ 1,038.00 de R$ 1,038.00");
   await check();
-  await expectMessage(page, "Tudo certo. Somou R$ 1.038,00, igual à nota.");
+  await expectMessage(page, "Tudo certo. Somou R$ 1,038.00, igual à nota.");
   await expectNoSideScroll(page, "check");
   await tap(button("Salvar nota"));
   await expectMessage(page, "Nota salva.");
   await asks("Compras");
   note(`all typed: ${JSON.stringify(count)}`);
   expect(count).toEqual({ taps: 15, fields: 11, next: 5 });
-  await expect(invoices().first()).toContainText("R$ 1.038,00");
+  await expect(invoices().first()).toContainText("R$ 1,038.00");
   expect(stored()).toEqual(["checked|1038.00|0.00|5"]);
 
   await undo();
@@ -182,7 +182,7 @@ test("N-02. The same quantities as last time: 20 taps and 6 fields", async () =>
   startCounting();
   await tap(link(/^Lançar nota/));
   await tap(link("Atacado Exemplo"));
-  await type(field("Total da nota"), "1.038,00");
+  await type(field("Total da nota"), "1,038.00");
   await tap(button("Continuar"));
   for (const [product, , value] of FIVE) {
     await tap(button(new RegExp(`^${product}`)));
@@ -198,9 +198,9 @@ test("N-02. The same quantities as last time: 20 taps and 6 fields", async () =>
 
   // The price of each item, and from where.
   await page.goto(EGGS);
-  await expectMessage(page, "R$ 0,80 por unidade");
+  await expectMessage(page, "R$ 0.80 por unidade");
   await page.goto(MUSHROOM);
-  await expectMessage(page, "R$ 36,00 por quilo");
+  await expectMessage(page, "R$ 36.00 por quilo");
   await expectMessage(page, "Sem contar o que vai para o lixo.");
   await page
     .getByRole("list", { name: "De onde veio o preço" })
@@ -217,9 +217,9 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   await paper(ATACADO, "650", "555");
   await button("Conferir").click();
   await expectMessage(page, "Coloque pelo menos um produto que veio na nota.");
-  await came("Ovo, caixa", "2", "576");
+  await came("Ovo, box", "2", "576");
   await check();
-  await expectMessage(page, "Faltam R$ 74,00.");
+  await expectMessage(page, "Faltam R$ 74.00.");
   await expectMessage(page, "Ficou algum produto de fora? Ou o frete?");
   await expect(button("Salvar para conferir")).toBeVisible();
   await button("Voltar").click();
@@ -236,24 +236,24 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   await field("Descrição").fill("Detergente");
   await page.keyboard.press("Enter");
   await check();
-  await expectMessage(page, "Faltam R$ 20,00.");
+  await expectMessage(page, "Faltam R$ 20.00.");
   await button(/^Frete, impostos/).click();
   await field("Frete").fill("20");
   await button("Pronto").click();
-  await expectMessage(page, "Tudo certo. Somou R$ 650,00, igual à nota.");
+  await expectMessage(page, "Tudo certo. Somou R$ 650.00, igual à nota.");
   await button("Salvar nota").click();
   await expectMessage(page, "Nota salva.");
 
   // Each line has its part of the freight, and so has the price: 576.00 and
   // 594.29 for 720 eggs each.
-  await invoices().filter({ hasText: "R$ 650,00" }).getByRole("link").click();
-  const eggs = lines().getByRole("row", { name: /^Ovo, caixa/ });
-  await expect(eggs).toContainText("R$ 576,00");
-  await expect(eggs).toContainText("Com frete: R$ 594,29");
-  await expect(eggs).toContainText("R$ 0,83/un");
+  await invoices().filter({ hasText: "R$ 650.00" }).getByRole("link").click();
+  const eggs = lines().getByRole("row", { name: /^Ovo, box/ });
+  await expect(eggs).toContainText("R$ 576.00");
+  await expect(eggs).toContainText("Com frete: R$ 594.29");
+  await expect(eggs).toContainText("R$ 0.83/un");
   // Not an ingredient: it has its part, and no cost per kilo or unit.
   const soap = lines().getByRole("row", { name: /^Detergente/ });
-  await expect(soap).toContainText("Com frete: R$ 55,71");
+  await expect(soap).toContainText("Com frete: R$ 55.71");
   await expect(soap).toContainText("Missing");
   await expectMessage(
     page,
@@ -262,11 +262,11 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   await expectNoSideScroll(page, "invoice with freight");
   const address = page.url();
   await page.goto(EGGS);
-  await expectMessage(page, "R$ 0,81 por unidade");
+  await expectMessage(page, "R$ 0.81 por unidade");
   await expectMessage(page, "É a média das 2 notas do dia.");
   await expectMessage(page, "Já com a parte do frete da nota.");
   await page.goto(FLOUR);
-  await expectMessage(page, "R$ 6,00 por quilo");
+  await expectMessage(page, "R$ 6.00 por quilo");
   await expect(page.getByText(/Já com a parte/)).toHaveCount(0);
 
   // A freight typed wrong reaches no price, and says so.
@@ -280,11 +280,11 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
     "A soma da nota não bate, então o frete ainda não entrou nos preços. Confira a nota.",
   );
   await expect(page.getByText(/^Com frete/)).toHaveCount(0);
-  await expect(lines().getByRole("row", { name: /^Ovo, caixa/ })).toContainText(
+  await expect(lines().getByRole("row", { name: /^Ovo, box/ })).toContainText(
     "Estimated",
   );
   await page.goto(EGGS);
-  await expectMessage(page, "R$ 0,80 por unidade");
+  await expectMessage(page, "R$ 0.80 por unidade");
   await expectMessage(
     page,
     "A soma da nota não bate, então o frete ainda não entrou neste preço.",
@@ -294,7 +294,7 @@ test("N-03. It does not add up: what is missing is not an ingredient, and freigh
   await button("Salvar nota").click();
   await expectMessage(page, "Nota corrigida.");
   await page.goto(EGGS);
-  await expectMessage(page, "R$ 0,81 por unidade");
+  await expectMessage(page, "R$ 0.81 por unidade");
 });
 
 test("N-04. The same number is not entered twice", async () => {
@@ -307,7 +307,7 @@ test("N-04. The same number is not entered twice", async () => {
 
 test("N-05. The server decides: a repeated number, the id of a line, and a date to come", async () => {
   await paper(ATACADO, "30", "556");
-  await came("Farinha, saco", "1", "30");
+  await came("Farinha, bag", "1", "30");
   await check();
   const save = await capture(page, () => button("Salvar nota").click());
   await expectMessage(page, "Nota salva.");
@@ -343,14 +343,14 @@ test("N-05. The server decides: a repeated number, the id of a line, and a date 
 
 test("N-05b. Money is missing and a price went up: the question is about what was forgotten", async () => {
   await paper(ATACADO, "500");
-  await came("Ovo, caixa", "1", "400");
+  await came("Ovo, box", "1", "400");
   await check();
-  await expectMessage(page, "Faltam R$ 100,00.");
+  await expectMessage(page, "Faltam R$ 100.00.");
   await expectMessage(page, "Ficou algum produto de fora? Ou o frete?");
   await expect(button("Ver essa linha")).toHaveCount(0);
   await expectMessage(page, "O preço de “Ovo” subiu 39%.");
-  await has("Era R$ 288,00 cada caixa em");
-  await expect(button("Está certo Ovo, caixa")).toBeVisible();
+  await has("Era R$ 288.00 cada box em");
+  await expect(button("Está certo Ovo, box")).toBeVisible();
   await page.goto(ATACADO);
   await button("Começar de novo").click();
   await asks("O que está escrito na nota?");
@@ -358,21 +358,21 @@ test("N-05b. Money is missing and a price went up: the question is about what wa
 
 test("N-06. A price that jumped: asked, asked again after a change, and kept for checking", async () => {
   await paper(ATACADO, "126", "600");
-  await came("Farinha, saco", "3", "126");
+  await came("Farinha, bag", "3", "126");
   await check();
   await expectMessage(page, "O preço de “Farinha” subiu 40%.");
   await expect(button("Salvar para conferir")).toBeVisible();
-  await button("Está certo Farinha, saco").click();
-  await expectMessage(page, "Tudo certo. Somou R$ 126,00, igual à nota.");
+  await button("Está certo Farinha, bag").click();
+  await expectMessage(page, "Tudo certo. Somou R$ 126.00, igual à nota.");
 
-  // The word of the person was about 126,00.
-  const line = () => button(/^Farinha, saco/).click();
+  // The word of the person was about 126.00.
+  const line = () => button(/^Farinha, bag/).click();
   await line();
   await field("Valor da linha").fill("130");
   await button("Pronto").click();
-  await expectMessage(page, "Sobraram R$ 4,00.");
-  await has("O preço de “Farinha” subiu 44%. Era R$ 30,00 cada saco em");
-  await has("agora é R$ 43,33. Confira essa linha.");
+  await expectMessage(page, "Sobraram R$ 4.00.");
+  await has("O preço de “Farinha” subiu 44%. Era R$ 30.00 cada bag em");
+  await has("agora é R$ 43.33. Confira essa linha.");
   await line();
   await field("Valor da linha").fill("126");
   await button("Pronto").click();
@@ -383,7 +383,7 @@ test("N-06. A price that jumped: asked, asked again after a change, and kept for
 
   // The price in doubt does not count yet.
   await page.goto(FLOUR);
-  await expectMessage(page, "R$ 6,00 por quilo");
+  await expectMessage(page, "R$ 6.00 por quilo");
   await has("Ela ainda não conta neste preço.");
 
   await page.goto(HOME);
@@ -392,7 +392,7 @@ test("N-06. A price that jumped: asked, asked again after a change, and kept for
   await invoices().getByRole("link").click();
   await has("Em dúvida");
   await link("Conferir").click();
-  await button("Está certo Farinha, saco").click();
+  await button("Está certo Farinha, bag").click();
   await button("Salvar nota").click();
   await expectMessage(page, "Nota corrigida.");
   await asks("Atacado Exemplo");
@@ -402,45 +402,45 @@ test("N-06. A price that jumped: asked, asked again after a change, and kept for
   await expectMessage(page, "Desfeito. A nota voltou como era.");
   await expect(page.getByText(/^Para conferir · /)).toBeVisible();
   await link("Conferir").click();
-  await button("Está certo Farinha, saco").click();
+  await button("Está certo Farinha, bag").click();
   await button("Salvar nota").click();
   await expectMessage(page, "Nota corrigida.");
   await page.goto(FLOUR);
   // The flour of the day: R$ 90 + 30 + 126 for 3 + 1 + 3 bags of 5 kg.
-  await expectMessage(page, "R$ 7,03 por quilo");
+  await expectMessage(page, "R$ 7.03 por quilo");
 });
 
 test("N-07. Closed halfway it goes on from there, and a strange quantity is asked", async () => {
-  await paper(GRANJA, "5.600");
-  await came("Ovo, caixa", "20", "5600");
+  await paper(GRANJA, "5,600");
+  await came("Ovo, box", "20", "5600");
   await asks("O que veio?");
   await page.goto(PURCHASES);
   await page
     .getByRole("list", { name: "Notas começadas" })
     .getByRole("link", { name: /^Granja Exemplo.*Nota começada, 1 linha$/ })
     .click();
-  await expectMessage(page, "Continuando a nota de R$ 5.600,00, 1 linha.");
+  await expectMessage(page, "Continuando a nota de R$ 5,600.00, 1 linha.");
   await button("Começar de novo").click();
   await expectMessage(page, "Nota nova.");
   await asks("O que está escrito na nota?");
   await undo();
-  await has("Somou R$ 5.600,00 de R$ 5.600,00");
+  await has("Somou R$ 5,600.00 de R$ 5,600.00");
 
   await check();
   await expectMessage(page, "Veio mais “Ovo” que o normal.");
-  await expectMessage(page, "O normal é 1 caixa, e aqui tem 20 caixas.");
-  await button("Está certo Ovo, caixa").click();
+  await expectMessage(page, "O normal é 1 box, e aqui tem 20 boxes.");
+  await button("Está certo Ovo, box").click();
   await has("Tudo certo.");
   // Another quantity, another question.
-  await button(/^Ovo, caixa/).click();
-  await field("Quantas caixas").fill("19");
+  await button(/^Ovo, box/).click();
+  await field("How many boxes").fill("19");
   await button("Pronto").click();
-  await expectMessage(page, "O normal é 1 caixa, e aqui tem 19 caixas.");
-  await button("Corrigir Ovo, caixa").click();
+  await expectMessage(page, "O normal é 1 box, e aqui tem 19 boxes.");
+  await button("Corrigir Ovo, box").click();
   await button("Não veio").click();
-  await expectMessage(page, "“Ovo, caixa” saiu da nota.");
+  await expectMessage(page, "“Ovo, box” saiu da nota.");
   await undo();
-  await expect(button(/^Ovo, caixa.*19 caixas/)).toBeVisible();
+  await expect(button(/^Ovo, box.*19 boxes/)).toBeVisible();
 });
 
 test("N-08. Not in the list yet: an ingredient that exists, a new one, and one with no weight", async () => {
@@ -450,9 +450,9 @@ test("N-08. Not in the list yet: an ingredient that exists, a new one, and one w
   await paper(GRANJA, "100");
   await button("Veio outra coisa").click();
   await button(/^Um insumo que já cadastrei/).click();
-  await asks("Qual insumo?");
+  await asks("Which ingredient?");
   await button("Cogumelo").click();
-  await button("Solto, por quilo").click();
+  await button("Loose, by the kilo").click();
   await asks("Quanto veio de cogumelo?");
   await field("Quanto pesou").fill("1");
   await field("Valor da linha").fill("36");
@@ -460,39 +460,39 @@ test("N-08. Not in the list yet: an ingredient that exists, a new one, and one w
 
   await button("Veio outra coisa").click();
   await button(/^Um insumo novo/).click();
-  await asks("Que insumo é esse?");
-  await field("Nome").fill("Rúcula");
-  await button("Continuar").click();
-  await button(/^Comida/).click();
-  await button("Por peso (g ou kg)").click();
-  await button(/^Solto/).click();
-  await button("Não, usa tudo").click();
-  await button("Está certo").click();
+  await asks("What ingredient is it?");
+  await field("Name").fill("Rúcula");
+  await button("Continue").click();
+  await button(/^Food/).click();
+  await button("By weight (g or kg)").click();
+  await button(/^Loose/).click();
+  await button("No, all of it is used").click();
+  await button("Looks right").click();
   await asks("Quanto veio de rúcula?");
   await field("Quanto pesou").fill("500");
   await page.getByText("g", { exact: true }).click();
   await field("Valor da linha").fill("14");
-  await has("Entendi: R$ 28,00 cada quilo.");
+  await has("Entendi: R$ 28.00 cada quilo.");
   await button("Pronto").click();
   await came("Banana", "10", "50");
   await check();
-  await expectMessage(page, "Falta o peso de 1 unidade.");
-  await has("Tudo certo. Somou R$ 100,00, igual à nota.");
+  await expectMessage(page, "Missing the weight of 1 unit.");
+  await has("Tudo certo. Somou R$ 100.00, igual à nota.");
   await button("Salvar nota").click();
   await expectMessage(page, "Nota salva.");
 
   // No weight, no price; with the answer the price shows up.
   await page.goto(BANANA);
-  await has("mas sem preço. Falta o peso de 1 unidade.");
+  await has("mas sem preço. Missing the weight of 1 unit.");
   await link("Responder").click();
-  await field("Peso ou volume de 1 unidade").fill("100");
-  await button("Continuar").click();
-  await expectMessage(page, "R$ 0,50 por unidade");
+  await field("Weight or volume of 1 unit").fill("100");
+  await button("Continue").click();
+  await expectMessage(page, "R$ 0.50 por unidade");
 });
 
 test("N-09. No internet, and an answer lost on the way: nothing is lost or repeated", async () => {
   await paper(GRANJA, "280", "900");
-  await came("Ovo, caixa", "1", "280");
+  await came("Ovo, box", "1", "280");
   await check();
   await expect(button("Salvar nota")).toBeEnabled();
   await page.route("**/*", (route) =>
@@ -528,23 +528,23 @@ test("N-09. No internet, and an answer lost on the way: nothing is lost or repea
 test("N-10. Correcting, two people at once, cancelling and bringing back", async () => {
   await page.goto(PURCHASES);
   await invoices()
-    .getByRole("link", { name: /^Granja Exemplo.*280,00/ })
+    .getByRole("link", { name: /^Granja Exemplo.*280.00/ })
     .first()
     .click();
   await has("Nota 900");
   const address = page.url();
   await link("Corrigir nota").click();
   await asks("O que veio?");
-  await button(/^Ovo, caixa/).click();
+  await button(/^Ovo, box/).click();
   await button("Teve desconto nesta linha").click();
   await field("Desconto da linha").fill("10");
-  await has("Fica R$ 270,00.");
+  await has("Fica R$ 270.00.");
   await button("Pronto").click();
   await button(/^Data, total e número/).click();
   await field("Total da nota").fill("270");
   await button("Continuar").click();
   await check();
-  await has("Somou R$ 270,00, igual à nota.");
+  await has("Somou R$ 270.00, igual à nota.");
 
   // Someone else changes it first.
   query(`update public.purchases set repeat_confirmed = true
@@ -569,7 +569,7 @@ test("N-10. Correcting, two people at once, cancelling and bringing back", async
 
   // Its number was used again meanwhile.
   await paper(GRANJA, "280", "900");
-  await came("Ovo, caixa", "1", "280");
+  await came("Ovo, box", "1", "280");
   await check();
   await button("Salvar nota").click();
   await expectMessage(page, "Nota salva.");
@@ -599,14 +599,14 @@ test("N-11. A package corrected later changes a saved line only when someone say
   );
   await page.goto(PURCHASES);
   await invoices()
-    .getByRole("link", { name: /^Atacado Exemplo.*650,00/ })
+    .getByRole("link", { name: /^Atacado Exemplo.*650.00/ })
     .click();
   await has(
-    "Foi salva como 720 unidades. Com a embalagem de hoje seriam 600 unidades.",
+    "Foi salva como 720 units. Com a embalagem de hoje seriam 600 units.",
   );
-  await button("Usar 600 unidades nesta linha").click();
+  await button("Usar 600 units nesta linha").click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Usar 600 unidades" }).click();
+  await dialog.getByRole("button", { name: "Usar 600 units" }).click();
   await expectMessage(page, "Linha atualizada.");
   await expect(page.getByText(/Com a embalagem de hoje/)).toHaveCount(0);
 });
@@ -618,7 +618,7 @@ test("N-11b. The list shows 30 invoices at a time", async () => {
   await page.goto(PURCHASES);
   await expect(invoices()).toHaveCount(30);
   await link("Ver mais antigas").click();
-  await expect(invoices().last()).toContainText("02/01/2025 · R$ 101,00");
+  await expect(invoices().last()).toContainText("02/01/2025 · R$ 101.00");
   await expect(link("Ver mais antigas")).toHaveCount(0);
   await link("Ver mais novas").click();
   await expect(invoices()).toHaveCount(30);
@@ -644,13 +644,13 @@ test("N-12. Manager and chef have no screen, and their requests write nothing", 
     `update public.item_packages set quantity = 12 where id = '${row("912")}'`,
   );
   await invoices()
-    .getByRole("link", { name: /^Atacado Exemplo.*650,00/ })
+    .getByRole("link", { name: /^Atacado Exemplo.*650.00/ })
     .click();
-  await button("Usar 720 unidades nesta linha").click();
+  await button("Usar 720 units nesta linha").click();
   const recalculate = await capture(page, () =>
     page
       .getByRole("dialog")
-      .getByRole("button", { name: "Usar 720 unidades" })
+      .getByRole("button", { name: "Usar 720 units" })
       .click(),
   );
   await expectMessage(page, "Linha atualizada.");
@@ -726,7 +726,7 @@ test("N-13. Arrived on another day: one tap more, said in the list, and the same
   await has("Esse dia ainda não chegou. Confira quando a mercadoria chegou.");
   await field("Dia em que a mercadoria chegou").fill(today);
   await button("Continuar").click();
-  await came("Ovo, caixa", "1", "281");
+  await came("Ovo, box", "1", "281");
   await expect(button(/^Data, total e número/)).toContainText(
     `chegou em ${shortDay(today)}`,
   );

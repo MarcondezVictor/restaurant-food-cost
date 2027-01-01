@@ -17,7 +17,7 @@ export function SupplierList({
   if (suppliers.length === 0)
     return (
       <p className="text-muted">
-        Nenhum fornecedor ainda. Comece por quem entrega toda semana.
+        No suppliers yet. Start with who delivers every week.
       </p>
     );
 
@@ -28,10 +28,10 @@ export function SupplierList({
       <SearchField value={search} onChange={setSearch} />
       {found.length === 0 ? (
         <p role="status" className="text-muted">
-          Nenhum fornecedor com esse nome.
+          No supplier with this name.
         </p>
       ) : (
-        <Rows label="Fornecedores">
+        <Rows label="Suppliers">
           {found.map((one) => (
             <Row key={one.id} href={`${listPath}/${one.id}`}>
               <RowTitle title={one.name} line={one.line} />
