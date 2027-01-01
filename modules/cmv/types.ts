@@ -27,6 +27,21 @@ export type GroupCost = {
   // consumed - staff - courtesy + transfer
   readonly sold: string | null;
   readonly soldStatus: DataStatus;
+  // Of this group (issue 113). null: nothing typed, or not typed apart.
+  readonly sales: string | null;
+  // sold × 100 ÷ sales, in full. null: no percentage (rules.ts, percentGap).
+  readonly percent: string | null;
+  // At best `informed`: the sales are typed by hand.
+  readonly percentStatus: DataStatus;
+};
+
+// The sales typed for a period, with no service charge and no cover charge.
+// Beverage is total − food.
+export type Sales = {
+  readonly id: string;
+  readonly total: string;
+  // null: only the total was typed.
+  readonly food: string | null;
 };
 
 // One entry. A value at cost, or an ingredient and how much of it.
@@ -102,6 +117,8 @@ export type FoodCost = {
   readonly isConfirmed: boolean;
   // Bought with only a description, so out of everything.
   readonly notItems: string;
+  // null: nothing typed for these days.
+  readonly sales: Sales | null;
   // Only what is missing or uncertain, by name.
   readonly items: readonly CostItem[];
   // Newest first.
@@ -135,7 +152,7 @@ export type HomeCost =
       readonly kind: "period";
       // The count that ends it.
       readonly countId: string;
-      readonly cost: Reasons & Pick<FoodCost, "period" | "noGroup">;
+      readonly cost: Reasons & Pick<FoodCost, "period" | "noGroup" | "sales">;
       // Most first, at most 5. An item with no value is not here: the total
       // says how many there are (`noValue`).
       readonly top: readonly TopItem[];
@@ -166,5 +183,19 @@ export type Choice = {
   readonly group: CostGroup | null;
 };
 
+// What the sales screen needs (queries.ts, getSalesForm).
+export type SalesForm = {
+  readonly period: Period;
+  readonly sales: Sales | null;
+  // The sold of the total. null: it has no value.
+  readonly sold: string | null;
+  // Food and beverage both have something: the split is asked.
+  readonly canSplit: boolean;
+};
+
 export type CmvResult =
   { status: "ok"; message: string } | { status: "error"; message: string };
+
+export type SalesResult =
+  | { status: "ok"; id: string; message: string }
+  | { status: "error"; message: string };

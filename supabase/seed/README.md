@@ -62,6 +62,8 @@ Between the last two (#73): Ovo adds up, Cogumelo has 500 g more than came in, M
 
 Between the same two (#72, ids from `…1201`): a staff meal of R$ 180.00, 12 eggs that the staff ate, and 2 L of Leite that went to the bar. Nobody said yet that this is everything.
 
+The sales of the same period (#113): R$ 3,200.00, of which R$ 2,400.00 food and R$ 800.00 beverage. There is no percentage yet: Leite, Pão de hambúrguer and Banana still have no number, so the sold has no value.
+
 Recipes (`…0901` to `…0904`) and their lines (from `…0951`):
 
 | Recipe            | Shows                                                                         |

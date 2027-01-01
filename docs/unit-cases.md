@@ -286,3 +286,21 @@ Picanha in 13e and 13f: 5 kg at R$ 60.00, one invoice line in doubt, and 3 kg at
 | 13u. Three periods in a row                 | milk, sauce, lemon and juice, with prices that change                                           | first stock + purchases − last stock                     | the same money as the three consumed                                                                                   |
 | 13v. Beverage in the kitchen                | 5 kg of sauce made with wine, tomato and charcoal                                               | —                                                        | asks for the wine to the kitchen, and not for the tomato (food) nor the charcoal ("Outra coisa")                       |
 | 13w. A preparation registered in the week   | 13h, with the juice registered after the opening count; then "Não tinha" for it                 | 20 kg − 0                                                | lemon crossed for sure, and food `simulated`, before and after the answer; with the lemon entered, R$ 0.00 and R$ 0.00 |
+
+## 14. Food cost as a percentage of the sales
+
+Percentage = sold ÷ sales, for food, for beverage and for the total. The sales are typed for a period, with no service charge and no cover charge: the total, and the food when they are split. Beverage is the rest. Calculated by the database in [`food_cost_sales.test.sql`](../supabase/tests/food_cost_sales.test.sql).
+
+Sold R$ 24,000.00 of food and R$ 4,000.00 of beverage, both `real`, in every case but 14b and 14g.
+
+| Case                             | Input                                                               | Calculation                     | Expected                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| 14a. Only the total              | sales R$ 100,000.00                                                 | 28,000.00 ÷ 100,000.00          | 28.0%, `informed`: a number typed by hand is never `real`                                   |
+| 14b. The sold is an estimate     | 14e, and nobody said that everything was entered                    | —                               | 28.0%, 30.0% and 20.0%, `simulated`                                                         |
+| 14c. No sales                    | nothing typed                                                       | —                               | `missing`, never 0%                                                                         |
+| 14d. Food and beverage, no split | 14a                                                                 | —                               | the total has 28.0%; food and beverage have their money and no percentage                   |
+| 14e. Split                       | food R$ 80,000.00, so beverage R$ 20,000.00                         | 24,000 ÷ 80,000; 4,000 ÷ 20,000 | 30.0%, 20.0%, total 28.0%                                                                   |
+| 14f. Corrected, then undone      | 14e, then only the total, R$ 112,000.00; then the correction undone | 28,000.00 ÷ 112,000.00          | 25.0%; then 28.0%, 30.0% and 20.0% again                                                    |
+| 14g. The period changes          | sales of November 8 to 15, and the count of November 8 is cancelled | —                               | the sales no longer count, and the period asks again; with the count back, they count again |
+| 14k. Sales below the cost        | sales R$ 25,000.00                                                  | 28,000.00 ÷ 25,000.00           | 112.0%, after "Está certo" on the screen                                                    |
+| 14l. No sales in a group         | food = total = R$ 100,000.00                                        | —                               | the total is 28.0% and food 24.0%; beverage has no percentage, never Infinity               |

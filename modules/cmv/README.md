@@ -6,15 +6,15 @@ Owner: repository owner. Route: `/empresa/[companyId]/custo`. Registry id: `cmv.
 
 The owner sees what the food that became sales cost, between two closed counts, for food, for beverage and in total. What the staff ate, what was given away and what crossed between the kitchen and the bar is taken out, so nobody looks for waste that does not exist.
 
-The sales and the percentage are R25.
+With the sales of the period typed, the same cost as a percentage of them: the CMV (#113). Closing the period, so the number stops moving, is the next part of #113.
 
 ## 2. Who uses it and what they do
 
-| Role              | Actions                                                                       |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `owner`, `admin`  | Read, enter what was not sold, take it out and bring it back, say that is all |
-| `manager`, `chef` | Read, with no screen yet                                                      |
-| Anyone outside    | Nothing                                                                       |
+| Role              | Actions                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| `owner`, `admin`  | Read, enter what was not sold, take it out and bring it back, say that is all, type the sales and undo them |
+| `manager`, `chef` | Read, with no screen yet                                                                                    |
+| Anyone outside    | Nothing                                                                                                     |
 
 Nobody deletes.
 
@@ -24,6 +24,7 @@ Nobody deletes.
 - **Sold = consumed − staff meals − courtesies ± transfers** between the kitchen and the bar. A transfer changes food and beverage, and never the total.
 - **The period** goes from the closed count before this one, by day, to this one. The first count, an open one and a cancelled one have none. An invoice that arrived, or an entry, on the day of a count came before it. An invoice is on the day the goods arrived (`stock_date`, #113), not on its date.
 - **Nothing entered is not zero.** Until a person says that everything was entered, the sold is at most `simulated`.
+- **Percentage = sold ÷ sales** (#113), for food, for beverage and for the total. The sales are typed by hand, so it is at best `informed`, and it takes the weaker status of the sold. No sales, a group with no sales of its own, sales of zero or a sold with no value: no percentage, never 0% and never Infinity.
 
 ## 4. Data
 
@@ -31,6 +32,7 @@ Migration: `supabase/migrations/20261231000000_food_cost.sql`. Cases: section 13
 
 - `stock_outflows`: what left the stock and was not sold. A `kind`, a day, and either a value at cost or an ingredient and how much of it left the stock, before cleaning. No names and no free text. The id comes from the phone, so the same entry sent twice is refused (23505) and counts once. An entry never changes: it is taken out (`removed_at`), and may come back.
 - `stock_outflow_confirmations`: "É só isso", or "Não teve nada", for the period that ends in a count. A trigger writes the two days of the period, and the answer is worth only while they are the same: a count cancelled, or of another day, brings the question back. One active answer for each count.
+- `food_cost_sales` (#113, migration `20270102000000_food_cost_sales.sql`, cases in section 14): the sales of the period that ends in a count, with no service charge and no cover charge. The total, from R$ 0.01 to R$ 100,000,000.00, and the food, from zero to the total, or empty when only the total was typed. Beverage is the rest. A trigger writes the two days, as for the answer. The screen sends the days it asked about, and they are refused when the period has other days now (a count closed inside it, cancelled, brought back or moved while the sales were typed): "Os dias mudaram enquanto você digitava". A day not sent is not checked. A correction is a new row: the newest one not undone, typed for the days the period has now, counts, so undoing it brings back the one before. Undone stays undone.
 
 | Function              | One row for                                                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------------- |
@@ -40,6 +42,7 @@ Migration: `supabase/migrations/20261231000000_food_cost.sql`. Cases: section 13
 | `food_cost_crossings` | Each ingredient that goes in a preparation of the other group, and if the transfer was entered |
 | `food_cost_purchases` | Each invoice line of the period                                                                |
 | `food_cost_days`      | The two counts of the period                                                                   |
+| `food_cost_result`    | Every row of `food_cost_period`, with the sales of the group, the percentage and its status    |
 
 Rules that later code must know:
 
@@ -53,7 +56,8 @@ Rules that later code must know:
 - **With an item of no value, `consumed_value` is empty.** `known_value` is the sum of the rest, for a sentence that says what is out of it. `in_opening` and `in_closing` say if the item has a line in each count: one registered after the opening count has none, and "Não tinha" is a late zero there (`save_count_lines`).
 - **`opening_value` and `closing_value` are what the counts show,** so an item with no line in a count takes nothing from them.
 - **`not_items_value`** is what was bought with only a description. It is right for napkins and wrong for food, so the screen says it.
-- **Calculated when it is read.** A food cost that was reported and must not move is stored by R25.
+- **Calculated when it is read.** A food cost that was reported and must not move is stored when the period is closed (#113, next part).
+- **The screens read `food_cost_result`**, not `food_cost_period`: it is the same period once, with the sales.
 - **Time:** 0.3 s with two years of invented data (200 items, 20 of them preparations, 103 counts, 30,000 invoice lines, 2,000 entries).
 
 ## 5. Screens
@@ -63,6 +67,7 @@ Rules that later code must know:
 | `[countId]`         | The sum of the period that ends in this count, and what is still to answer                 |
 | `lancar`            | One entry, one question on each step, kept in the address. `?de=<countId>` goes back to it |
 | `lancamentos`       | What was entered since the last closed count, to use during the week                       |
+| `[countId]/vendas`  | The sales of the period: the total, "Quer separar comida e bebida?", and the food          |
 
 - **What is missing comes with its tap.** An item with no line in one of the counts is asked about: "Não tinha" writes a late zero (`answerNone` of `inventory`), and "Tinha" opens the count. Every correction opened from here (`?de=custo-<countId>`) comes back here, with its undo.
 - **The question of the period** is one tap, with undo. A transfer missing for sure is asked apart, and one that nobody knows about is a reminder inside the question.
@@ -70,7 +75,9 @@ Rules that later code must know:
 - **The day of an entry** is today. Opened from a period that ended, it is the last day of it. A day of another period says that it counts there.
 - **During the week an ingredient has no money:** the count that closes the period gives it the cost.
 - **An entry taken out of a period already answered** says that the answer stays.
-- **On the home** (`getHomeCost`, #107): the period of the last closed count, the question of the period and a transfer missing for sure as "Fazer agora", and the five ingredients that left the stock with the most money. The ones with no value are not in that list, so a line under it says how many there are, with the tap to this screen. It reads the same four functions as `[countId]`, and only the names it shows.
+- **The sales** are typed for the days to add up in the POS: from the day after the opening count to the day of the closing count, as the invoices. Only the total: 3 taps and 1 number. Split: 4 taps and 2 numbers. A house with no beverage is not asked to split. Correcting opens the numbers of this period, never of another. Sales below the cost ask once: "O custo deu mais que as vendas (112%)". Saving goes back to the period, with "Desfazer".
+- **CMV** is a card under "Virou venda", for the total or the group picked. With only the total typed, food and beverage say "Separe as vendas para ver".
+- **On the home** (`getHomeCost`, #107): a line "CMV 28,4%" under the money, a column CMV in "Por grupo" when the sales are split, and "Digitar as vendas de 14/12 a 20/12" as "Fazer agora" while they are missing. Also the period of the last closed count, the question of the period and a transfer missing for sure as "Fazer agora", and the five ingredients that left the stock with the most money. The ones with no value are not in that list, so a line under it says how many there are, with the tap to this screen. It reads the same four functions as `[countId]`, and only the names it shows.
 
 ## 6. Limits accepted
 
@@ -84,4 +91,5 @@ Rules that later code must know:
 ## 7. In and out of this stage
 
 In: the two tables, the calculation and the screens (#72).
-Out: sales and percentage (R25), waste with a reason (#75), actual against theoretical (#76).
+In (#113): the sales typed for a period and the percentage.
+Out: closing the period (#113, next part), sales from the POS (R21), waste with a reason (#75), actual against theoretical (#76).

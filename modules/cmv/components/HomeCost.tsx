@@ -1,8 +1,8 @@
 // The food cost on the home (issue 107): the money that became sales between
 // the last two closed counts, the question still open about it, and the
-// ingredients that weighed most. No percentage until the sales exist (R25),
-// and no comparison with the period before: periods of different lengths
-// would read as the cost going up or down.
+// ingredients that weighed most. The percentage of the sales (issue 113) is one
+// line of the card. No comparison with the period before: periods of
+// different lengths would read as the cost going up or down.
 import { DataTable } from "@/components/ui/DataTable";
 import { NumberCard } from "@/components/ui/NumberCard";
 import { Row, Rows, RowTitle } from "@/components/ui/Rows";
@@ -10,13 +10,19 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextLink } from "@/components/ui/TextLink";
 import { daysBetween, daysCount, signedMoney } from "@/modules/inventory/usage";
 import { formatMoney, formatDay } from "@/modules/purchases/text";
+import { percentGap } from "../rules.ts";
 import {
+  CMV,
   crossingPhrase,
+  formatPercent,
   GROUP_LABEL,
   groupLines,
   missingPhrase,
   noPeriodPhrase,
   noValueLine,
+  percentGapPhrase,
+  salesDays,
+  salesMeaning,
   soldMeaning,
   soldReason,
   topMeaning,
@@ -59,6 +65,7 @@ export function CostCard({ companyId, home, today }: Props) {
   const { from, to, days } = daysOf(home, today);
   const total = cost.total;
   const lines = groupLines(cost);
+  const isSplit = cost.sales !== null && cost.sales.food !== null;
   return (
     <>
       <p>
@@ -87,6 +94,7 @@ export function CostCard({ companyId, home, today }: Props) {
           meaning={soldMeaning("total", from, to)}
         />
       )}
+      <PercentLine companyId={companyId} home={home} />
       {lines && (
         <DataTable
           label="Por grupo"
@@ -94,6 +102,7 @@ export function CostCard({ companyId, home, today }: Props) {
           columns={[
             { key: "group", label: "Grupo" },
             { key: "sold", label: "Virou venda", numeric: true },
+            ...(isSplit ? [{ key: "percent", label: CMV, numeric: true }] : []),
           ]}
           main="sold"
           rows={lines.map((line) => ({
@@ -106,6 +115,12 @@ export function CostCard({ companyId, home, today }: Props) {
               ) : (
                 signedMoney(line.cost.sold!)
               ),
+              percent:
+                line.cost.percent === null ? (
+                  <span className="text-muted">Sem valor</span>
+                ) : (
+                  formatPercent(line.cost.percent)
+                ),
             },
           }))}
           empty=""
@@ -118,17 +133,54 @@ export function CostCard({ companyId, home, today }: Props) {
   );
 }
 
+// Under the money: the percentage of the sales, or the tap that types them.
+function PercentLine({
+  companyId,
+  home,
+}: Pick<Props, "companyId"> & { home: Extract<HomeCost, { kind: "period" }> }) {
+  const { total, sales } = home.cost;
+  const gap = percentGap(total, sales, "total");
+  if (gap === "no_sales")
+    return (
+      <TextLink href={`/empresa/${companyId}/custo/${home.countId}/vendas`}>
+        {percentGapPhrase(gap, "total")}
+      </TextLink>
+    );
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <strong className="text-subtitle">
+        {CMV}{" "}
+        {total.percent === null ? "sem valor" : formatPercent(total.percent)}
+      </strong>
+      <span className="text-muted">
+        {gap === null && total.sales !== null
+          ? salesMeaning("total", total.sales)
+          : percentGapPhrase(gap ?? "no_sold", "total")}
+      </span>
+      <StatusBadge status={total.percentStatus} />
+    </p>
+  );
+}
+
 // What is still to answer for the number to be certain, each with its tap.
 // null: nothing.
 export function CostToDo({ companyId, home, today }: Props) {
   if (home.kind === "none") return null;
   const { cost } = home;
   const crossing = cost.crossings.find((one) => one.isCertain);
-  if (cost.isConfirmed && !crossing) return null;
+  if (cost.isConfirmed && !crossing && cost.sales !== null) return null;
   const href = `/empresa/${companyId}/custo/${home.countId}`;
   const { from, to } = daysOf(home, today);
   return (
     <Rows label={LABEL}>
+      {cost.sales === null && (
+        <Row href={`${href}/vendas`} end={<StatusBadge status="missing" />}>
+          <RowTitle
+            title={`Digitar as vendas de ${salesDays(cost.period, today)}`}
+            line="Para ver o CMV"
+          />
+        </Row>
+      )}
       {crossing && (
         <Row href={href} end={<StatusBadge status="simulated" />}>
           <RowTitle

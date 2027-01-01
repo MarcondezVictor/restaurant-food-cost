@@ -28,6 +28,8 @@ import type {
   Outflow,
   OutflowKind,
   Period,
+  Sales,
+  SalesForm,
   Side,
 } from "./types.ts";
 
@@ -90,6 +92,10 @@ type PeriodRow = {
   sold_status: DataStatus;
   is_confirmed: boolean;
   not_items_value: string;
+  sales_id: string | null;
+  sales_value: string | null;
+  percent: string | null;
+  percent_status: DataStatus;
 };
 
 type ItemCostRow = {
@@ -138,18 +144,22 @@ const toCost = (row: PeriodRow): GroupCost => ({
   transfer: row.transfer_value,
   sold: row.sold_value,
   soldStatus: row.sold_status,
+  sales: row.sales_value,
+  percent: row.percent,
+  percentStatus: row.percent_status,
 });
 
-// The four reads of a period, with no names: what the home and the food cost
-// screen both need. null: closed or cancelled by someone since getPeriod.
+// The four reads of a period, with no names: what the home, the food cost
+// screen and the sales screen need. The sums come with the sales (issue 113).
+// null: closed or cancelled by someone since getPeriod.
 async function readPeriod(companyId: string, countId: string) {
   const supabase = await createClient();
   const args = { company_id: companyId, count_id: countId };
   const [sums, items, outflows, crossings] = await Promise.all([
     supabase
-      .rpc("food_cost_period", args)
+      .rpc("food_cost_result", args)
       .select(
-        "is_total, item_group, opening_value::text, bought_value::text, closing_value::text, consumed_value::text, consumed_status, known_value::text, no_value, estimated, staff_value::text, courtesy_value::text, transfer_value::text, sold_value::text, sold_status, is_confirmed, not_items_value::text",
+        "is_total, item_group, opening_value::text, bought_value::text, closing_value::text, consumed_value::text, consumed_status, known_value::text, no_value, estimated, staff_value::text, courtesy_value::text, transfer_value::text, sold_value::text, sold_status, is_confirmed, not_items_value::text, sales_id, sales_value::text, percent::text, percent_status",
       )
       .returns<PeriodRow[]>(),
     supabase
@@ -200,8 +210,18 @@ async function readPeriod(companyId: string, countId: string) {
     if (row && isUsed) groups[group] = toCost(row);
   }
   const noGroup = rows.find((one) => !one.is_total && one.item_group === null);
+  const food = rows.find((one) => one.item_group === "food");
+  const sales: Sales | null =
+    total.sales_id !== null && total.sales_value !== null
+      ? {
+          id: total.sales_id,
+          total: total.sales_value,
+          food: food?.sales_value ?? null,
+        }
+      : null;
   return {
     total,
+    sales,
     groups,
     noGroup: noGroup ? toCost(noGroup) : null,
     itemRows,
@@ -219,7 +239,8 @@ export async function getFoodCost(
   if (!period) return null;
   const read = await readPeriod(companyId, count.id);
   if (!read) return null;
-  const { total, groups, noGroup, itemRows, outflowRows, crossingRows } = read;
+  const { total, sales, groups, noGroup, itemRows, outflowRows, crossingRows } =
+    read;
 
   const open = itemRows.filter(
     (one) =>
@@ -238,10 +259,34 @@ export async function getFoodCost(
     noGroup,
     isConfirmed: total.is_confirmed,
     notItems: total.not_items_value,
+    sales,
     items: await toItems(companyId, count, period, open, names),
     outflows: outflowRows.map((row) => toOutflow(row, names)),
     crossings: toCrossings(crossingRows, names),
     costs: askCostState(companyId, count),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The sales of a period
+// ---------------------------------------------------------------------------
+
+// What the sales screen needs: the days, the sales already typed, the sold to
+// check against, and if there are two groups to split. null: no period ends in
+// this count.
+export async function getSalesForm(
+  companyId: string,
+  countId: string,
+): Promise<SalesForm | null> {
+  const period = await getPeriod(companyId, countId);
+  const read = period && (await readPeriod(companyId, countId));
+  if (!period || !read) return null;
+  const { total, sales, groups } = read;
+  return {
+    period,
+    sales,
+    sold: total.sold_status === "missing" ? null : total.sold_value,
+    canSplit: !!groups.food && !!groups.beverage,
   };
 }
 
@@ -260,7 +305,8 @@ export async function getHomeCost(companyId: string): Promise<HomeCost> {
   const period = last && (await getPeriod(companyId, last.id));
   const read = period && (await readPeriod(companyId, last.id));
   if (!last || !period || !read) return { kind: "none", hasClosed: !!last };
-  const { total, groups, noGroup, itemRows, outflowRows, crossingRows } = read;
+  const { total, sales, groups, noGroup, itemRows, outflowRows, crossingRows } =
+    read;
 
   // "Outra coisa" is already out of the rows.
   const top = itemRows
@@ -284,6 +330,7 @@ export async function getHomeCost(companyId: string): Promise<HomeCost> {
       total: toCost(total),
       groups,
       noGroup,
+      sales,
       isConfirmed: total.is_confirmed,
       outflows: outflowRows.map((row) => toOutflow(row, names)),
       crossings: toCrossings(crossingRows, names),

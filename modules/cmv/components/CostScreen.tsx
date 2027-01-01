@@ -26,9 +26,12 @@ import { Frame } from "@/modules/items/components/Frame";
 import { OptionButtons } from "@/modules/items/components/questions";
 import { lowerFirst } from "@/modules/items/text";
 import { formatDay } from "@/modules/purchases/text";
+import { percentGap } from "../rules.ts";
 import {
   amountQuestion,
+  CMV,
   crossingPhrase,
+  formatPercent,
   dayOfSide,
   gapPhrase,
   isOf,
@@ -39,12 +42,15 @@ import {
   NOT_THE_LIST,
   notItemsPhrase,
   outflowsCount,
+  percentGapPhrase,
+  salesLine,
+  salesMeaning,
   soldMeaning,
   soldReason,
   VIEWS,
   type View,
 } from "../text.ts";
-import type { CostItem, FoodCost, Side } from "../types.ts";
+import type { CostItem, FoodCost, GroupCost, Side } from "../types.ts";
 import { OutflowList } from "./OutflowList.tsx";
 import { Sum } from "./Sum.tsx";
 import { useEntries } from "./useEntries.ts";
@@ -198,6 +204,12 @@ function Result({ companyId, countId, today, cost }: Props) {
           meaning={soldMeaning(view, from, to)}
         />
       )}
+      <PercentCard {...{ cost, view, one }} />
+      <Rows label="Vendas do período">
+        <Row href={`${base}/custo/${countId}/vendas`}>
+          <RowTitle title="Vendas do período" line={salesLine(cost.sales)} />
+        </Row>
+      </Rows>
       <Gaps
         title="Falta para fechar a conta"
         items={missing}
@@ -244,6 +256,41 @@ function Result({ companyId, countId, today, cost }: Props) {
         <p>{NOT_THE_LIST}</p>
       </div>
     </Frame>
+  );
+}
+
+// The food cost as a percentage of the sales (issue 113), or what is missing for
+// it.
+function PercentCard({
+  cost,
+  view,
+  one,
+}: {
+  cost: FoodCost;
+  view: View;
+  one: GroupCost;
+}) {
+  const gap = percentGap(one, cost.sales, view);
+  if (gap !== null || one.percent === null || one.sales === null)
+    return (
+      <NumberCard
+        label={CMV}
+        status="missing"
+        value={null}
+        meaning={percentGapPhrase(gap ?? "no_sold", view)}
+      />
+    );
+  const card = {
+    label: CMV,
+    value: formatPercent(one.percent),
+    meaning: salesMeaning(view, one.sales),
+  };
+  return one.percentStatus === "simulated" ? (
+    <NumberCard {...card} status="simulated" reason={soldReason(cost, view)} />
+  ) : one.percentStatus === "missing" ? (
+    <NumberCard {...card} status="missing" value={null} />
+  ) : (
+    <NumberCard {...card} status={one.percentStatus} />
   );
 }
 
