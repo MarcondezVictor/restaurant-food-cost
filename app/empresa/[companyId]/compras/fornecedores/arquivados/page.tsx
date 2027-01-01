@@ -17,9 +17,9 @@ export default async function ArchivedSuppliersPage({
 
   return (
     <Screen
-      title="Fornecedores arquivados"
+      title="Archived suppliers"
       back={{
-        label: "Fornecedores",
+        label: "Suppliers",
         href: `/empresa/${companyId}/compras/fornecedores`,
       }}
     >

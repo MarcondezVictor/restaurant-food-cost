@@ -48,11 +48,11 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000000601', 'e2e00000-0000-0000-0000-000000000006',
-     'Pão', 'purchased', 'food', 'un', 'missing', null, 'missing'),
+     'Bread', 'purchased', 'food', 'un', 'missing', null, 'missing'),
     ('e2e00000-0000-4000-8000-000000000602', 'e2e00000-0000-0000-0000-000000000006',
-     'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
+     'Egg', 'purchased', 'food', 'un', 'missing', 0, 'informed'),
     ('e2e00000-0000-4000-8000-000000000603', 'e2e00000-0000-0000-0000-000000000006',
-     'Arroz', 'purchased', 'food', 'g', null, 0, 'informed')
+     'Rice', 'purchased', 'food', 'g', null, 0, 'informed')
   on conflict (id) do nothing;
 
   insert into public.item_packages (
@@ -60,11 +60,11 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000000611', 'e2e00000-0000-0000-0000-000000000006',
-     'e2e00000-0000-4000-8000-000000000601', 'Pacote', null, 'missing', null),
+     'e2e00000-0000-4000-8000-000000000601', 'Pack', null, 'missing', null),
     ('e2e00000-0000-4000-8000-000000000613', 'e2e00000-0000-0000-0000-000000000006',
-     'e2e00000-0000-4000-8000-000000000602', 'Bandeja', 30, 'real', null),
+     'e2e00000-0000-4000-8000-000000000602', 'Tray', 30, 'real', null),
     ('e2e00000-0000-4000-8000-000000000612', 'e2e00000-0000-0000-0000-000000000006',
-     'e2e00000-0000-4000-8000-000000000602', 'Caixa', 12, 'real',
+     'e2e00000-0000-4000-8000-000000000602', 'Box', 12, 'real',
      'e2e00000-0000-4000-8000-000000000613')
   on conflict (id) do nothing;
 end;

@@ -21,18 +21,16 @@ const fail = (message: string) => ({ ok: false, message }) as const;
 const MAX_SALES = toFraction("100000000")!;
 const HUNDRED = toFraction(100)!;
 
-// "110.000,00" → "110000.00". Never rounds: the third decimal is a typing
+// "110,000.00" → "110000.00". Never rounds: the third decimal is a typing
 // mistake.
 function readSales(text: string, empty: string): Checked<string> {
   if (text.trim() === "") return fail(empty);
   const decimal = parseTyped(text);
   const value = decimal === null ? null : toFraction(decimal);
   if (!value)
-    return fail(
-      "Escreva só o valor, com vírgula nos centavos, como 110.000,00.",
-    );
+    return fail("Escreva só o valor, com ponto nos centavos, como 110,000.00.");
   if ((decimal!.split(".")[1]?.replace(/0+$/, "").length ?? 0) > 2)
-    return fail("O valor tem no máximo 2 casas depois da vírgula.");
+    return fail("O valor tem no máximo 2 casas depois do ponto.");
   if (compare(value, MAX_SALES) > 0)
     return fail("Esse valor é grande demais. Confira os números.");
   return ok(toDecimal(value, 2));

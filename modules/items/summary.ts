@@ -8,7 +8,6 @@ import {
   formatNumber,
   lowerFirst,
   manyOf,
-  nounOf,
   oneOf,
 } from "./text.ts";
 import type {
@@ -27,60 +26,60 @@ import {
 } from "./wizard.ts";
 
 export const KIND_LABELS: Record<ItemKind, string> = {
-  purchased: "Comprado",
-  prepared: "Feito na casa",
+  purchased: "Bought",
+  prepared: "Made in-house",
 };
 
-// With examples: "Comida" alone may sound like a ready dish.
+// With examples: "Food" alone may sound like a ready dish.
 export const GROUPS: Record<ItemGroup, { label: string; line: string }> = {
-  food: { label: "Comida", line: "carne, arroz, tempero" },
-  beverage: { label: "Bebida", line: "refrigerante, cerveja, suco" },
-  other: { label: "Outra coisa", line: "limpeza, descartável" },
+  food: { label: "Food", line: "meat, rice, seasoning" },
+  beverage: { label: "Beverage", line: "soda, beer, juice" },
+  other: { label: "Something else", line: "cleaning, disposables" },
 };
 const GROUP_SENTENCES: Record<ItemGroup, string> = {
-  food: "É comida.",
-  beverage: "É bebida.",
-  other: "Não é comida nem bebida.",
+  food: "It is food.",
+  beverage: "It is a beverage.",
+  other: "Neither food nor beverage.",
 };
 
 export const groupAnswer = (group: ItemGroup | null): string =>
-  group === null ? "Ninguém respondeu ainda" : GROUPS[group].label;
+  group === null ? "Not answered yet" : GROUPS[group].label;
 
 export const RECIPE_LABELS: Record<BaseUnit, string> = {
-  g: "Por peso (g ou kg)",
-  ml: "Por volume (ml ou L)",
-  un: "Por unidade",
+  g: "By weight (g or kg)",
+  ml: "By volume (ml or L)",
+  un: "By the unit",
 };
 
 // How it is used, when it does not go in a recipe.
 export const RESALE = {
-  label: "Vendo do jeito que chega",
-  line: "lata, garrafa",
+  label: "I sell it as it arrives",
+  line: "can, bottle",
 };
 
 // The answer "no package" to how it arrives, or how it is kept.
 export const LOOSE_LABELS: Record<ItemKind, string> = {
-  purchased: "Solto, sem embalagem",
-  prepared: "Sem pote nem embalagem",
+  purchased: "Loose, no package",
+  prepared: "No tub or package",
 };
 
-export const PRODUCT_ITSELF = "O produto direto";
+export const PRODUCT_ITSELF = "The product itself";
 
 // The base unit as an option of the counting question, and in a sentence.
 export const BASE_OPTIONS: Record<BaseUnit, string> = {
-  g: "Quilo (kg)",
-  ml: "Litro (L)",
-  un: "Unidade",
+  g: "Kilo (kg)",
+  ml: "Litre (L)",
+  un: "Unit",
 };
 const BASE_MANY: Record<BaseUnit, string> = {
-  g: "quilos (kg)",
-  ml: "litros (L)",
-  un: "unidades",
+  g: "kilos (kg)",
+  ml: "litres (L)",
+  un: "units",
 };
 const BASE_ONE: Record<BaseUnit, string> = {
-  g: "quilo",
-  ml: "litro",
-  un: "unidade",
+  g: "kilo",
+  ml: "litre",
+  un: "unit",
 };
 
 // ---------------------------------------------------------------------------
@@ -98,15 +97,12 @@ export function quantityPhrase(
 ): string {
   const one = `1 ${oneOf(outer)}`;
   const [many, single] =
-    kind === "purchased" ? ["vêm", "vem"] : ["cabem", "cabe"];
+    kind === "purchased" ? ["come", "comes"] : ["fit", "fits"];
   if (inner === null)
     return baseUnit === "un"
-      ? `Quantas unidades ${many} em ${one}`
-      : `Quanto ${single} em ${one}`;
-  const noun = nounOf(inner);
-  return noun
-    ? `${noun.many} ${noun.plural} ${many} em ${one}`
-    : `Dentro de ${one}, qual a quantidade de “${inner}”`;
+      ? `How many units ${many} in ${one}`
+      : `How much ${single} in ${one}`;
+  return `How many ${manyOf(inner)} ${many} in ${one}`;
 }
 
 // The first package with no answer on the way down to the base unit, and the
@@ -129,7 +125,7 @@ export function missingInside(
         kind,
       );
       return {
-        sentence: `Falta saber${inner && !nounOf(inner.name) ? ":" : ""} ${lowerFirst(phrase)}.`,
+        sentence: `Missing: ${lowerFirst(phrase)}.`,
         packageId: one.id,
       };
     }
@@ -138,20 +134,21 @@ export function missingInside(
   return null;
 }
 
-// Where to find the number. `saved`: the item cannot go back to "Solto".
+// Where to find the number. `saved`: the item cannot go back to "Loose".
 export function quantityHint(
   kind: ItemKind,
   unit: MeasureUnit,
   saved = false,
 ): string {
-  if (unit === "un") return "Olhe na embalagem ou conte.";
-  if (kind === "prepared") return "Pese ou meça um cheio.";
+  if (unit === "un") return "Check the package or count.";
+  if (kind === "prepared") return "Weigh or measure a full one.";
   return saved
-    ? "Olhe na embalagem ou pese."
-    : "Olhe na embalagem. Se muda toda vez, volte e escolha Solto.";
+    ? "Check the package or weigh it."
+    : "Check the package. If it changes every time, go back and pick Loose.";
 }
 
-// The package a "dentro-0" or "quanto-0" step is about.
+// The package a "dentro-0" or "quanto-0" step is about (the step ids are in
+// the address, so they stay as they are).
 export function levelOf(step: Step): number {
   return Number(step.split("-")[1]);
 }
@@ -160,7 +157,7 @@ export function questionOf(a: Answers, step: Step): string {
   const bought = a.kind === "purchased";
   const at = levelOf(step);
   if (step.startsWith("dentro-"))
-    return `O que ${bought ? "vem" : "vai"} dentro de 1 ${oneOf(a.levels[at].name)}?`;
+    return `What ${bought ? "comes" : "goes"} inside 1 ${oneOf(a.levels[at].name)}?`;
   if (step.startsWith("quanto-"))
     return `${quantityPhrase(
       a.levels[at].name,
@@ -170,29 +167,29 @@ export function questionOf(a: Answers, step: Step): string {
     )}?`;
   switch (step) {
     case "nome":
-      return "Que insumo é esse?";
+      return "What ingredient is it?";
     case "grupo":
-      return "É comida ou bebida?";
+      return "Is it food or beverage?";
     case "receita":
-      return "Como você usa?";
+      return "How do you use it?";
     case "peso":
-      return "Quanto pesa uma unidade?";
+      return "How much does 1 unit weigh?";
     case "chegada":
-      return bought ? "Como ele chega?" : "Como você guarda?";
+      return bought ? "How does it arrive?" : "How do you keep it?";
     case "contagem":
-      return "Na contagem do estoque, você conta em quê?";
+      return "In the stock count, what do you count it in?";
     case "perda":
       return bought
-        ? "Antes de usar, vai alguma parte para o lixo?"
-        : "Depois de pronto, vai alguma parte para o lixo?";
+        ? "Before use, is any part thrown away?"
+        : "Once ready, is any part thrown away?";
     case "perda-porcentagem":
-      return "De cada 100, quanto vai para o lixo?";
+      return "Out of 100, how much is thrown away?";
     case "perda-pesar":
       return bought
-        ? "Pese antes e depois de limpar."
-        : "Pese tudo e depois só o que deu para usar.";
+        ? "Weigh it before and after cleaning."
+        : "Weigh it all, then only what could be used.";
     default:
-      return `Confira: ${a.name}`;
+      return `Check: ${a.name}`;
   }
 }
 
@@ -200,7 +197,7 @@ export function questionOf(a: Answers, step: Step): string {
 // The check and the list
 // ---------------------------------------------------------------------------
 
-// "1 caixa = 12 bandejas = 360 unidades.", one sentence for each package
+// "1 box = 12 trays = 360 units.", one sentence for each package
 // that is not inside another. An unknown number breaks the chain, and what
 // is missing is said after it.
 export function packageSentences(
@@ -234,9 +231,7 @@ export function packageSentences(
       } else {
         closeChain();
         const phrase = quantityPhrase(name, inner, item.baseUnit, item.kind);
-        unknown.add(
-          `Falta saber${inner && !nounOf(inner) ? ":" : ""} ${lowerFirst(phrase)}.`,
-        );
+        unknown.add(`Missing: ${lowerFirst(phrase)}.`);
       }
       one = item.packages.find((other) => other.name === inner);
     }
@@ -258,24 +253,24 @@ export function itemSentences(
   const sentences = packageSentences(item);
   const counted = countedIn(item);
   sentences.push(
-    `Você conta em ${counted ? manyOf(counted) : BASE_MANY[item.baseUnit]}.`,
+    `You count it in ${counted ? manyOf(counted) : BASE_MANY[item.baseUnit]}.`,
   );
   if (item.unitSize?.value && item.unitSize.unit) {
     const size = formatAmount(
       toFraction(item.unitSize.value)!,
       item.unitSize.unit,
     );
-    const verb = item.unitSize.unit === "ml" ? "tem" : "pesa";
-    sentences.push(`1 unidade ${verb} ${size}.`);
+    const verb = item.unitSize.unit === "ml" ? "holds" : "weighs";
+    sentences.push(`1 unit ${verb} ${size}.`);
   }
   const loss = item.loss.value === null ? null : toFraction(item.loss.value);
-  if (!loss) sentences.push("Falta saber quanto vai para o lixo.");
+  if (!loss) sentences.push("Missing: how much is thrown away.");
   else if (formatNumber(loss) === "0")
-    sentences.push("Usa tudo, nada vai para o lixo.");
-  else sentences.push(`${formatNumber(loss)}% vai para o lixo.`);
+    sentences.push("All of it is used, nothing is thrown away.");
+  else sentences.push(`${formatNumber(loss)}% is thrown away.`);
   sentences.push(
     item.group === null
-      ? "Falta dizer se é comida ou bebida."
+      ? "Missing: food or beverage."
       : GROUP_SENTENCES[item.group],
   );
   return sentences;
@@ -287,22 +282,25 @@ export function itemLine(
   item: Pick<NewItem, "kind" | "baseUnit" | "packages" | "countLevel">,
 ): string {
   const counted = countedIn(item);
-  const line = `conta em ${counted ? oneOf(counted) : BASE_ONE[item.baseUnit]}`;
+  const line = `counted by ${counted ? oneOf(counted) : BASE_ONE[item.baseUnit]}`;
   return item.kind === "purchased"
     ? `C${line.slice(1)}`
     : `${KIND_LABELS[item.kind]} · ${line}`;
 }
 
 // ---------------------------------------------------------------------------
-// "Corrigir": every answer in a line
+// "Correct": every answer in a line
 // ---------------------------------------------------------------------------
 
-// The option, and how "Corrigir" shows it.
-export const LOSS_UNKNOWN = "Sim, mas não sei quanto";
+// The option, and how "Correct" shows it.
+export const LOSS_UNKNOWN = "Yes, but not sure how much";
+
+// The answer, and the button, when a number is not known.
+export const NOT_SURE = "Not sure";
 
 // One number, as the answer to its question.
 export function sizeAnswer(size: NonNullable<NewItem["unitSize"]>): string {
-  if (size.value === null || size.unit === null) return "Não sei";
+  if (size.value === null || size.unit === null) return NOT_SURE;
   return withGuess(formatAmount(toFraction(size.value)!, size.unit), size);
 }
 
@@ -310,7 +308,7 @@ export function quantityAnswer(
   one: NewItem["packages"][number],
   baseUnit: BaseUnit,
 ): string {
-  if (one.quantity.value === null) return "Não sei";
+  if (one.quantity.value === null) return NOT_SURE;
   const value = toFraction(one.quantity.value)!;
   return withGuess(
     one.inner === null
@@ -323,12 +321,12 @@ export function quantityAnswer(
 export function lossAnswer(loss: NewItem["loss"], none: boolean): string {
   if (loss.value === null) return LOSS_UNKNOWN;
   return none
-    ? "Não, usa tudo"
+    ? "No, all of it is used"
     : withGuess(`${formatNumber(toFraction(loss.value)!)}%`, loss);
 }
 
 function withGuess(answer: string, { status }: StoredNumber): string {
-  return status === "simulated" ? `${answer} (chute)` : answer;
+  return status === "simulated" ? `${answer} (guess)` : answer;
 }
 
 // How it is counted, as an option of the question.

@@ -54,7 +54,7 @@ export function Packages({
   const takeOut = useTakeOut(ids, item);
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-subtitle font-semibold">Embalagens</h2>
+      <h2 className="text-subtitle font-semibold">Packages</h2>
       {item.packages.length === 0 && (
         <p className="text-muted">{LOOSE_LABELS[item.kind]}.</p>
       )}
@@ -67,21 +67,21 @@ export function Packages({
             )}
             <Button
               variant="dangerLink"
-              loadingLabel="Tirando…"
+              loadingLabel="Removing…"
               onClick={() => takeOut(one)}
             >
-              Tirar esta embalagem<span className="sr-only"> {one.name}</span>
+              Remove this package<span className="sr-only"> {one.name}</span>
             </Button>
           </li>
         </Rows>
       ))}
       <div className="flex flex-wrap justify-between gap-x-4">
         <Button variant="link" onClick={() => openStep("embalagem")}>
-          {item.packages.length > 0 ? "Outra embalagem" : "Cadastrar embalagem"}
+          {item.packages.length > 0 ? "Another package" : "Add package"}
         </Button>
         {item.removed.length > 0 && (
           <Button variant="link" onClick={() => openStep(REMOVED_STEP)}>
-            Embalagens tiradas
+            Removed packages
           </Button>
         )}
       </div>
@@ -104,35 +104,35 @@ export function InUse({
   const { counted, holders } = usesOf(item, [used.id])!;
   return (
     <Frame
-      title={`“${used.name}” ainda está em uso`}
+      title={`“${used.name}” is still in use`}
       back={BACK_TO_ITEM}
       note={item.name}
       screen={IN_USE + used.id}
     >
-      <p>Resolva isto primeiro e depois tire esta embalagem.</p>
+      <p>Sort this out first, then remove this package.</p>
       {counted && (
         <>
-          <p>Você conta o estoque em {oneOf(used.name)}.</p>
+          <p>You count the stock by {oneOf(used.name)}.</p>
           <Button variant="secondary" onClick={() => openStep("contagem")}>
-            Contar em outra coisa
+            Count in something else
           </Button>
         </>
       )}
       {holders.map((one) => (
         <div key={one.id} className="flex flex-col gap-4">
           <p>
-            {item.kind === "purchased" ? "Ela vem" : "Ela fica"} dentro de 1{" "}
+            {item.kind === "purchased" ? "It comes" : "It goes"} inside 1{" "}
             {oneOf(one.name)}.
             {!usesOf(item, [one.id]) && notes[one.id] && ` ${notes[one.id]}`}
           </p>
           <Button
             variant="secondary"
-            loadingLabel="Tirando…"
+            loadingLabel="Removing…"
             onClick={async () => {
               if (await takeOut(one)) openStep(null);
             }}
           >
-            Tirar {oneOf(one.name)}
+            Remove {oneOf(one.name)}
           </Button>
         </div>
       ))}
@@ -144,21 +144,21 @@ export function Removed({ ids, item }: { ids: Ids; item: StoredItem }) {
   const { restore } = usePackageArchive(ids);
   return (
     <Frame
-      title="Embalagens tiradas"
+      title="Removed packages"
       back={BACK_TO_ITEM}
       note={item.name}
       screen={REMOVED_STEP}
       question={false}
     >
       <BringBackList
-        label="Embalagens tiradas"
-        empty="Nenhuma embalagem tirada."
+        label="Removed packages"
+        empty="No removed packages."
         rows={item.removed.map((one) => ({
           id: one.id,
           name: one.name,
           line:
             one.quantity.value === null
-              ? "Falta a quantidade"
+              ? "Quantity missing"
               : quantityAnswer(one, item.baseUnit),
         }))}
         onRestore={restore}

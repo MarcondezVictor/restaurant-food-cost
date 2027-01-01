@@ -1,7 +1,7 @@
 "use client";
 
 // Active items, with search on the phone. Tapping an item opens it; tapping
-// "Falta" opens the first question with no answer.
+// "Missing" opens the first question with no answer.
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -27,7 +27,7 @@ export function ItemList({
   if (items.length === 0) {
     return (
       <p className="text-muted">
-        Nenhum insumo ainda. Comece pelos que você mais compra.
+        No ingredients yet. Start with the ones you buy most.
       </p>
     );
   }
@@ -44,10 +44,10 @@ export function ItemList({
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <p role="status">
             {incomplete.length === 0
-              ? "Nada mais faltando."
+              ? "Nothing missing now."
               : incomplete.length === 1
-                ? "1 insumo com algo faltando"
-                : `${incomplete.length} insumos com algo faltando`}
+                ? "1 ingredient with something missing"
+                : `${incomplete.length} ingredients with something missing`}
           </p>
           <Button
             variant="link"
@@ -55,18 +55,18 @@ export function ItemList({
               window.history.replaceState(null, "", window.location.pathname)
             }
           >
-            Mostrar todos
+            Show all
           </Button>
         </div>
       )}
       <SearchField value={search} onChange={setSearch} />
       {found.length === 0 && wanted !== "" && (
         <p role="status" className="text-muted">
-          Nenhum insumo com esse nome.
+          No ingredient with this name.
         </p>
       )}
       {found.length > 0 && (
-        <Rows label="Insumos">
+        <Rows label="Ingredients">
           {found.map((item) => {
             const href = `/empresa/${companyId}/insumos/${item.id}`;
             const from = onlyMissing ? "de=falta" : "";

@@ -29,7 +29,7 @@ export type Supplier = {
 export type ListedSupplier = {
   readonly id: string;
   readonly name: string;
-  // "3 produtos"
+  // "3 products"
   readonly line: string;
 };
 
@@ -39,12 +39,12 @@ export type Product = {
   readonly itemId: string;
   readonly itemName: string;
   readonly way: Way;
-  // "Caixa", "Solto, por quilo"
+  // "Box", "Loose, by the kilo"
   readonly wayLabel: string;
   readonly invoiceName: string | null;
-  // "Insumo arquivado"
+  // "Ingredient archived"
   readonly mark: string | null;
-  // "Falta o peso de 1 unidade": without it there is no cost.
+  // "Missing the weight of 1 unit": without it there is no cost.
   readonly missing: string | null;
   readonly archived: boolean;
 };

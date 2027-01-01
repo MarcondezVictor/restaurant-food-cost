@@ -131,12 +131,22 @@ test("loose: by weight, and by weight of something used by the unit", () => {
 
 test("money is read the way people type it, and never rounded", () => {
   const read = (text) => readMoney(text).value ?? null;
-  assert.equal(read("1.038,00"), "1038.00");
+  assert.equal(read("1,038.00"), "1038.00");
   assert.equal(read("1038"), "1038.00");
   assert.equal(read("12.50"), "12.50");
-  assert.equal(read("0,5"), "0.50");
-  assert.equal(read("9.999.999,99"), "9999999.99");
-  for (const bad of ["", "R$ 5", "-5", "1,005", "10.000.000,00", "abc"])
+  assert.equal(read("0.5"), "0.50");
+  assert.equal(read("9,999,999.99"), "9999999.99");
+  // A decimal comma is refused, never read as another number.
+  for (const bad of [
+    "",
+    "R$ 5",
+    "-5",
+    "1.005",
+    "10,000,000.00",
+    "abc",
+    "0,5",
+    "1.038,00",
+  ])
     assert.equal(read(bad), null, bad);
 });
 
@@ -151,7 +161,7 @@ test("what is empty or too much says what to do", () => {
     value: "10.00",
   });
   assert.match(
-    checkLineDiscount("10,01", "10.00").message,
+    checkLineDiscount("10.01", "10.00").message,
     /maior que o valor/,
   );
 });

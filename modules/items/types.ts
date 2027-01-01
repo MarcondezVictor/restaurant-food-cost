@@ -80,10 +80,10 @@ export type CostData = {
 export type ListedItem = {
   readonly id: string;
   readonly name: string;
-  // "Comprado · conta em bandeja"
+  // "Counted by tray", "Made in-house · counted by tub"
   readonly line: string;
   readonly kind: ItemKind;
-  // "a perda", with the question that answers it: one of the screen of the
+  // "the loss", with the question that answers it: one of the screen of the
   // item, or a screen under it ("/receita").
   readonly missing: readonly ((
     { readonly target: string } | { readonly path: string }

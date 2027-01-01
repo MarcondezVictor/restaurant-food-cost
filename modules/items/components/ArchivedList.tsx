@@ -15,11 +15,11 @@ export function ArchivedList({
   const { restore } = useArchive(companyId);
 
   if (items.length === 0)
-    return <p className="text-muted">Nenhum insumo arquivado.</p>;
+    return <p className="text-muted">No archived ingredients.</p>;
 
   return (
     <ul
-      aria-label="Insumos arquivados"
+      aria-label="Archived ingredients"
       className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
     >
       {items.map((item) => (
@@ -33,10 +33,10 @@ export function ArchivedList({
           <div className="shrink-0">
             <Button
               variant="link"
-              loadingLabel="Trazendo…"
+              loadingLabel="Bringing back…"
               onClick={() => restore(item.id)}
             >
-              Trazer de volta<span className="sr-only"> {item.name}</span>
+              Bring back<span className="sr-only"> {item.name}</span>
             </Button>
           </div>
         </li>

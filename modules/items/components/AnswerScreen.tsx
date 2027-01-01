@@ -24,7 +24,7 @@ import { Question } from "./ItemQuestions.tsx";
 import { openStep } from "./openStep.ts";
 import { NumberQuestion, OptionButtons } from "./questions.tsx";
 
-export const BACK_TO_ITEM = { label: "Voltar", onClick: () => openStep(null) };
+export const BACK_TO_ITEM = { label: "Back", onClick: () => openStep(null) };
 
 type Props = {
   item: StoredItem;
@@ -132,7 +132,7 @@ function QuantityQuestion({ item, target, onSave }: Props) {
   const units = unitsInside(item.baseUnit, nested);
   return (
     <NumberQuestion
-      label="Quantidade"
+      label="Quantity"
       hint={quantityHint(item.kind, units[0], true)}
       units={units}
       before={numberBefore(one.quantity, nested ? "un" : item.baseUnit)}

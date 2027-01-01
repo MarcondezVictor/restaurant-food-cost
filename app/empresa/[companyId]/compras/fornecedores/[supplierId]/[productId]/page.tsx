@@ -30,16 +30,16 @@ export default async function ProductPage({
   if (!product || product.archived)
     return (
       <Screen
-        title={product?.itemName ?? "Produto não encontrado"}
+        title={product?.itemName ?? "Product not found"}
         back={{ label: supplier.name, href: path }}
       >
         <p>
           {product
-            ? "Este produto saiu da lista. Traga de volta para mexer nele."
-            : "Esse link não é de um produto deste fornecedor."}
+            ? "This product left the list. Bring it back to change it."
+            : "This link is not for a product of this supplier."}
         </p>
         {product && (
-          <TextLink href={`${path}/saiu`}>Ver o que saiu da lista</TextLink>
+          <TextLink href={`${path}/saiu`}>See what left the list</TextLink>
         )}
       </Screen>
     );

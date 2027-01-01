@@ -31,7 +31,7 @@ import { Question, type Go } from "./ItemQuestions.tsx";
 import { useArmed } from "./questions.tsx";
 
 const OFFLINE =
-  "Sem internet. Suas respostas estão guardadas neste celular. Toque em “Está certo” de novo quando ela voltar.";
+  "No internet. Your answers are kept on this phone. Tap “Looks right” again when it is back.";
 
 type Props = {
   companyId: string;
@@ -54,13 +54,12 @@ type Props = {
 const placeOf = ({ companyId, origin }: Props) =>
   origin
     ? { label: origin.label, href: origin.href }
-    : { label: "Insumos", href: `/empresa/${companyId}/insumos` };
+    : { label: "Ingredients", href: `/empresa/${companyId}/insumos` };
 
 // The draft is on the phone, so the server cannot draw the first question.
 // Until the page can answer, it says so instead of showing dead buttons.
 export function ItemWizard(props: Props) {
-  if (!useHydrated())
-    return <Opening back={placeOf(props)}>Abrindo o cadastro…</Opening>;
+  if (!useHydrated()) return <Opening back={placeOf(props)}>Opening…</Opening>;
   return <Wizard {...props} />;
 }
 
@@ -106,7 +105,7 @@ function Wizard(props: Props) {
   function startOver() {
     const old = answers;
     go(newDraft(searched), "nome");
-    toast({ message: "Cadastro novo.", undo: () => go(old) });
+    toast({ message: "Started again.", undo: () => go(old) });
   }
 
   async function save() {
@@ -125,13 +124,13 @@ function Wizard(props: Props) {
   }
 
   if (result?.status === "ok" && origin)
-    return <Opening back={place}>Salvo. Abrindo…</Opening>;
+    return <Opening back={place}>Saved. Opening…</Opening>;
 
   if (result?.status === "ok" || result?.status === "already-saved") {
     const different = result.status === "already-saved";
     return (
       <Frame
-        title={different ? "Esse já estava salvo" : "Pronto"}
+        title={different ? "This was already saved" : "Done"}
         back={place}
         screen={result.status}
       >
@@ -140,31 +139,31 @@ function Wizard(props: Props) {
         </StatusLine>
         {different && (
           <>
-            <p>O que ficou salvo:</p>
+            <p>What was saved:</p>
             <Sentences large sentences={result.saved} />
             <p>
-              Se não estiver certo, arquive esse insumo na lista e cadastre de
-              novo.
+              If it is not right, archive this ingredient in the list and add it
+              again.
             </p>
           </>
         )}
         <BottomBar>
           {origin ? (
-            <ButtonLink href={origin.next + answers.id}>Continuar</ButtonLink>
+            <ButtonLink href={origin.next + answers.id}>Continue</ButtonLink>
           ) : answers.kind === "prepared" && !different ? (
             <>
               <ButtonLink href={`${place.href}/${answers.id}/receita`}>
-                Montar a receita
+                Build the recipe
               </ButtonLink>
               <Button variant="secondary" onClick={() => go(newDraft())}>
-                Cadastrar outro
+                Add another
               </Button>
             </>
           ) : (
             <>
-              <Button onClick={() => go(newDraft())}>Cadastrar outro</Button>
+              <Button onClick={() => go(newDraft())}>Add another</Button>
               <ButtonLink href={place.href} variant="secondary">
-                Ver a lista
+                See the list
               </ButtonLink>
             </>
           )}
@@ -183,17 +182,17 @@ function Wizard(props: Props) {
   return (
     <Frame
       title={
-        correcting ? "O que você quer corrigir?" : questionOf(answers, step)
+        correcting ? "What do you want to correct?" : questionOf(answers, step)
       }
-      back={back ? { label: "Voltar", onClick: () => open(back) } : place}
+      back={back ? { label: "Back", onClick: () => open(back) } : place}
       step={correcting ? 6 : stepNumber(step)}
       screen={screen}
     >
       {resumed && (
         <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
-          <p>Continuando o cadastro de “{answers.name}”.</p>
+          <p>Going on with “{answers.name}”.</p>
           <Button variant="secondary" onClick={startOver}>
-            Começar de novo
+            Start again
           </Button>
         </div>
       )}
@@ -223,7 +222,7 @@ function Wizard(props: Props) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. The check, and "Corrigir"
+// 6. The check, and "Correct"
 // ---------------------------------------------------------------------------
 
 function Check({
@@ -253,14 +252,14 @@ function Check({
           <StatusLine tone="danger">{result.message}</StatusLine>
         )}
         {result?.status === "unusable" ? (
-          <Button onClick={onStartOver}>Começar de novo</Button>
+          <Button onClick={onStartOver}>Start again</Button>
         ) : (
           <Button disabled={!armed} onClick={onSave}>
-            Está certo
+            Looks right
           </Button>
         )}
         <Button variant="secondary" onClick={onCorrect}>
-          Corrigir
+          Correct
         </Button>
       </BottomBar>
     </>
@@ -275,7 +274,7 @@ function Corrections({
   open: (step: Step) => void;
 }) {
   return (
-    <Rows label="Respostas">
+    <Rows label="Answers">
       {answerLines(answers).map((line) => (
         <Row key={line.step} onClick={() => open(line.step)}>
           <RowAnswer label={line.question} answer={line.answer} />

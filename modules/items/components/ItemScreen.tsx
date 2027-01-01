@@ -37,9 +37,9 @@ import {
 import { useArchive } from "./useArchive.ts";
 
 const OFFLINE =
-  "Sem internet. Sua resposta não foi salva. Responda de novo quando ela voltar.";
+  "No internet. Your answer was not saved. Answer again when it is back.";
 const UNDO_OFFLINE =
-  "Sem resposta da internet. Atualize a tela e confira se a resposta de antes voltou.";
+  "No answer from the internet. Refresh the page and check if the answer from before is back.";
 
 type Saved = { status: ChangeResult["status"]; message: string };
 
@@ -60,7 +60,7 @@ export function ItemScreen({
   // What other modules know about it, before and after the answers.
   top?: React.ReactNode;
   children?: React.ReactNode;
-  // What a saved answer changes elsewhere, said with "Salvo.".
+  // What a saved answer changes elsewhere, said with "Saved.".
   noteAfter?: (change: Undo) => string | null;
 }) {
   const params = useSearchParams();
@@ -145,7 +145,7 @@ export function ItemScreen({
   if (target) {
     // What is weighed lives on the phone.
     if (!ready)
-      return <Opening back={BACK_TO_ITEM}>Abrindo a pergunta…</Opening>;
+      return <Opening back={BACK_TO_ITEM}>Opening the question…</Opening>;
     const seen = currentColumns(item, target);
     return (
       <AnswerScreen
@@ -202,7 +202,7 @@ export function ItemScreen({
     <Frame
       title={item.name}
       back={{
-        label: "Insumos",
+        label: "Ingredients",
         href: `/empresa/${companyId}/insumos${fromMissing ? "?mostrar=falta" : ""}`,
       }}
       note={KIND_LABELS[item.kind]}
@@ -213,7 +213,7 @@ export function ItemScreen({
       {item.packages.length > 0 && (
         <Sentences sentences={packageSentences(item)} />
       )}
-      <Rows label="Respostas">
+      <Rows label="Answers">
         {targets.filter((one) => !packageOf(one)).map(answer)}
       </Rows>
       <Packages
@@ -226,10 +226,10 @@ export function ItemScreen({
       <div className="flex justify-end">
         <Button
           variant="dangerLink"
-          loadingLabel="Arquivando…"
+          loadingLabel="Archiving…"
           onClick={() => archive(item.id)}
         >
-          Arquivar insumo
+          Archive ingredient
         </Button>
       </div>
     </Frame>

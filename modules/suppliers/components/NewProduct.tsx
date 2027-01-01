@@ -1,6 +1,6 @@
 "use client";
 
-// The wizard of a new item, opened from a supplier. "Está certo" saves the
+// The wizard of a new item, opened from a supplier. "Looks right" saves the
 // item, puts it in the list and goes back to the supplier.
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";

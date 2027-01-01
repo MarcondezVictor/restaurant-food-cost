@@ -1,5 +1,5 @@
 // The wizard's draft, in the phone's storage: one per person, company and
-// place. The place is empty in the "Insumos" tab, and the supplier's id when
+// place. The place is empty in the "Ingredients" tab, and the supplier's id when
 // the item is registered from a supplier: one never shows up in another.
 // Browser only. Storage can be full or turned off; then the answers last
 // only while the page is open, and nothing breaks.

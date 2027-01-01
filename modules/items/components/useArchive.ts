@@ -13,7 +13,7 @@ type IdsOf = { companyId: string; itemId: string };
 type Call<T> = () => Promise<T | { status: "error"; message: string }>;
 
 const OFFLINE =
-  "Sem resposta da internet. Atualize a tela e confira a lista antes de tentar de novo.";
+  "No answer from the internet. Refresh the page and check the list before trying again.";
 
 // Runs an action and says how it went. `undoOf` shows up only after a success.
 function useRun() {

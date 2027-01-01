@@ -75,11 +75,11 @@ test("what is out of the sum, with what the rest adds up to", () => {
   const say = (more) => plain(missingPhrase(sum({ consumed: null, ...more })));
   assert.equal(
     say({ noValue: 4, known: "807.34" }),
-    "Falta o valor de 4 insumos. Sem eles, o que saiu do estoque soma R$ 807,34.",
+    "Falta o valor de 4 insumos. Sem eles, o que saiu do estoque soma R$ 807.34.",
   );
   assert.equal(
     say({ noValue: 1, known: "-12.00" }),
-    "Falta o valor de 1 insumo. Sem ele, o que saiu do estoque soma −R$ 12,00.",
+    "Falta o valor de 1 insumo. Sem ele, o que saiu do estoque soma −R$ 12.00.",
   );
   assert.equal(
     say({ noValue: 1, known: "0.00" }),
@@ -258,7 +258,7 @@ test("an entry, in the list and after it is saved", () => {
     outflowLine(
       entry({ item: { name: "Ovo", unit: "un", quantity: "12.000000" } }),
     ),
-    "12 unidades de ovo",
+    "12 units de ovo",
   );
   const base = { id: "1", date: TODAY };
   assert.equal(
@@ -268,14 +268,14 @@ test("an entry, in the list and after it is saved", () => {
         null,
       ),
     ),
-    "Lançado: comida da equipe, R$ 180,00.",
+    "Lançado: comida da equipe, R$ 180.00.",
   );
   assert.equal(
     enteredMessage(
       { ...base, kind: "to_bar", itemId: "1", unit: "g", quantity: "1500" },
       "Limão",
     ),
-    "Lançado: da cozinha para o bar, 1,5 kg de limão.",
+    "Lançado: da cozinha para o bar, 1.5 kg de limão.",
   );
   assert.equal(takenOutMessage(false), "Lançamento tirado.");
   assert.match(takenOutMessage(true), /já lançou tudo/);
@@ -316,6 +316,6 @@ test("what is not an ingredient is said only when there is some", () => {
   assert.equal(notItemsPhrase("0"), null);
   assert.equal(
     plain(notItemsPhrase("80.00")),
-    "R$ 80,00 em compras que não são insumos ficaram de fora.",
+    "R$ 80.00 em compras que não são insumos ficaram de fora.",
   );
 });

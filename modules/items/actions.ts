@@ -2,7 +2,7 @@
 
 // Server actions of the items module, in the AGENTS.md section 8 order:
 // validate input, check session and role, write and confirm, revalidate,
-// return a message in Portuguese. Arguments are unknown and validated from
+// return a message in English. Arguments are unknown and validated from
 // scratch.
 import { revalidatePath } from "next/cache";
 import { checkModule } from "@/lib/modules/guard";
@@ -46,10 +46,9 @@ import {
 } from "./wizard.ts";
 
 const MODULE = "items.list";
-const COMPANY_NOT_FOUND =
-  "Empresa não encontrada. Volte à tela inicial e tente de novo.";
+const COMPANY_NOT_FOUND = "Company not found. Go back home and try again.";
 const TRY_AGAIN =
-  "Não deu para salvar agora. Suas respostas continuam neste celular. Tente de novo.";
+  "Could not save now. Your answers are still on this phone. Try again.";
 
 const listPath = (companyId: string) => `/empresa/${companyId}/insumos`;
 const failed = (message: string) => ({ status: "error", message }) as const;
@@ -76,7 +75,7 @@ export async function saveItem(input: unknown): Promise<SaveItemResult> {
   if (!answers) {
     return {
       status: "unusable",
-      message: "Não deu para ler essas respostas. Comece o cadastro de novo.",
+      message: "Could not read these answers. Start again.",
     };
   }
   const item = toNewItem(answers);
@@ -130,20 +129,20 @@ export async function saveItem(input: unknown): Promise<SaveItemResult> {
     const saved = await getItem(companyId, id);
     return {
       status: "already-saved",
-      message: `“${saved?.name ?? name}” já tinha sido salvo com as respostas de antes. A correção não entrou.`,
+      message: `“${saved?.name ?? name}” was already saved with the answers from before. The correction was not saved.`,
       saved: saved ? itemSentences(saved) : [],
     };
   }
   if (data === "taken") {
     return {
       status: "unusable",
-      message: "Não deu para salvar este cadastro. Comece de novo.",
+      message: "Could not save this ingredient. Start again.",
     };
   }
   if (data !== "created" && data !== "same") return failed(TRY_AGAIN);
 
   revalidatePath(listPath(companyId), "layout");
-  return { status: "ok", message: `“${name}” cadastrado.` };
+  return { status: "ok", message: `“${name}” added.` };
 }
 
 // Input of both: { companyId, itemId }.
@@ -162,7 +161,7 @@ async function setArchived(
   const { companyId, itemId } = readObject(input);
   if (!isUuid(companyId)) return failed(COMPANY_NOT_FOUND);
   if (!isUuid(itemId)) {
-    return failed("Insumo não encontrado. Atualize a tela e tente de novo.");
+    return failed("Ingredient not found. Refresh the page and try again.");
   }
 
   const access = await checkModule(MODULE, companyId);
@@ -180,25 +179,23 @@ async function setArchived(
     const item = await getItem(companyId, itemId);
     const name = item
       ? `“${await nameOfOther(companyId, item.name)}”`
-      : "insumo com esse nome";
+      : "ingredient with this name";
     return failed(
-      `Já existe outro ${name} na lista. Arquive esse outro antes de trazer este de volta.`,
+      `There is already another ${name} in the list. Archive that one before bringing this one back.`,
     );
   }
   if (error) {
-    return failed(
-      "Não deu para salvar agora. Confira a internet e tente de novo.",
-    );
+    return failed("Could not save now. Check the internet and try again.");
   }
   if (!data || data.length !== 1) {
-    return failed("Insumo não encontrado. Atualize a tela e tente de novo.");
+    return failed("Ingredient not found. Refresh the page and try again.");
   }
 
   revalidatePath(listPath(companyId), "layout");
   const { name } = data[0];
   return {
     status: "ok",
-    message: archivedAt ? `“${name}” arquivado.` : `“${name}” voltou.`,
+    message: archivedAt ? `“${name}” archived.` : `“${name}” is back.`,
   };
 }
 
@@ -207,10 +204,10 @@ async function setArchived(
 // ---------------------------------------------------------------------------
 
 const ITEM_NOT_FOUND =
-  "Insumo não encontrado, ou já arquivado. Volte para a lista.";
-const CHANGE_FAILED = "Não deu para salvar agora. Tente de novo.";
+  "Ingredient not found, or already archived. Go back to the list.";
+const CHANGE_FAILED = "Could not save now. Try again.";
 const UNREADABLE =
-  "Não deu para ler essa resposta. Atualize a tela e responda de novo.";
+  "Could not read this answer. Refresh the page and answer again.";
 
 // Input: { companyId, itemId, target, seen, answer }. `seen` is what the
 // person had on the screen: nothing is written over another value.
@@ -236,7 +233,7 @@ export async function changeAnswer(input: unknown): Promise<ChangeResult> {
   const renamed =
     packageId && renamedBy(item, packageId, wanted.value.quantity);
   if (!packageId || !renamed)
-    return writeAnswer(companyId, itemId, target, seen, wanted.value, "Salvo.");
+    return writeAnswer(companyId, itemId, target, seen, wanted.value, "Saved.");
   if ("kept" in renamed)
     return writeAnswer(
       companyId,
@@ -244,7 +241,7 @@ export async function changeAnswer(input: unknown): Promise<ChangeResult> {
       target,
       seen,
       wanted.value,
-      `Salvo. ${renamed.kept}`,
+      `Saved. ${renamed.kept}`,
     );
   const { name } = item.packages.find(({ id }) => id === packageId)!;
   return writeAnswer(
@@ -253,7 +250,7 @@ export async function changeAnswer(input: unknown): Promise<ChangeResult> {
     target,
     { ...seen, name },
     { ...wanted.value, name: renamed.name },
-    `Salvo. O nome agora é “${renamed.name}”.`,
+    `Saved. The name is now “${renamed.name}”.`,
   );
 }
 
@@ -271,7 +268,7 @@ export async function undoAnswer(input: unknown): Promise<ChangeResult> {
   const access = await checkModule(MODULE, companyId);
   if (!access.ok) return failed(access.result.message);
 
-  const done = "Desfeito. A resposta de antes voltou.";
+  const done = "Undone. The answer from before is back.";
   return writeAnswer(companyId, itemId, target, seen, back, done);
 }
 
@@ -301,7 +298,7 @@ async function writeAnswer(
     if (error?.code === "23505")
       return failed(
         packageId
-          ? `Este insumo já tem “${wanted.name}”. Atualize a tela e confira.`
+          ? `This ingredient already has “${wanted.name}”. Refresh the page and check.`
           : nameInUse(await nameOfOther(companyId, wanted.name ?? "")),
       );
     // 23503: a recipe keeps the unit of what goes in it, and of what it makes.
@@ -330,8 +327,8 @@ async function writeAnswer(
   return {
     status: "conflict",
     message: current
-      ? `Alguém mudou essa resposta antes de você. Agora está “${answerFor(now, target)}”. A sua não foi salva.`
-      : "Alguém mudou este insumo, e essa pergunta não vale mais. A sua resposta não foi salva.",
+      ? `Someone changed this answer before you. It is now “${answerFor(now, target)}”. Yours was not saved.`
+      : "Someone changed this ingredient, and this question no longer applies. Your answer was not saved.",
   };
 }
 
@@ -373,7 +370,7 @@ export async function addPackage(input: unknown): Promise<AddPackageResult> {
   };
   const saved = (packageId: string) => {
     revalidatePath(listPath(companyId), "layout");
-    const message = `“${wanted.name}” entrou neste insumo.`;
+    const message = `“${wanted.name}” added to this ingredient.`;
     return { status: "ok", message, packageId } as const;
   };
   if (item.baseUnit !== baseUnit) return conflict(unitChanged(item.baseUnit));
@@ -404,7 +401,7 @@ export async function addPackage(input: unknown): Promise<AddPackageResult> {
     .select("id");
   if (error?.code === "23505")
     return failed(
-      `Alguém acabou de cadastrar “${wanted.name}” neste insumo. Atualize a tela e confira.`,
+      `Someone just added “${wanted.name}” to this ingredient. Refresh the page and check.`,
     );
   if (error || data?.length !== 1) return failed(CHANGE_FAILED);
   const packageId: string = data[0].id;
@@ -439,7 +436,7 @@ export async function addPackage(input: unknown): Promise<AddPackageResult> {
     if (filled?.length === 1) return saved(packageId);
   }
   return conflict(
-    `“${wanted.name}” entrou, mas o número não. Ele está marcado como Falta: toque nele e responda de novo.`,
+    `“${wanted.name}” was added, but its number was not. It is marked Missing: tap it and answer again.`,
   );
 }
 
@@ -509,7 +506,7 @@ export async function removePackages(
   if (usesOf(item, ids)) {
     revalidatePath(listPath(companyId), "layout");
     return failed(
-      "Essa embalagem está em uso neste insumo. Toque em tirar de novo para ver onde.",
+      "This package is in use in this ingredient. Tap remove again to see where.",
     );
   }
 
@@ -521,10 +518,9 @@ export async function removePackages(
     now,
   );
   if (error || names.length !== ids.length) return failed(CHANGE_FAILED);
-  const left = names.length === 1 ? "saiu" : "saíram";
   return {
     status: "ok",
-    message: `${quoted(names)} ${left} deste insumo.`,
+    message: `${quoted(names)} removed from this ingredient.`,
     packageIds: ids,
   };
 }
@@ -557,11 +553,11 @@ export async function restorePackages(
         !one.archived && back.some(({ name }) => isSameName(name, one.name)),
     );
     return failed(
-      `Este insumo já tem outra embalagem com o nome ${taken ? `“${taken.name}”` : "dessa"}. Tire essa antes de trazer esta de volta.`,
+      `This ingredient already has another package named ${taken ? `“${taken.name}”` : "like this one"}. Remove that one before bringing this one back.`,
     );
   }
   if (error || names.length !== ids.length) return failed(CHANGE_FAILED);
-  const back = names.length === 1 ? "voltou" : "voltaram";
+  const back = names.length === 1 ? "is back" : "are back";
   return {
     status: "ok",
     message: `${quoted(names)} ${back}.`,

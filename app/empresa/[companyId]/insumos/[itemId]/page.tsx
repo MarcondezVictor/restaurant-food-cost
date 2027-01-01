@@ -33,17 +33,15 @@ export default async function ItemPage({
   if (!item || item.archived)
     return (
       <Screen
-        title={item?.name ?? "Insumo não encontrado"}
-        back={{ label: "Insumos", href: list }}
+        title={item?.name ?? "Ingredient not found"}
+        back={{ label: "Ingredients", href: list }}
       >
         <p>
           {item
-            ? "Este insumo está arquivado. Traga de volta para mudar uma resposta."
-            : "Esse link não é de um insumo da sua lista."}
+            ? "This ingredient is archived. Bring it back to change an answer."
+            : "This link is not for an ingredient in your list."}
         </p>
-        {item && (
-          <TextLink href={`${list}/arquivados`}>Ver arquivados</TextLink>
-        )}
+        {item && <TextLink href={`${list}/arquivados`}>See archived</TextLink>}
       </Screen>
     );
 

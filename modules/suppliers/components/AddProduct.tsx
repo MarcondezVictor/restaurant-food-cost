@@ -158,8 +158,8 @@ export function AddProduct({
 
   return (
     <Frame
-      title="Como ele chega?"
-      back={{ label: "Voltar", href: `${supplierPath}/colocar` }}
+      title="How does it arrive?"
+      back={{ label: "Back", href: `${supplierPath}/colocar` }}
       note={item.name}
       screen={`chega ${item.id}`}
       message={message}
@@ -190,19 +190,19 @@ function WhichItem({
   const name = cleanName(search);
   return (
     <Frame
-      title="Qual insumo?"
-      back={{ label: "Voltar", href: back }}
+      title="Which ingredient?"
+      back={{ label: "Back", href: back }}
       screen="insumo"
     >
-      <p className="text-muted">Toque no insumo que esse fornecedor vende.</p>
+      <p className="text-muted">Tap the ingredient this supplier sells.</p>
       {items.length > 0 && <SearchField value={search} onChange={setSearch} />}
       {unknown && (
         <p role="status" className="text-muted">
-          Nenhum insumo com esse nome.
+          No ingredient with this name.
         </p>
       )}
       {found.length > 0 && (
-        <Rows label="Insumos">
+        <Rows label="Ingredients">
           {found.map((one) => (
             <Row
               key={one.id}
@@ -221,7 +221,7 @@ function WhichItem({
           variant="secondary"
           href={`${supplierPath}/insumo-novo${unknown ? `?passo=nome&nome=${encodeURIComponent(name)}` : ""}`}
         >
-          {unknown ? `Cadastrar “${name}”` : "Cadastrar insumo novo"}
+          {unknown ? `Add “${name}”` : "Add a new ingredient"}
         </ButtonLink>
       </BottomBar>
     </Frame>
@@ -250,23 +250,20 @@ function Ways({
         options={[
           ...waysOf(item, products).map(({ way, label, line, sold }) => ({
             label,
-            line: sold ? "Já está na lista" : line,
+            line: sold ? "Already in the list" : line,
             off: sold,
             picked: false,
             pick: () => void pick(way),
           })),
           {
-            label:
-              item.packages.length > 0
-                ? "Outra embalagem"
-                : "Cadastrar embalagem",
+            label: item.packages.length > 0 ? "Another package" : "Add package",
             picked: false,
             pick: onOther,
           },
         ]}
       />
       <p role="status" className="min-h-6 text-muted">
-        {busy && "Colocando na lista…"}
+        {busy && "Adding to the list…"}
       </p>
     </>
   );
