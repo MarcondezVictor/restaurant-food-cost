@@ -59,7 +59,7 @@ const isId = (value: unknown): value is string =>
 const isUnit = (value: unknown): value is BaseUnit =>
   value === "g" || value === "ml" || value === "un";
 
-// An answer that is not there is not "Não sei": it is refused, so a mistake
+// An answer that is not there is not "Not sure": it is refused, so a mistake
 // on a screen never erases the number that is stored.
 export function readChange(value: unknown): RecipeChange | null {
   if (!isObject(value)) return null;
@@ -139,7 +139,7 @@ export function readContent(value: unknown): RecipeContent | null {
 // ---------------------------------------------------------------------------
 
 export const CONFLICT =
-  "Outra pessoa mudou esta receita. Confira e responda de novo.";
+  "Someone else changed this recipe. Check it and answer again.";
 
 // The small one first: most ingredients of a recipe are weighed in g.
 export const unitsFor = (baseUnit: BaseUnit): MeasureUnit[] =>
@@ -155,7 +155,7 @@ function store(
 ): Checked<StoredNumber> {
   if (answer.known && !units.includes(answer.unit))
     return fail(
-      "A medida mudou enquanto você respondia. Atualize a tela e responda de novo.",
+      "The unit changed while you answered. Refresh the page and answer again.",
     );
   const stored = storeNumber(answer, units);
   if (!stored.ok || stored.value.status !== "real") return stored;
@@ -188,13 +188,12 @@ export function applyChange(
     };
   if (change.kind === "yield") return changeYield(now, change, made);
 
-  if (!added) return fail("Insumo não encontrado. Volte e escolha de novo.");
-  if (added.id === made.id)
-    return fail("Um preparo não pode ir dentro dele mesmo.");
+  if (!added) return fail("Ingredient not found. Go back and choose again.");
+  if (added.id === made.id) return fail("A prep cannot go inside itself.");
   const before = now.lines.find((one) => one.itemId === added.id);
   if (!before && added.archived)
     return fail(
-      "Esse insumo está arquivado. Traga de volta antes de usar numa receita.",
+      "This ingredient is archived. Bring it back before using it in a recipe.",
     );
   const quantity = store(change.quantity, unitsFor(added.baseUnit));
   if (!quantity.ok) return quantity;
@@ -203,7 +202,7 @@ export function applyChange(
   if (change.kind === "piece") {
     if (added.kind !== "purchased")
       return fail(
-        "A peça precisa ser um insumo comprado. Escolha outra na lista.",
+        "The piece has to be a bought ingredient. Choose another on the list.",
       );
     const line: RecipeLine = {
       ...answered,
@@ -252,7 +251,7 @@ function changeYield(
     (!chosen || (chosen.archived && packageId !== now.yieldPackageId))
   )
     return fail(
-      "Essa embalagem não está mais neste insumo. Escolha outra medida.",
+      "This package is no longer on this ingredient. Choose another unit.",
     );
   return withYield(now, quantity, packageId, made);
 }
@@ -279,7 +278,7 @@ function withYield(
 
 const limited = (recipe: RecipeContent): Checked<RecipeContent> =>
   recipe.lines.length > MAX_LINES
-    ? fail(`Uma receita pode ter até ${MAX_LINES} ingredientes.`)
+    ? fail(`A recipe can have up to ${MAX_LINES} ingredients.`)
     : { ok: true, value: recipe };
 
 export function contentOf(recipe: StoredRecipe | null): RecipeContent {
@@ -289,7 +288,7 @@ export function contentOf(recipe: StoredRecipe | null): RecipeContent {
 }
 
 // The arguments of save_recipe. Everything is said, the two marks of every
-// line and each "Não sei" included: the database has nothing to assume.
+// line and each "Not sure" included: the database has nothing to assume.
 export function toRows(content: RecipeContent) {
   return {
     recipe: {

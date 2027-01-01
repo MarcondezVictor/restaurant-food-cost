@@ -94,12 +94,12 @@ export type Ingredient = {
 
 // The recipe on the screen of the preparation, with its sentences ready.
 export type RecipeCard = {
-  // "R$ 9,00 por quilo", or null when something is missing.
+  // "R$ 9.00 per kilo", or null when something is missing.
   readonly cost: string | null;
   readonly status: DataStatus;
   // Why it is estimated.
   readonly estimated: string | null;
-  // "A receita inteira custa R$ 64,80 e rende 7,2 kg."
+  // "The whole recipe costs R$ 64.80 and makes 7.2 kg."
   readonly whole: string | null;
   // What is missing, each one with the address of its answer.
   readonly missing: readonly { sentence: string; href: string }[];

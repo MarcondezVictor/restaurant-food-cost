@@ -34,7 +34,7 @@ begin
   )
   values
     ('e2e00000-0000-4000-8000-000000000701', company,
-     'Ovo', 'purchased', 'food', 'un', 'missing', 0, 'informed', null),
+     'Egg', 'purchased', 'food', 'un', 'missing', 0, 'informed', null),
     ('e2e00000-0000-4000-8000-000000000702', company,
      'Pão de hambúrguer com gergelim', 'purchased', 'food', 'un', 'missing', null, 'missing', null),
     ('e2e00000-0000-4000-8000-000000000703', company,
@@ -44,11 +44,11 @@ begin
   on conflict (id) do nothing;
 
   insert into public.items (company_id, name, kind, item_group, base_unit, loss_percent, loss_status)
-  select company, 'Tempero ' || n, 'purchased', 'food', 'g', 0, 'informed'
+  select company, 'Seasoning ' || n, 'purchased', 'food', 'g', 0, 'informed'
   from generate_series(1, 11) as n
   where not exists (
     select 1 from public.items i
-    where i.company_id = company and i.name = 'Tempero ' || n
+    where i.company_id = company and i.name = 'Seasoning ' || n
   );
 
   insert into public.item_packages (
@@ -89,14 +89,14 @@ begin
     select 'e2e00000-0000-4000-8000-000000000761'::uuid, 'e2e00000-0000-4000-8000-000000000703'::uuid, 1, false
     union all
     select 'e2e00000-0000-4000-8000-000000000762', i.id, 1, true
-    from public.items i where i.company_id = company and i.name = 'Tempero 1'
+    from public.items i where i.company_id = company and i.name = 'Seasoning 1'
   ) as line (recipe_id, item_id, position, is_piece)
   on conflict on constraint recipe_lines_item_key do nothing;
 
   insert into public.suppliers (id, company_id, name, archived_at)
   values
     ('e2e00000-0000-4000-8000-000000000721', company,
-     'Distribuidora de Alimentos Exemplo', null),
+     'Example Food Distributor', null),
     ('e2e00000-0000-4000-8000-000000000722', company, 'Feira Exemplo', now())
   on conflict (id) do nothing;
 
@@ -138,7 +138,7 @@ begin
      'e2e00000-0000-4000-8000-000000000732', null, 1500, 45, false),
     ('e2e00000-0000-4000-8000-000000000753', company,
      'e2e00000-0000-4000-8000-000000000741', 'e2e00000-0000-4000-8000-000000000721', 3,
-     null, 'Produto de limpeza e descartáveis para a cozinha', null, 54, false)
+     null, 'Cleaning products and disposables for the kitchen', null, 54, false)
   on conflict (id) do nothing;
 
   -- A closed count takes no new line, so all of it goes in only once.

@@ -522,7 +522,7 @@ test("what changed after closing, in words", () => {
   assert.equal(said({ [BOX]: "13" }), null);
   assert.equal(
     said({ [BOX]: "13" }, fix("typed_wrong", { [BOX]: "3" })),
-    "Na contagem: 13 boxes. Corrigido em 05/12, por você: 3 boxes (10 boxes a menos). Digitei errado.",
+    "Na contagem: 13 boxes. Corrigido em 5 Dec, por você: 3 boxes (10 boxes a menos). Digitei errado.",
   );
   assert.equal(
     said(
@@ -530,19 +530,19 @@ test("what changed after closing, in words", () => {
       fix("counted_wrong", { [BOX]: "3" }),
       fix("other", { [BOX]: "4" }, { note: "hidden box", by: "other" }),
     ),
-    "Na contagem: 13 boxes. Corrigido 2 vezes, a última em 05/12, por outra pessoa: 4 boxes (1 box a mais). “hidden box”",
+    "Na contagem: 13 boxes. Corrigido 2 vezes, a última em 5 Dec, por outra pessoa: 4 boxes (1 box a mais). “hidden box”",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }, { on: "2025-12-31", by: null })),
-    "Não foi contado. Entrou depois de fechar, em 31/12/2025.",
+    "Não foi contado. Entrou depois de fechar, em 31 Dec 2025.",
   );
   assert.equal(
     said({ [BOX]: "2" }, fix("package", { [BOX]: "2" })),
-    "Na contagem: 2 boxes. Corrigido em 05/12, por você, com a embalagem de hoje.",
+    "Na contagem: 2 boxes. Corrigido em 5 Dec, por você, com a embalagem de hoje.",
   );
   assert.equal(
     said(null, fix("late", { loose: "6" }), fix("typed_wrong", { loose: "8" })),
-    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 05/12, por você: 8 units (2 units a mais). Digitei errado.",
+    "Na contagem: não foi contado. Corrigido 2 vezes, a última em 5 Dec, por você: 8 units (2 units a mais). Digitei errado.",
   );
 });
 

@@ -20,7 +20,7 @@ export type Line = {
   readonly discount: string;
   // baseQuantity() of the line.
   readonly base: Input;
-  // "Está certo", in the check.
+  // "Looks right", in the check.
   readonly priceConfirmed: boolean;
   readonly quantityConfirmed: boolean;
 };
@@ -133,7 +133,7 @@ export type InvoiceProduct = {
   readonly id: string;
   readonly itemId: string;
   readonly itemName: string;
-  // "Ovo, caixa"
+  // "Egg, box"
   readonly title: string;
   // One of the two.
   readonly packageName: string | null;

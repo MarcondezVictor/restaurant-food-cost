@@ -40,10 +40,10 @@ function TakeOut({ itemId, onSave }: { itemId: string; onSave: OnSave }) {
     <div>
       <Button
         variant="dangerLink"
-        loadingLabel="Tirando…"
+        loadingLabel="Taking out…"
         onClick={() => onSave({ kind: "out", itemId })}
       >
-        Tirar da receita
+        Take out of the recipe
       </Button>
     </div>
   );
@@ -82,22 +82,22 @@ export function LineQuestion({
 
   return (
     <NumberQuestion
-      label="Quantidade"
-      hint="Para a receita inteira."
+      label="Quantity"
+      hint="For the whole recipe."
       units={unitsFor(item.baseUnit)}
       before={line ? typedBefore(line.quantity, item.baseUnit) : null}
       check={checkQuantity}
-      save="Salvar"
+      save="Save"
       onAnswer={(typed) => save({ known: true, ...typed })}
       onUnknown={() => save({ known: false })}
     >
       {asks && (
         <ChoiceList
-          label={item.baseUnit === "g" ? "Você pesa" : "Você mede"}
+          label={item.baseUnit === "g" ? "You weigh it" : "You measure it"}
           name="cleaning"
           options={[
-            { value: "after", label: "Já limpo" },
-            { value: "before", label: "Antes de limpar" },
+            { value: "after", label: "Already clean" },
+            { value: "before", label: "Before cleaning" },
           ]}
           value={beforeCleaning ? "before" : "after"}
           onChange={(value) => setBeforeCleaning(value === "before")}
@@ -113,7 +113,7 @@ export function LineQuestion({
 // ---------------------------------------------------------------------------
 
 const BASE = "base";
-const BASE_LABELS = { g: "Peso", ml: "Volume", un: "Unidades" };
+const BASE_LABELS = { g: "Weight", ml: "Volume", un: "Units" };
 
 export function YieldQuestion({
   item,
@@ -135,13 +135,13 @@ export function YieldQuestion({
 
   return (
     <NumberQuestion
-      label="Quanto rende"
-      hint="A receita inteira, depois de pronta."
+      label="How much it makes"
+      hint="The whole recipe, once ready."
       // With the large one first: a whole recipe is said in kilos.
       units={packageId === null ? unitsFor(item.baseUnit).reverse() : ["un"]}
       before={answered}
       check={checkQuantity}
-      save="Salvar"
+      save="Save"
       read={(text, unit) => {
         const typed = packageId && checkQuantity(text, "un");
         if (!packageId) return understood(text, unit);
@@ -162,7 +162,7 @@ export function YieldQuestion({
     >
       {packages.length > 0 && (
         <ChoiceList
-          label="Você mede em"
+          label="You measure it in"
           name="measure"
           options={[
             { value: BASE, label: BASE_LABELS[item.baseUnit] },
@@ -190,17 +190,17 @@ type Side = { label: string; unit: MeasureUnit; many: string };
 // What each number is, by the unit of the item.
 const PIECE: Record<LinkedItem["baseUnit"], Side> = {
   g: {
-    label: "Peça, antes de limpar",
+    label: "Piece, before cleaning",
     unit: "kg",
-    many: "quantos quilos de peça",
+    many: "kilos of the piece",
   },
-  ml: { label: "Peça, antes de limpar", unit: "L", many: "quantos litros" },
-  un: { label: "Peças, antes de limpar", unit: "un", many: "quantas peças" },
+  ml: { label: "Piece, before cleaning", unit: "L", many: "litres" },
+  un: { label: "Pieces, before cleaning", unit: "un", many: "pieces" },
 };
 const PORTION: Record<LinkedItem["baseUnit"], Side> = {
-  g: { label: "Já limpo e cortado", unit: "kg", many: "quantos quilos limpos" },
-  ml: { label: "Já pronto", unit: "L", many: "quantos litros prontos" },
-  un: { label: "Porções prontas", unit: "un", many: "quantas porções" },
+  g: { label: "Clean and cut", unit: "kg", many: "clean kilos" },
+  ml: { label: "Ready", unit: "L", many: "litres ready" },
+  un: { label: "Portions ready", unit: "un", many: "portions" },
 };
 
 export function PieceQuestion({
@@ -222,8 +222,11 @@ export function PieceQuestion({
   const from = PIECE[piece.baseUnit];
   const to = PORTION[portion.baseUnit];
   return (
-    <Frame {...frame} title={`De ${from.many} saíram ${to.many}?`}>
-      <p className="text-muted">Peça: {piece.name}</p>
+    <Frame
+      {...frame}
+      title={`How many ${to.many} came out of how many ${from.many}?`}
+    >
+      <p className="text-muted">Piece: {piece.name}</p>
       <PieceForm {...{ piece, portion, before, onSave, onOther, from, to }} />
     </Frame>
   );
@@ -291,7 +294,7 @@ function PieceForm({
   return (
     <TypedQuestion
       onAnswer={answer}
-      label={cut?.heavier ? "Salvar assim mesmo" : "Salvar"}
+      label={cut?.heavier ? "Save anyway" : "Save"}
       disabled={!armed}
     >
       {fields.map((field, i) => (
@@ -321,7 +324,7 @@ function PieceForm({
       <div aria-live="polite" className="flex flex-col gap-2">
         {cut?.heavier && (
           <p className="text-simulated">
-            As porções pesam mais que a peça. Confira os dois números.
+            The portions weigh more than the piece. Check the two numbers.
           </p>
         )}
         {cut?.sentences.map((sentence) => (
@@ -329,18 +332,18 @@ function PieceForm({
         ))}
       </div>
       <p className="text-muted">
-        A limpeza já está nesta conta. Não precisa pôr perda na peça por causa
-        dela.
+        The cleaning is already in this count. No need to give the piece a loss
+        for it.
       </p>
       <p className="text-muted">
-        Se uma parte virou outra coisa que você conta, como carne moída, tire o
-        peso dela da peça.
+        If a part became something else you count, like ground beef, take its
+        weight out of the piece.
       </p>
       {before && (
         <div className="flex flex-wrap justify-between gap-x-4">
           {onOther && (
             <Button variant="link" onClick={onOther}>
-              Trocar a peça
+              Change the piece
             </Button>
           )}
           <TakeOut itemId={piece.id} onSave={onSave} />
@@ -350,8 +353,8 @@ function PieceForm({
   );
 }
 
-// There is no "Não sei" here: the two numbers come from one weighing.
+// There is no "Not sure" here: the two numbers come from one weighing.
 const messageOf = (
   text: string,
   checked: Extract<Checked<unknown>, { ok: false }>,
-) => (text.trim() === "" ? "Digite o número." : checked.message);
+) => (text.trim() === "" ? "Type the number." : checked.message);

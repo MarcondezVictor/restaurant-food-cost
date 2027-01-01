@@ -11,16 +11,16 @@ export function PurchaseGone({
 }) {
   return (
     <Screen
-      title={cancelled ? "Nota cancelada" : "Nota não encontrada"}
-      back={{ label: "Compras", href: path }}
+      title={cancelled ? "Invoice cancelled" : "Invoice not found"}
+      back={{ label: "Purchases", href: path }}
     >
       <p>
         {cancelled
-          ? "Traga a nota de volta para corrigir."
-          : "Esse link não é de uma nota da sua lista."}
+          ? "Bring the invoice back to correct it."
+          : "This link is not to an invoice on your list."}
       </p>
       {cancelled && (
-        <TextLink href={`${path}/canceladas`}>Ver canceladas</TextLink>
+        <TextLink href={`${path}/canceladas`}>See cancelled</TextLink>
       )}
     </Screen>
   );

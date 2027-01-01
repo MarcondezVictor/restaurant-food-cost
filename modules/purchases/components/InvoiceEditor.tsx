@@ -43,7 +43,7 @@ import { useCancelPurchase, useChange } from "./useChange.ts";
 import { WhatCame } from "./WhatCame.tsx";
 
 const OFFLINE =
-  "Sem internet. A nota continua neste celular. Toque em salvar de novo quando ela voltar.";
+  "No internet. The invoice is kept on this phone. Tap save again when it is back.";
 
 type Props = {
   companyId: string;
@@ -62,15 +62,15 @@ export type Open = (step: string, from?: string) => void;
 
 export function InvoiceEditor(props: Props) {
   if (!useHydrated())
-    return <Opening back={homeOf(props)}>Abrindo a nota…</Opening>;
+    return <Opening back={homeOf(props)}>Opening the invoice…</Opening>;
   return <Editor {...props} />;
 }
 
 function homeOf({ companyId, saved }: Props) {
   const purchases = `/empresa/${companyId}/compras`;
   return saved
-    ? { label: "Nota", href: `${purchases}/nota/${saved.draft.id}` }
-    : { label: "Fornecedores", href: `${purchases}/lancar` };
+    ? { label: "Invoice", href: `${purchases}/nota/${saved.draft.id}` }
+    : { label: "Suppliers", href: `${purchases}/lancar` };
 }
 
 const paperKey = ({ date, number, total }: Draft) =>
@@ -161,7 +161,7 @@ function Editor(props: Props) {
   const product = products.find(
     (one) => one.id === (kind === "produto" ? id : line?.productId),
   );
-  const toFrom: Back = { label: "Voltar", onClick: () => close(from) };
+  const toFrom: Back = { label: "Back", onClick: () => close(from) };
 
   function put(typed: TypedLine) {
     keep(putLine(draft, typed));
@@ -178,7 +178,7 @@ function Editor(props: Props) {
     keep(removeLine(draft, lineId));
     close(from);
     toast({
-      message: `“${name}” saiu da nota.`,
+      message: `“${name}” removed from the invoice.`,
       undo: () => keep(restoreLine(latest.current, gone, at)),
     });
   }
@@ -189,7 +189,7 @@ function Editor(props: Props) {
     keepInvoice(place, null);
     close(saved ? "veio" : "papel");
     toast({
-      message: saved ? "Correção descartada." : "Nota nova.",
+      message: saved ? "Correction dropped." : "New invoice.",
       undo: () => {
         keep(old);
         close("veio");
@@ -224,7 +224,10 @@ function Editor(props: Props) {
         void change(async () => {
           const back = await call({ ...saved.draft, version }, "to_check");
           return back.status === "ok"
-            ? { status: "ok", message: "Desfeito. A nota voltou como era." }
+            ? {
+                status: "ok",
+                message: "Undone. The invoice is back as it was.",
+              }
             : { status: "error", message: back.message };
         });
       },
@@ -233,7 +236,7 @@ function Editor(props: Props) {
   }
 
   if (result?.status === "ok")
-    return <Opening back={home}>Salvo. Abrindo…</Opening>;
+    return <Opening back={home}>Saved. Opening…</Opening>;
 
   if (!hasPaper || wanted === "papel")
     return (
@@ -330,7 +333,7 @@ function Editor(props: Props) {
         isLooked={isLooked}
         look={look}
         result={result}
-        back={{ label: "Voltar", onClick: () => close("veio") }}
+        back={{ label: "Back", onClick: () => close("veio") }}
         open={(step) => open(step, "conferir")}
         onConfirm={keep}
         onSave={save}
@@ -343,23 +346,23 @@ function Editor(props: Props) {
       supplierName={supplier.name}
       products={products}
       history={history}
-      back={saved ? home : { label: "Voltar", onClick: () => close("papel") }}
+      back={saved ? home : { label: "Back", onClick: () => close("papel") }}
       open={open}
     >
       {dropped && (
         <p role="status" className="text-muted">
-          Essa nota mudou depois que você começou a corrigir. Comece a correção
-          de novo.
+          This invoice changed after you started correcting it. Start the
+          correction again.
         </p>
       )}
       {resumed && (
         <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
           <p>
-            Continuando a {saved ? "correção" : "nota"} de{" "}
+            Going on with the {saved ? "correction" : "invoice"} of{" "}
             {formatMoney(draft.total!)}, {linesCount(draft.lines.length)}.
           </p>
           <Button variant="secondary" onClick={startOver}>
-            Começar de novo
+            Start again
           </Button>
         </div>
       )}

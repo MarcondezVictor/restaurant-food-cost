@@ -24,9 +24,9 @@ import { Ingredients, Pieces } from "./Pick.tsx";
 import { LineQuestion, PieceQuestion, YieldQuestion } from "./Questions.tsx";
 
 const OFFLINE =
-  "Sem resposta da internet. Sua resposta continua aqui. Tente de novo quando ela voltar.";
+  "No answer from the internet. Your answer is still here. Try again when it is back.";
 const UNDO_OFFLINE =
-  "Sem resposta da internet. Atualize a tela e confira se a receita de antes voltou.";
+  "No answer from the internet. Refresh the page and check whether the recipe is back as it was.";
 
 // The list of what goes in: where each ingredient is added from.
 const LIST = "ingredientes";
@@ -113,8 +113,8 @@ export function RecipeScreen({
   );
   const toItem = { label: item.name, href: itemPath };
   const back = fromItem
-    ? { label: "Voltar", href: itemPath }
-    : { label: "Voltar", onClick: () => goTo(LIST) };
+    ? { label: "Back", href: itemPath }
+    : { label: "Back", onClick: () => goTo(LIST) };
   const after = fromItem ? null : LIST;
   const question = { note: item.name, screen: step, message };
 
@@ -132,7 +132,7 @@ export function RecipeScreen({
     return (
       <Frame
         {...question}
-        title={`Quanto vai de “${usable.name}”?`}
+        title={`How much “${usable.name}” goes in?`}
         back={back}
       >
         <LineQuestion
@@ -152,9 +152,7 @@ export function RecipeScreen({
         key={JSON.stringify([line, recipe?.yield])}
         frame={{
           ...question,
-          back: started
-            ? back
-            : { label: "Voltar", onClick: () => goTo(PIECES) },
+          back: started ? back : { label: "Back", onClick: () => goTo(PIECES) },
         }}
         piece={usable}
         portion={item}
@@ -168,7 +166,7 @@ export function RecipeScreen({
 
   if (step === YIELD)
     return (
-      <Frame {...question} title="Quanto rende?" back={back}>
+      <Frame {...question} title="How much does it make?" back={back}>
         <YieldQuestion
           key={JSON.stringify(recipe?.yield)}
           item={item}
@@ -183,10 +181,10 @@ export function RecipeScreen({
       <Pieces
         back={
           piece
-            ? { label: "Voltar", onClick: () => goTo(lineStep(piece)) }
+            ? { label: "Back", onClick: () => goTo(lineStep(piece)) }
             : lines.length > 0
               ? back
-              : { label: "Voltar", onClick: () => goTo("") }
+              : { label: "Back", onClick: () => goTo("") }
         }
         note={item.name}
         ingredients={ingredients}
@@ -198,7 +196,7 @@ export function RecipeScreen({
   if (lines.length === 0 && step !== LIST)
     return (
       <Frame
-        title="Como é feito?"
+        title="How is it made?"
         back={toItem}
         screen="como"
         message={message}
@@ -206,14 +204,14 @@ export function RecipeScreen({
         <OptionButtons
           options={[
             {
-              label: "Misturo ingredientes",
-              line: "molho, arroz, sobremesa",
+              label: "I mix ingredients",
+              line: "sauce, rice, dessert",
               picked: false,
               pick: () => open(LIST),
             },
             {
-              label: "Corto ou porciono uma peça",
-              line: "carne, peixe, queijo",
+              label: "I cut or portion a piece",
+              line: "meat, fish, cheese",
               picked: false,
               pick: () => open(PIECES),
             },

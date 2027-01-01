@@ -75,9 +75,9 @@ export function Check({
 
   if (!isLooked && !gaveUp)
     return (
-      <Frame title="Confira a nota" back={back} screen="conferindo">
+      <Frame title="Check the invoice" back={back} screen="conferindo">
         <p role="status" className="text-muted">
-          Conferindo…
+          Checking…
         </p>
       </Frame>
     );
@@ -93,16 +93,16 @@ export function Check({
 
   return (
     <Frame
-      title="Confira a nota"
+      title="Check the invoice"
       back={back}
       note={supplierName}
       screen="conferir"
     >
       {sameNumber && (
         <Question title={alreadyEntered(sameNumber, today)}>
-          <TextLink href={purchase(sameNumber.id)}>Abrir essa nota</TextLink>
+          <TextLink href={purchase(sameNumber.id)}>Open that invoice</TextLink>
           <Button variant="link" onClick={() => open("papel")}>
-            Corrigir o número
+            Correct the number
           </Button>
         </Question>
       )}
@@ -110,7 +110,7 @@ export function Check({
       {difference ? (
         <Question
           title={difference}
-          line={`A soma deu ${formatMoney(review.sum)} e a nota diz ${formatMoney(draft.total!)}.`}
+          line={`The lines add up to ${formatMoney(review.sum)} and the invoice says ${formatMoney(draft.total!)}.`}
         >
           {review.pointed.map((one) => (
             <div key={one.lineId} className="w-full">
@@ -127,7 +127,7 @@ export function Check({
                 variant="link"
                 onClick={() => open(`linha-${one.lineId}`)}
               >
-                Ver essa linha
+                See this line
               </Button>
             </div>
           ))}
@@ -135,16 +135,16 @@ export function Check({
             <p>
               {compare(review.sum, ZERO) < 0
                 ? DISCOUNT_TOO_LARGE
-                : difference.startsWith("Falta")
-                  ? "Ficou algum produto de fora? Ou o frete?"
-                  : "Confira o valor das linhas, ou se teve desconto na nota."}
+                : compare(review.difference, ZERO) < 0
+                  ? "Was a product left out? Or the freight?"
+                  : "Check the value of the lines, or whether the invoice had a discount."}
             </p>
           )}
         </Question>
       ) : (
         <StatusLine tone="ok">
-          {review.state === "checked" && "Tudo certo. "}Somou{" "}
-          {formatMoney(review.sum)}, igual à nota.
+          {review.state === "checked" && "All good. "}The lines add up to{" "}
+          {formatMoney(review.sum)}, the same as the invoice.
         </StatusLine>
       )}
 
@@ -190,12 +190,12 @@ export function Check({
 
       {maybeSame && !sameNumber && (
         <Question title={maybeSamePhrase(maybeSame, supplierName, today)}>
-          <TextLink href={purchase(maybeSame.id)}>Abrir a outra</TextLink>
+          <TextLink href={purchase(maybeSame.id)}>Open the other one</TextLink>
           <Button
             variant="link"
             onClick={() => onConfirm({ ...draft, repeatConfirmed: true })}
           >
-            É outra nota
+            It is another invoice
           </Button>
         </Question>
       )}
@@ -205,13 +205,15 @@ export function Check({
           product && (
             <Question
               key={product.id}
-              title={product.missing?.sentence ?? "Falta a medida do produto."}
-              line={`Dá para salvar assim mesmo, mas “${product.itemName}” fica sem preço até alguém responder.`}
+              title={
+                product.missing?.sentence ?? "Missing: the size of the product."
+              }
+              line={`You can save it anyway, but “${product.itemName}” has no price until someone answers.`}
             />
           ),
       )}
 
-      <Rows label="Linhas da nota">
+      <Rows label="Invoice lines">
         {draft.lines.map((line) => {
           const product = productOf(line.id);
           return (
@@ -225,8 +227,8 @@ export function Check({
         })}
         <Row onClick={() => open("extras")}>
           <RowTitle
-            title="Frete, impostos ou desconto da nota"
-            line={extrasLine(draft) || "Nada"}
+            title="Freight, taxes or invoice discount"
+            line={extrasLine(draft) || "None"}
           />
         </Row>
       </Rows>
@@ -255,7 +257,7 @@ function Save({
   purchase: (id: string) => string;
   onSave: (state: PurchaseState) => Promise<void>;
 }) {
-  // The second tap of "Conferir" does not save.
+  // The second tap of "Check" does not save.
   const armed = useArmed();
   return (
     <BottomBar>
@@ -263,13 +265,13 @@ function Save({
         <div>
           <StatusLine tone="danger">{result.message}</StatusLine>
           {"id" in result && result.id && (
-            <TextLink href={purchase(result.id)}>Abrir a nota</TextLink>
+            <TextLink href={purchase(result.id)}>Open the invoice</TextLink>
           )}
         </div>
       )}
       {result?.status !== "stale" && (
         <Button disabled={!armed || isRepeated} onClick={() => onSave(state)}>
-          {state === "checked" ? "Salvar nota" : "Salvar para conferir"}
+          {state === "checked" ? "Save invoice" : "Save to check"}
         </Button>
       )}
     </BottomBar>
@@ -309,10 +311,10 @@ function Answers({
   return (
     <>
       <Button variant="link" onClick={onRight}>
-        Está certo<span className="sr-only"> {name}</span>
+        Looks right<span className="sr-only"> {name}</span>
       </Button>
       <Button variant="link" onClick={onWrong}>
-        Corrigir<span className="sr-only"> {name}</span>
+        Correct<span className="sr-only"> {name}</span>
       </Button>
     </>
   );

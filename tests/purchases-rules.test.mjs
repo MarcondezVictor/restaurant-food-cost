@@ -151,9 +151,9 @@ test("money is read the way people type it, and never rounded", () => {
 });
 
 test("what is empty or too much says what to do", () => {
-  assert.match(checkTotal(" ").message, /Escreva o total/);
-  assert.match(checkTotal("0").message, /maior que zero/);
-  assert.match(checkLineValue("").message, /de graça, escreva 0/);
+  assert.match(checkTotal(" ").message, /Type the invoice total/);
+  assert.match(checkTotal("0").message, /more than zero/);
+  assert.match(checkLineValue("").message, /free, type 0/);
   assert.deepEqual(checkLineValue("0"), { ok: true, value: "0.00" });
   assert.deepEqual(checkExtra(""), { ok: true, value: "0.00" });
   assert.deepEqual(checkLineDiscount("10", "10.00"), {
@@ -162,7 +162,7 @@ test("what is empty or too much says what to do", () => {
   });
   assert.match(
     checkLineDiscount("10.01", "10.00").message,
-    /maior que o valor/,
+    /more than the line value/,
   );
 });
 
@@ -174,7 +174,7 @@ test("an invoice number has no dots, no zeros on the left, and fits no document"
     assert.deepEqual(read(none), { ok: true, value: null });
   // Phone, CPF, CNPJ, access key.
   for (const size of [10, 11, 14, 44])
-    assert.match(read("1".repeat(size)).message, /até 9 algarismos/);
+    assert.match(read("1".repeat(size)).message, /up to 9 digits/);
   assert.equal(read("12-A").ok, false);
 });
 
@@ -190,7 +190,10 @@ test("today is the day in the restaurant, also near midnight", () => {
 test("an invoice is from today or before", () => {
   const today = dayOf(new Date("2026-12-16T01:00:00Z"));
   assert.equal(checkInvoiceDate("2026-12-15", today).ok, true);
-  assert.match(checkInvoiceDate("2026-12-16", today).message, /não chegou/);
+  assert.match(
+    checkInvoiceDate("2026-12-16", today).message,
+    /has not come yet/,
+  );
   for (const bad of [
     "2026-02-31",
     "2026-13-01",
@@ -199,7 +202,10 @@ test("an invoice is from today or before", () => {
     "",
     null,
   ])
-    assert.match(checkInvoiceDate(bad, today).message, /Confira a data/);
+    assert.match(
+      checkInvoiceDate(bad, today).message,
+      /Check the invoice date/,
+    );
 });
 
 test("the goods arrived on the invoice date, or up to 31 days away from it (10x, 10y)", () => {
@@ -213,22 +219,25 @@ test("the goods arrived on the invoice date, or up to 31 days away from it (10x,
   assert.deepEqual(arrival("2026-12-26"), { ok: true, value: "2026-12-26" });
   assert.equal(ARRIVAL_DAYS, 31);
   assert.equal(arrival("2026-11-27").ok, true);
-  assert.match(arrival("2026-11-26").message, /mais de 31 dias/);
+  assert.match(arrival("2026-11-26").message, /more than 31 days/);
   assert.equal(arrival("2026-12-30", "2026-11-29").ok, true);
-  assert.match(arrival("2026-12-30", "2026-11-28").message, /mais de 31 dias/);
+  assert.match(
+    arrival("2026-12-30", "2026-11-28").message,
+    /more than 31 days/,
+  );
   // The day of São Paulo: at 22:00 there it is already tomorrow in UTC.
-  assert.match(arrival("2026-12-31").message, /ainda não chegou/);
+  assert.match(arrival("2026-12-31").message, /has not come yet/);
   for (const bad of ["2026-02-31", "30/12/2026", "", 20261230])
-    assert.match(arrival(bad).message, /Confira o dia em que a mercadoria/);
+    assert.match(arrival(bad).message, /Check the day the goods/);
 });
 
 test("what is not an item is described, with no document in it", () => {
-  assert.deepEqual(checkDescription("  Produto \n de limpeza "), {
+  assert.deepEqual(checkDescription("  Cleaning \n product "), {
     ok: true,
-    value: "Produto de limpeza",
+    value: "Cleaning product",
   });
-  assert.equal(checkDescription("Copo 200 ml, 25 un").ok, true);
+  assert.equal(checkDescription("Cup 200 ml, 25 un").ok, true);
   assert.equal(checkDescription(" ").ok, false);
   assert.equal(checkDescription("a".repeat(121)).ok, false);
-  assert.match(checkDescription("Zé 91234-5678").message, /telefone/);
+  assert.match(checkDescription("Joe 91234-5678").message, /phone/);
 });

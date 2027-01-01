@@ -27,8 +27,11 @@ export default async function CancelledPurchasesPage({
   const path = `/empresa/${companyId}/compras`;
 
   return (
-    <Screen title="Notas canceladas" back={{ label: "Compras", href: path }}>
-      <p className="text-muted">Abra uma nota para trazer de volta.</p>
+    <Screen
+      title="Cancelled invoices"
+      back={{ label: "Purchases", href: path }}
+    >
+      <p className="text-muted">Open an invoice to bring it back.</p>
       <PurchaseList
         path={path}
         listPath={`${path}/canceladas?`}
@@ -36,7 +39,7 @@ export default async function CancelledPurchasesPage({
         today={dayOf(new Date())}
         page={page}
         more={more}
-        empty="Nenhuma nota cancelada."
+        empty="No cancelled invoices."
       />
     </Screen>
   );

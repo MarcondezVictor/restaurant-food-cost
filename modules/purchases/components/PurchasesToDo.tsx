@@ -11,17 +11,17 @@ export function PurchasesToDo({
 }) {
   const path = `/empresa/${companyId}/compras`;
   return (
-    <Rows label="Notas">
+    <Rows label="Invoices">
       {toCheck > 0 && (
         <Row href={`${path}?mostrar=conferir`} end={<ToCheck />}>
           <RowTitle
-            title={`Conferir ${toCheck === 1 ? "1 nota" : `${toCheck} notas`}`}
-            line="Algo não bateu ou ficou sem resposta"
+            title={`Check ${toCheck === 1 ? "1 invoice" : `${toCheck} invoices`}`}
+            line="Something did not add up or has no answer"
           />
         </Row>
       )}
       <Row href={`${path}/lancar`}>
-        <RowTitle title="Lançar nota" line="O que chegou hoje" />
+        <RowTitle title="Add invoice" line="What came today" />
       </Row>
     </Rows>
   );

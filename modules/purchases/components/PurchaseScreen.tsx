@@ -35,8 +35,8 @@ import { useCancelPurchase, useChange } from "./useChange.ts";
 
 type Key = "product" | "quantity" | "value" | "unit";
 
-// The words of the list and of "Salvar para conferir".
-const STATE = { to_check: "Para conferir", checked: "Conferida" } as const;
+// The words of the list and of "Save to check".
+const STATE = { to_check: "To check", checked: "Checked" } as const;
 
 export function PurchaseScreen({
   companyId,
@@ -70,10 +70,10 @@ export function PurchaseScreen({
   const withExtras = costColumn({ ...draft, lines: purchase.lines });
 
   const columns: Column<Key>[] = [
-    { key: "product", label: "Produto" },
-    { key: "quantity", label: "Quantidade", numeric: true },
-    { key: "value", label: "Valor", numeric: true },
-    { key: "unit", label: "Custo por kg, l ou un", numeric: true },
+    { key: "product", label: "Product" },
+    { key: "quantity", label: "Quantity", numeric: true },
+    { key: "value", label: "Value", numeric: true },
+    { key: "unit", label: "Cost per kg, l or unit", numeric: true },
   ];
   const rows = purchase.lines.map((line) => {
     const product = productOf(line);
@@ -86,10 +86,10 @@ export function PurchaseScreen({
         quantity:
           product && line.quantity !== null
             ? quantityOf(product, line.quantity)
-            : "Não é insumo",
+            : "Not an ingredient",
         value: (
           <>
-            {compare(net, ZERO) === 0 ? "de graça" : formatMoney(net)}
+            {compare(net, ZERO) === 0 ? "free" : formatMoney(net)}
             {withExtras && line.cost !== null && (
               <span className="block text-caption whitespace-nowrap text-muted">
                 {withExtras}: {formatMoney(line.cost)}
@@ -97,7 +97,7 @@ export function PurchaseScreen({
             )}
           </>
         ),
-        unit: unitCost(line, product) ?? "Falta",
+        unit: unitCost(line, product) ?? "Missing",
       },
     };
   });
@@ -112,86 +112,89 @@ export function PurchaseScreen({
   });
 
   const meaning = cancelled
-    ? "Esta nota está cancelada. O preço dela não vale para os insumos."
+    ? "This invoice is cancelled. Its price does not count for the ingredients."
     : isOpen
-      ? (difference ?? "Ficou pergunta sem resposta.")
-      : "A soma bate com o total, e o preço de cada linha vale para os insumos.";
+      ? (difference ?? "A question has no answer yet.")
+      : "The sum matches the total, and the price of each line counts for the ingredients.";
 
   return (
     <Page
       tag={[
-        cancelled ? "Cancelada" : STATE[state],
+        cancelled ? "Cancelled" : STATE[state],
         fullDay(draft.date!),
-        ...(draft.arrival ? [`Chegou em ${fullDay(draft.arrival)}`] : []),
-        ...(draft.number ? [`Nota ${draft.number}`] : []),
+        ...(draft.arrival ? [`Arrived ${fullDay(draft.arrival)}`] : []),
+        ...(draft.number ? [`Invoice ${draft.number}`] : []),
       ].join(" · ")}
       title={supplierName}
       meaning={meaning}
-      back={{ label: "Compras", href: list }}
+      back={{ label: "Purchases", href: list }}
       actions={
         cancelled ? (
-          <Button loadingLabel="Trazendo…" onClick={() => restore(draft.id)}>
-            Trazer de volta
+          <Button
+            loadingLabel="Bringing back…"
+            onClick={() => restore(draft.id)}
+          >
+            Bring back
           </Button>
         ) : (
           <>
             {isOpen && (
-              <ButtonLink href={`${edit}?passo=conferir`}>Conferir</ButtonLink>
+              <ButtonLink href={`${edit}?passo=conferir`}>Check</ButtonLink>
             )}
             <ButtonLink href={edit} variant={isOpen ? "secondary" : "primary"}>
-              Corrigir nota
+              Correct invoice
             </ButtonLink>
           </>
         )
       }
     >
-      <PageCards label="A soma da nota">
+      <PageCards label="The invoice sum">
         <NumberCard
-          label="Total da nota"
+          label="Invoice total"
           status="informed"
           value={formatMoney(total)}
-          meaning="O valor que está escrito na nota."
+          meaning="The value written on the invoice."
         />
         <NumberCard
-          label="Soma das linhas"
+          label="Sum of the lines"
           status="informed"
           value={formatMoney(sum)}
-          meaning={`As linhas, sem o desconto de cada uma: ${formatMoney(lines)}${extras
+          meaning={`The lines, without the discount of each: ${formatMoney(lines)}${extras
             .map(
               ({ kind, name, value }) =>
-                `${kind === "discount" ? ", menos" : ", mais"} ${name} de ${formatMoney(value)}`,
+                `${kind === "discount" ? ", minus" : ", plus"} ${name} of ${formatMoney(value)}`,
             )
             .join("")}.`}
         />
         <NumberCard
-          label="Diferença"
+          label="Difference"
           status="informed"
           value={formatMoney(compare(gap, ZERO) < 0 ? minus(ZERO, gap) : gap)}
           meaning={
             difference
-              ? `${difference} Confira as linhas, o frete e o total.`
-              : "A soma das linhas bate com o total da nota."
+              ? `${difference} Check the lines, the freight and the total.`
+              : "The sum of the lines matches the invoice total."
           }
         />
       </PageCards>
 
       <DataTable
-        label="Linhas da nota"
+        label="Invoice lines"
         meaning={
           withExtras
-            ? `Embaixo do valor, ${withExtras.toLowerCase()}: a linha com a sua parte. O custo por kg, l ou un já tem essa parte e é o que vai para as receitas.`
-            : "O custo por kg, l ou un é o que vai para as receitas."
+            ? `Under the value, ${withExtras.toLowerCase()}: the line with its share. The cost per kg, l or unit already has that share, and it is what goes into the recipes.`
+            : "The cost per kg, l or unit is what goes into the recipes."
         }
         columns={columns}
         main="value"
         rows={rows}
-        empty="Esta nota não tem linhas."
+        empty="This invoice has no lines."
       />
       {shared && <p className="text-muted">{shared}</p>}
 
       {notes.length > 0 && (
         <ul
-          aria-label="Para olhar nas linhas"
+          aria-label="To look at in the lines"
           className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
         >
           {notes.map((line) => (
@@ -210,12 +213,12 @@ export function PurchaseScreen({
         <div className="flex justify-end">
           <Button
             variant="dangerLink"
-            loadingLabel="Cancelando…"
+            loadingLabel="Cancelling…"
             onClick={async () => {
               if (await cancel(draft.id)) router.replace(list);
             }}
           >
-            Cancelar nota
+            Cancel invoice
           </Button>
         </div>
       )}
@@ -248,28 +251,28 @@ function Note({
       <RowTitle title={lineTitle(line, product)} />
       {line.inDoubt && (
         <p className="text-simulated">
-          Em dúvida: não conta como último preço até alguém conferir.
+          In doubt: it does not count as the last price until someone checks it.
         </p>
       )}
       {product && stored === null && (
         <p className="text-simulated">
-          {product.missing?.sentence ?? "Falta a medida do produto."}
+          {product.missing?.sentence ?? "Missing: the size of the product."}
         </p>
       )}
       {now !== null && (
         <div>
           <p>
-            Foi salva como {amount(stored!)}. Com a embalagem de hoje seriam{" "}
-            {amount(now)}.
+            It was saved as {amount(stored!)}. With the package of today it
+            would be {amount(now)}.
           </p>
           <Button variant="link" onClick={() => setAsking(true)}>
-            Usar {amount(now)} nesta linha
+            Use {amount(now)} in this line
           </Button>
           <Dialog
             open={asking}
-            title={`Usar ${amount(now)} nesta linha?`}
-            message={`Só mude se ${amount(stored!)} estava errado quando a nota chegou. Não dá para desfazer.`}
-            confirmLabel={`Usar ${amount(now)}`}
+            title={`Use ${amount(now)} in this line?`}
+            message={`Change it only if ${amount(stored!)} was wrong when the invoice came. This cannot be undone.`}
+            confirmLabel={`Use ${amount(now)}`}
             onCancel={() => setAsking(false)}
             onConfirm={async () => {
               await change(() =>

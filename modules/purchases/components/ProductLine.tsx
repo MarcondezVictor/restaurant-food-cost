@@ -10,7 +10,7 @@ import { Frame } from "@/modules/items/components/Frame";
 import { Understood, useArmed } from "@/modules/items/components/questions";
 import { divide, toFraction } from "@/modules/items/fraction";
 import { MEASURES } from "@/modules/items/rules";
-import { lowerFirst, understood } from "@/modules/items/text";
+import { understood } from "@/modules/items/text";
 import type { BaseUnit, MeasureUnit } from "@/modules/items/types";
 import { MAX_TYPED } from "@/modules/items/wizard";
 import {
@@ -115,12 +115,12 @@ export function ProductLine({
 
   return (
     <Frame
-      title={`Quanto veio de ${lowerFirst(product.itemName)}?`}
+      title={`${product.itemName}: how much came?`}
       back={back}
       note={product.title}
       screen={`linha ${line?.id ?? product.id}`}
     >
-      <AnswerForm ref={form} label="Pronto" onAnswer={answer}>
+      <AnswerForm ref={form} label="Done" onAnswer={answer}>
         {last && (
           <p className="text-muted">
             {lastTime(product, { quantities: [], paid: last })}
@@ -142,7 +142,7 @@ export function ProductLine({
           beside={
             units.length > 1 && (
               <Segmented
-                label="Medida"
+                label="Unit"
                 name="unit"
                 options={units.map((one) => ({ value: one, label: one }))}
                 value={quantity.unit!}
@@ -167,13 +167,13 @@ export function ProductLine({
               goTo(form.current, "value");
             }}
           >
-            {quantityOf(product, last.quantity)}, como da última vez
+            {quantityOf(product, last.quantity)}, like last time
           </Button>
         )}
         <MoneyField
-          label="Valor da linha"
+          label="Line value"
           name="value"
-          hint={`O valor de tudo junto, não de ${product.packageName === null ? "um só" : "cada embalagem"}. Se veio de graça, 0.`}
+          hint={`The value of everything together, not of ${product.packageName === null ? "just one" : "each package"}. If it was free, 0.`}
           value={value}
           onChange={(text) => {
             setValue(text);
@@ -183,7 +183,7 @@ export function ProductLine({
         />
         {discount !== null && (
           <MoneyField
-            label="Desconto da linha"
+            label="Line discount"
             name="discount"
             value={discount}
             onChange={(text) => {
@@ -195,7 +195,7 @@ export function ProductLine({
         )}
         <Understood
           text={[
-            discount !== null && net ? `Fica ${formatMoney(net)}.` : "",
+            discount !== null && net ? `Comes to ${formatMoney(net)}.` : "",
             understoodPrice(product, much.ok ? much.value : null, net),
           ]
             .filter(Boolean)
@@ -204,17 +204,17 @@ export function ProductLine({
         <div className="flex flex-wrap justify-between gap-x-4">
           {discount === null && (
             <Button variant="link" onClick={() => setDiscount("")}>
-              Teve desconto nesta linha
+              This line had a discount
             </Button>
           )}
           {onAnother && (
             <Button variant="link" onClick={onAnother}>
-              Outra linha deste produto
+              Another line of this product
             </Button>
           )}
           {onRemove && (
             <Button variant="dangerLink" onClick={onRemove}>
-              Não veio
+              Did not come
             </Button>
           )}
         </div>

@@ -59,18 +59,18 @@ export function Purchases({
 
   return (
     <ListDetail
-      title={onlyToCheck ? "Notas para conferir" : "Compras"}
-      action={<ButtonLink href={`${path}/lancar`}>Lançar nota</ButtonLink>}
-      hint="Escolha uma nota na lista para ver aqui."
+      title={onlyToCheck ? "Invoices to check" : "Purchases"}
+      action={<ButtonLink href={`${path}/lancar`}>Add invoice</ButtonLink>}
+      hint="Choose an invoice on the list to see it here."
       list={
         <>
           {onlyToCheck ? (
-            <TextLink href={here}>Mostrar todas</TextLink>
+            <TextLink href={here}>Show all</TextLink>
           ) : (
             <>
-              <Rows label="Cadastro">
+              <Rows label="Records">
                 <Row href={`${path}/fornecedores`}>
-                  <RowTitle title="Fornecedores" />
+                  <RowTitle title="Suppliers" />
                 </Row>
               </Rows>
               <StartedInvoices
@@ -91,11 +91,11 @@ export function Purchases({
             more={more}
             empty={
               onlyToCheck
-                ? "Nenhuma nota para conferir."
-                : "Nenhuma nota ainda. Comece pela última que chegou."
+                ? "No invoices to check."
+                : "No invoices yet. Start with the last one that came."
             }
           />
-          <TextLink href={`${path}/canceladas`}>Ver canceladas</TextLink>
+          <TextLink href={`${path}/canceladas`}>See cancelled</TextLink>
         </>
       }
     >

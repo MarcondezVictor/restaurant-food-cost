@@ -797,9 +797,9 @@ test("C-12. A count left open asks before going on", async () => {
     where company_id = '${C}' and finished_at is null and cancelled_at is null`);
   await page.goto(STOCK);
   await link("Continuar contagem").click();
-  await asks("A contagem de 14/02/2025 ficou aberta");
+  await asks("A contagem de 14 Feb 2025 ficou aberta");
   await expectNoSideScroll(page, "left open");
-  await button(/^Continuar, é do fim de 14\/02\/2025/).click();
+  await button(/^Continuar, é do fim de 14 Feb 2025/).click();
   await asks("Onde você vai contar?");
   // Asked once a day, not at every visit.
   await page.reload();
@@ -1095,7 +1095,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await asks("Valor por insumo");
   await expect(rows("Valor por insumo")).toHaveCount(8);
   await expect(rows("Valor por insumo").last()).toContainText("Leite");
-  await expect(worth("Leite")).toContainText("10 L × R$ 4.00 por litro");
+  await expect(worth("Leite")).toContainText("10 L × R$ 4.00 per litre");
   await expect(worth("Leite")).toContainText("R$ 40.00");
   await expect(worth("Cogumelo")).toContainText("Não foi contado.");
   await expect(worth("Refrigerante")).toContainText("Falta uma nota.");
@@ -1128,7 +1128,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await has("O custo de 1 insumo mudou depois que esta contagem fechou.");
   await has("O que dá para somar vai de R$ 182.00 para R$ 191.00.");
   await expect(worth("Farinha")).toContainText(
-    "Já dá para saber o custo: R$ 3.60 por quilo.",
+    "Já dá para saber o custo: R$ 3.60 per kilo.",
   );
   await expectNoSideScroll(page, "value with a change");
   await button("Atualizar o valor").click();
@@ -1153,7 +1153,7 @@ test("C-16. What a closed count is worth: 2 taps, what is missing, and answering
   await has("Na contagem: 2 tubs.");
   await button("Contei errado").click();
   await asks("Valor por insumo");
-  await expect(worth("Manteiga")).toContainText("1 kg × R$ 42.00 por quilo");
+  await expect(worth("Manteiga")).toContainText("1 kg × R$ 42.00 per kilo");
   await expect(worth("Manteiga")).not.toContainText(/Estimado|Estimated/);
 
   // The rest answered, only the cheese is an estimate.
@@ -1330,15 +1330,15 @@ test("C-18. A recipe that changed after the count closed is used only when someo
   await button("Ver por insumo").click();
   const sauceRow = rows("Valor por insumo").filter({ hasText: "Molho branco" });
   // 2 L at R$ 4.40 in one kilo, and then in two.
-  await expect(sauceRow).toContainText("2 kg × R$ 8.80 por quilo");
+  await expect(sauceRow).toContainText("2 kg × R$ 8.80 per kilo");
   await expect(sauceRow).toContainText(
-    "A receita mudou depois que fechou. Hoje daria R$ 4.40 por quilo. Toque para ver.",
+    "A receita mudou depois que fechou. Hoje daria R$ 4.40 per kilo. Toque para ver.",
   );
   await expect(button("Atualizar o valor")).toHaveCount(0);
   await sauceRow.getByRole("button").click();
   await asks("Molho branco");
   await has(
-    "Com a receita guardada, o custo é R$ 8.80 por quilo. Hoje daria R$ 4.40 por quilo.",
+    "Com a receita guardada, o custo é R$ 8.80 per kilo. Hoje daria R$ 4.40 per kilo.",
   );
   await expectNoSideScroll(page, "recipe of today");
   await button("Deixar como está").click();
@@ -1346,11 +1346,11 @@ test("C-18. A recipe that changed after the count closed is used only when someo
   await button("Usar a receita de hoje").click();
   await asks("Valor por insumo");
   await has("Valor atualizado.");
-  await expect(sauceRow).toContainText("2 kg × R$ 4.40 por quilo");
+  await expect(sauceRow).toContainText("2 kg × R$ 4.40 per kilo");
   await expect(sauceRow).not.toContainText("A receita mudou");
   await undo();
   await expectMessage(page, "Desfeito. O valor de antes voltou.");
-  await expect(sauceRow).toContainText("Hoje daria R$ 4.40 por quilo.");
+  await expect(sauceRow).toContainText("Hoje daria R$ 4.40 per kilo.");
 });
 
 test("C-19. A count comes back only while no later one started without it", async () => {

@@ -20,27 +20,27 @@ export function Recipe({
   if (!card)
     return (
       <section className="flex flex-col gap-2">
-        <h2 className="text-subtitle font-semibold">Receita</h2>
+        <h2 className="text-subtitle font-semibold">Recipe</h2>
         <p className="text-muted">
-          Sem custo ainda. Diga como é feito, e o app calcula.
+          No cost yet. Say how it is made, and the app works it out.
         </p>
-        <ButtonLink href={path}>Montar a receita</ButtonLink>
+        <ButtonLink href={path}>Build the recipe</ButtonLink>
       </section>
     );
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-subtitle font-semibold">Receita</h2>
+      <h2 className="text-subtitle font-semibold">Recipe</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={card.cost ? "text-subtitle font-semibold" : undefined}>
-          {card.cost ?? "Ainda não dá para saber o custo."}
+          {card.cost ?? "The cost is not known yet."}
         </p>
         <StatusBadge status={card.status} />
       </div>
       {card.estimated && <p className="text-simulated">{card.estimated}</p>}
       {card.whole && <p>{card.whole}</p>}
       {card.missing.length > 0 && (
-        <Rows label="O que falta">
+        <Rows label="What is missing">
           {card.missing.map(({ sentence, href }) => (
             <Row key={sentence} href={href}>
               {sentence}
@@ -48,7 +48,7 @@ export function Recipe({
           ))}
         </Rows>
       )}
-      <Rows label="O que vai na receita">
+      <Rows label="What goes in the recipe">
         {card.lines.map((line) => (
           <Row
             key={line.itemId}
@@ -59,7 +59,7 @@ export function Recipe({
               title={line.name}
               line={
                 line.archived
-                  ? `${line.quantity} · Arquivado. Continua na conta com o último preço.`
+                  ? `${line.quantity} · Archived. Still counted at the last price.`
                   : line.quantity
               }
             />
@@ -73,14 +73,14 @@ export function Recipe({
       ))}
       <div className="flex flex-wrap justify-between gap-x-4">
         <TextLink href={`${path}?passo=ingredientes`}>
-          Pôr outro ingrediente
+          Add another ingredient
         </TextLink>
         <TextLink href={`${path}?passo=rende${FROM_ITEM}`}>
-          Mudar quanto rende
+          Change how much it makes
         </TextLink>
         {card.weighPortion && (
           <TextLink href={`${itemPath}?passo=peso`}>
-            Quanto pesa 1 porção?
+            How much does 1 portion weigh?
           </TextLink>
         )}
       </div>
